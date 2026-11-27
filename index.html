@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gouttes CUU</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Perfumería de noche: secciones oscuras (hero, kits, pie) alternan con arena clara (catálogo, pasos).
+     El elemento memorable: frascos graduados cuyo líquido sube a 5 o 10 ml al elegir tamaño. Todo alineado a la izquierda. */
+  --noche:#16150F;
+  --noche-2:#211F18;
+  --ambar-claro:#D9984F;
+  --ambar:#A8641F;
+  --arena:#F6F5F2;
+  --blanco:#FFFFFF;
+  --linea:#E4E1DA;
+  --gris:#6D6A62;
+  --crema-texto:#CFC9BC;
+  --display:"Cormorant Garamond", Garamond, Georgia, serif;
+  --body:"Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+html,body{margin:0}
+body{background:var(--arena);color:var(--noche);font-family:var(--body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img,svg{max-width:100%}
+h1,h2,h3{font-family:var(--display);font-weight:500;line-height:1.02;margin:0;text-wrap:balance;font-variant-numeric:lining-nums}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.num{font-variant-numeric:lining-nums tabular-nums}
+:focus-visible{outline:2px solid var(--ambar-claro);outline-offset:3px}
+
+/* ---------- Encabezado ---------- */
+header.top{background:var(--noche);color:var(--arena);position:sticky;top:0;z-index:20;border-bottom:1px solid #2c2a22}
+header.top .wrap{display:flex;align-items:center;gap:28px;min-height:70px}
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none;margin-right:auto}
+.logo .name{font-family:var(--display);font-size:1.55rem;letter-spacing:.14em;font-weight:500}
+.logo .city{display:flex;align-items:center;gap:6px;font-size:.62rem;font-weight:600;letter-spacing:.42em;color:var(--ambar-claro)}
+.logo .city::before{content:"";width:14px;height:1px;background:var(--ambar-claro)}
+nav.main{display:flex;gap:26px;font-size:.9rem}
+nav.main a{text-decoration:none;color:#B9B3A6}
+nav.main a:hover{color:var(--arena)}
+.bag{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-size:.88rem;font-weight:600;border:1px solid #3d3a30;border-radius:999px;padding:7px 14px 7px 12px}
+.bag b{background:var(--ambar-claro);color:var(--noche);border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:.75rem;padding:0 6px}
+
+/* ---------- Hero ---------- */
+.hero{background:var(--noche);color:var(--arena);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;right:-10%;top:-30%;width:70%;height:160%;background:radial-gradient(closest-side,rgba(217,152,79,.20),rgba(217,152,79,0));pointer-events:none}
+.hero .wrap{display:grid;grid-template-columns:.95fr 1.2fr;gap:44px;align-items:center;padding-top:72px;padding-bottom:0;position:relative}
+.hero .kicker{color:var(--ambar-claro);font-size:.95rem;font-weight:500;margin:0 0 18px}
+.hero h1{font-size:clamp(3rem,6vw,5.2rem);letter-spacing:-.01em}
+.hero .lead{color:var(--crema-texto);font-size:1.12rem;max-width:46ch;margin:26px 0 34px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:13px 24px;font:inherit;font-weight:600;font-size:.95rem;cursor:pointer;text-decoration:none;border:1px solid transparent;transition:background .2s,color .2s,border-color .2s}
+.btn.amber{background:var(--ambar-claro);color:var(--noche)}
+.btn.amber:hover{background:#e6a862}
+.btn.line{border-color:#4a463a;color:var(--arena);background:transparent}
+.btn.line:hover{border-color:var(--ambar-claro)}
+.btn.ink{background:var(--noche);color:var(--arena)}
+.btn.ink:hover{background:#2b2920}
+.facts{display:flex;gap:0;margin:56px 0 64px;border-top:1px solid #2f2c24;padding-top:22px}
+.facts div{padding-right:28px;margin-right:28px;border-right:1px solid #2f2c24}
+.facts div:last-child{border-right:0;margin-right:0;padding-right:0}
+.facts strong{display:block;font-family:var(--display);font-size:1.9rem;font-weight:500;line-height:1.1;font-variant-numeric:lining-nums}
+.facts span{font-size:.84rem;color:#9E988A}
+/* Patrón geométrico árabe (estrella de 8 puntas) para secciones oscuras */
+.pattern{background-color:var(--noche);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cg fill='none' stroke='%23D9984F' stroke-opacity='.11' stroke-width='1'%3E%3Crect x='18' y='18' width='36' height='36'/%3E%3Crect x='18' y='18' width='36' height='36' transform='rotate(45 36 36)'/%3E%3Cpath d='M0 0l10.5 10.5M72 0L61.5 10.5M0 72l10.5-10.5M72 72L61.5 61.5'/%3E%3Ccircle cx='36' cy='36' r='6'/%3E%3C/g%3E%3C/svg%3E")}
+.tagline{font-family:var(--display);font-style:italic;font-size:1.5rem;color:var(--ambar-claro);margin:0 0 10px;display:flex;align-items:center;gap:12px}
+.tagline small{font-family:var(--body);font-style:normal;font-size:.8rem;color:#8f897c}
+/* La gota: el logo convertido en vitrina */
+.gota-wrap{display:grid;grid-template-columns:auto minmax(260px,1fr);gap:48px;align-items:center;padding:56px 0 64px}
+.gota{position:relative;width:min(270px,62vw)}
+.gota svg.big{width:100%;height:auto;display:block;filter:drop-shadow(0 30px 60px rgba(217,152,79,.18))}
+.gota .wave-fill{transition:fill .9s ease}
+.gota .wave{animation:wave 7s linear infinite}
+@keyframes wave{to{transform:translateX(-100px)}}
+.seal{position:absolute;right:-30px;bottom:6px;width:112px;height:112px;border-radius:50%;background:var(--noche);border:1px solid var(--ambar);display:grid;place-items:center}
+.seal svg{position:absolute;inset:0}
+.ficha{display:flex;flex-direction:column;gap:16px;min-width:0}
+.picker{display:flex;flex-direction:column;border-top:1px solid #34312a}
+.picker button{display:flex;align-items:center;gap:12px;background:none;border:0;border-bottom:1px solid #34312a;color:#8f897c;font-family:var(--display);font-size:1.35rem;padding:9px 0;cursor:pointer;text-align:left;transition:color .3s}
+.picker button i{width:10px;height:13px;flex:none;clip-path:path('M5 0C5 0 0 6.5 0 9a5 5 0 0 0 10 0C10 6.5 5 0 5 0Z');opacity:.5;transition:opacity .3s}
+.picker button[aria-pressed="true"]{color:var(--arena)}
+.picker button[aria-pressed="true"] i{opacity:1}
+.picker button:hover{color:var(--arena)}
+.ficha .pyr{color:var(--crema-texto)}
+.ficha .row{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ficha .from{font-family:var(--display);font-size:1.6rem}
+.ficha .from small{font-family:var(--body);font-size:.8rem;color:#8f897c;margin-right:6px}
+/* Pirámide olfativa con gotas */
+.pyr{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:.88rem}
+.pyr li{display:grid;grid-template-columns:18px 70px 1fr;align-items:baseline;gap:6px}
+.pyr svg{align-self:center}
+.pyr b{font-weight:600;font-size:.78rem;color:var(--gris)}
+.dark .pyr b,.ficha .pyr b{color:#8f897c}
+/* Gota que cae al agregar */
+.drip{opacity:0;transform-box:fill-box}
+.drip.go{animation:drip .75s cubic-bezier(.5,0,.8,.6)}
+@keyframes drip{0%{opacity:0;transform:translateY(0)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(var(--fall,60px))}}
+.card .liq.ripple{animation:ripple .5s ease-out}
+@keyframes ripple{40%{filter:brightness(1.25)}}
+/* Pie con la marca en grande */
+.wordmark{font-family:var(--display);font-weight:500;letter-spacing:.2em;font-size:clamp(3.4rem,13vw,10.5rem);line-height:1;color:var(--arena);margin:0 0 28px;display:flex;align-items:center;gap:.25em;opacity:.92}
+.wordmark svg{width:.42em;height:auto;flex:none}
+.shelf{align-self:end;display:flex;align-items:flex-end;justify-content:center;gap:clamp(8px,2vw,22px);padding:30px 0 0;position:relative}
+.shelf::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:linear-gradient(#2a2720,#16150F);border-top:1px solid #4a463a}
+.shelf figure{margin:0 0 14px;display:flex;flex-direction:column;align-items:center;gap:10px;position:relative;z-index:1}
+.shelf figcaption{font-family:var(--display);font-size:1.05rem;color:var(--crema-texto);white-space:nowrap}
+.hero .liq{animation:fill 1.6s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d,0s)}
+@keyframes fill{from{transform:scaleY(.06)}}
+
+/* ---------- Secciones ---------- */
+section{padding:88px 0}
+.head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:36px}
+.head h2{font-size:clamp(2.4rem,4.6vw,3.6rem)}
+.head p{color:var(--gris);margin:12px 0 0;max-width:52ch}
+
+/* ---------- Catálogo ---------- */
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid #D6D1C6;background:var(--blanco);color:var(--noche);border-radius:999px;padding:8px 16px;font:inherit;font-size:.88rem;font-weight:500;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--noche);color:var(--arena);border-color:var(--noche)}
+.shop{display:grid;grid-template-columns:1fr 340px;gap:32px;align-items:start}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:18px;align-items:start}
+.card{background:var(--blanco);border:1px solid var(--linea);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card .stage{height:250px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:22px;position:relative}
+.card .fam{position:absolute;left:18px;top:16px;font-family:var(--display);font-style:italic;font-size:1.1rem;color:var(--noche);opacity:.8}
+.card .who{position:absolute;right:16px;top:16px;font-size:.75rem;font-weight:600;background:rgba(255,255,255,.75);border-radius:999px;padding:3px 10px}
+.card .stage.has-img{background:#fff;padding:44px 16px 12px;align-items:center}
+.card .stage .photo{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.card .has-img .who{background:#F6F5F2}
+.brandlogo{position:absolute;left:50%;top:52%;transform:translate(-62%,-50%);width:150px;height:150px;object-fit:cover;-webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent 100%);mask-image:radial-gradient(closest-side,#000 72%,transparent 100%)}
+.mini-vial{position:absolute;right:20px;bottom:16px}
+.top-part{position:relative;display:flex;flex-direction:column;flex:1;outline-offset:-3px}
+.body-top{padding:18px 22px 6px;display:flex;flex-direction:column;gap:6px;flex:1}
+.body-top h3{font-size:1.9rem}
+.body-top .occ{margin:0;font-size:.9rem;color:var(--gris)}
+.body-top .occ b{color:var(--ambar);font-weight:600}
+.more{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-top:8px;background:transparent;border:1px solid var(--ambar-claro);color:var(--ambar);border-radius:999px;padding:6px 14px 6px 16px;font:inherit;font-size:.82rem;font-weight:600;cursor:pointer;transition:background .25s,color .25s,border-color .25s,transform .15s}
+.more::after{content:"+";font-size:1.15rem;line-height:1;display:inline-block;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.more:hover{background:var(--ambar-claro);color:var(--noche)}
+.more:active{transform:scale(.94)}
+.card.open .more{background:var(--noche);color:var(--arena);border-color:var(--noche)}
+.card.open .more::after{transform:rotate(135deg)}
+/* Apertura de notas: la tarjeta se levanta y las notas caen una por una */
+.card{transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s ease,border-color .4s ease}
+.card.open{transform:translateY(-6px);box-shadow:0 22px 44px rgba(22,21,15,.14);border-color:var(--ambar-claro)}
+.card .stage .photo{transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.card.open .stage .photo{transform:scale(1.05)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes pop{0%{transform:translateY(-14px) scale(.3);opacity:0}60%{transform:translateY(2px) scale(1.15);opacity:1}100%{transform:none}}
+.card.open .info-in > :not(.pyr){animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.card.open .info-in > :nth-child(2){animation-delay:.08s}
+.card.open .info .pyr li{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.card.open .info .pyr li svg{animation:pop .6s cubic-bezier(.3,1.4,.5,1) both}
+.card.open .info .pyr li:nth-child(1),.card.open .info .pyr li:nth-child(1) svg{animation-delay:.18s}
+.card.open .info .pyr li:nth-child(2),.card.open .info .pyr li:nth-child(2) svg{animation-delay:.3s}
+.card.open .info .pyr li:nth-child(3),.card.open .info .pyr li:nth-child(3) svg{animation-delay:.42s}
+.info{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s ease}
+.info-in{overflow:hidden;min-height:0;margin:0 22px;display:flex;flex-direction:column;gap:8px;opacity:0;transition:opacity .35s ease}
+.card.open .info{grid-template-rows:1fr}
+.card.open .info-in{opacity:1}
+.info-in::before{content:"";display:block;height:1px;background:var(--linea);margin-top:12px}
+.info .i-house{font-size:.8rem;color:var(--gris)}
+.info .i-house i{font-family:var(--display);font-size:1.05rem;color:var(--ambar)}
+.info .i-insp{margin:0;font-size:.9rem;color:var(--noche);border-left:2px solid var(--ambar-claro);padding-left:10px;display:flex;flex-direction:column}
+.info .i-insp b{font-size:.74rem;font-weight:600;color:var(--gris)}
+.info .pyr{font-size:.86rem;color:#3F3C34;gap:8px;padding-bottom:4px}
+.info .pyr li{grid-template-columns:16px 1fr;column-gap:8px;row-gap:0}
+.info .pyr li svg{grid-row:1/3}
+.buy{padding:8px 22px 22px;display:flex;flex-direction:column;gap:10px}
+.card .body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:10px;flex:1}
+.card .house{font-size:.82rem;color:var(--gris);font-weight:500}
+.card h3{font-size:1.85rem;margin-top:-4px}
+.card .pyr{margin:2px 0 2px}
+.card .occ{margin:0;font-size:.86rem;color:var(--gris);flex:1}
+.card .occ b{color:var(--ambar);font-weight:600}
+.sizes{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--linea);border-radius:10px;overflow:hidden;margin-top:6px}
+.size{background:var(--blanco);border:0;font:inherit;cursor:pointer;padding:10px 6px;text-align:center;color:var(--noche);display:flex;flex-direction:column;align-items:center;line-height:1.25}
+.size+.size{border-left:1px solid var(--linea)}
+.size .p{font-weight:700;font-size:1.02rem;font-variant-numeric:lining-nums tabular-nums}
+.size .m{font-size:.76rem;color:var(--gris)}
+.size[aria-pressed="true"]{background:var(--noche);color:var(--arena)}
+.size[aria-pressed="true"] .m{color:var(--ambar-claro)}
+.add{width:100%;margin-top:4px}
+.liq{transform-box:fill-box;transform-origin:bottom}
+.card .liq{transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+/* Subsecciones del catálogo: decants y frascos completos */
+.cat{display:flex;flex-direction:column;min-width:0}
+.sub{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:0 0 18px;scroll-margin-top:90px}
+.sub h3{font-size:clamp(1.9rem,3vw,2.4rem)}
+.sub p{margin:0;color:var(--gris);font-size:.92rem}
+#frascos{margin-top:56px;padding-top:32px;border-top:1px solid var(--linea)}
+.bottle .occ i{font-family:var(--display);font-size:1.02rem;color:var(--ambar)}
+.bprice{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border:1px solid var(--linea);border-radius:10px;padding:10px 14px;margin-top:6px}
+.bprice .p{font-weight:700;font-size:1.1rem}
+.bprice .m{font-size:.76rem;color:var(--gris)}
+.bottles-note{font-size:.82rem;color:var(--gris);margin:14px 0 0}
+/* Agotado */
+.tagsold{align-self:center;font-family:var(--body);font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:var(--noche);color:var(--ambar-claro);border-radius:999px;padding:3px 10px}
+.size:disabled{cursor:not-allowed;background:#F6F5F2;color:#A9A59C}
+.size:disabled .m{color:var(--ambar);font-weight:600}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+/* Segunda foto al pasar el mouse */
+.stage.has-alt .photo-alt{position:absolute;left:16px;right:16px;top:44px;bottom:12px;width:calc(100% - 32px);height:calc(100% - 56px);object-fit:contain;background:#fff;opacity:0;transition:opacity .45s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+@media (hover:hover){.card:hover .stage.has-alt .photo-alt{opacity:1}}
+.stage.has-alt.alt .photo-alt{opacity:1}
+.stocknote{align-self:flex-start;font-size:.75rem;font-weight:700;border-radius:999px;padding:3px 10px;margin-top:2px}
+.stocknote.low{background:#FBEFD9;color:var(--ambar)}
+.stocknote.out{background:var(--noche);color:var(--ambar-claro)}
+.qty button:disabled{opacity:.35;cursor:not-allowed}
+.bottle.sold .photo{filter:grayscale(.7);opacity:.6}
+.bottle.sold .bprice .p{text-decoration:line-through;color:var(--gris)}
+
+/* Pedido */
+.order{position:sticky;top:94px;background:var(--noche);color:var(--arena);border-radius:16px;overflow:hidden}
+.order-head{width:100%;display:flex;align-items:baseline;gap:10px;background:none;border:0;color:inherit;font:inherit;padding:22px 24px 6px;cursor:default;text-align:left}
+.order-head .t{font-family:var(--display);font-size:1.8rem;margin-right:auto}
+.order-head .c{font-size:.82rem;color:#9E988A}
+.order-head .mt{display:none}
+.order-body{padding:6px 24px 24px}
+.order-close{display:none}
+.order ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.order li{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:.92rem;border-bottom:1px solid #2f2c24;padding:12px 0}
+.order li .meta{color:#9E988A;font-size:.78rem;margin-left:auto}
+.qty{display:flex;gap:8px;align-items:center;grid-column:1/-1}
+.qty button{width:28px;height:28px;border:1px solid #3d3a30;background:transparent;color:var(--arena);border-radius:50%;cursor:pointer;font:inherit;line-height:1}
+.qty button:hover{border-color:var(--ambar-claro)}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0}
+.total span:first-child{color:#9E988A;font-size:.9rem}
+.total span:last-child{font-family:var(--display);font-size:2.2rem;font-variant-numeric:lining-nums tabular-nums}
+.order .btn{width:100%}
+.empty{color:#9E988A;font-size:.92rem;margin:4px 0 0}
+.note{font-size:.8rem;color:#9E988A;margin:12px 0 0}
+
+/* ---------- Kits ---------- */
+.dark{background:var(--noche);color:var(--arena)}
+.dark .head p{color:#B9B3A6}
+.kits{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:20px;align-items:stretch}
+.kit{background:var(--noche-2);border:1px solid #2f2c24;border-radius:16px;padding:26px;display:flex;flex-direction:column;gap:14px}
+.kit.special{background:linear-gradient(160deg,#2a2116,#1d1a13 60%);border-color:var(--ambar)}
+.box{height:150px;border-radius:10px;background:#0f0e0a;border:1px solid #34312a;display:flex;align-items:center;justify-content:center;gap:10px;position:relative;overflow:hidden;box-shadow:inset 0 0 0 8px #191813}
+.box .lid{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;font-family:var(--display);letter-spacing:.14em;font-size:.82rem;color:var(--crema-texto)}
+.box .ribbon-h{position:absolute;left:0;right:0;top:50%;height:22px;margin-top:-11px;background:linear-gradient(#e3a964,#b97728)}
+.box .ribbon-v{position:absolute;top:0;bottom:0;left:50%;width:22px;margin-left:-11px;background:linear-gradient(90deg,#e3a964,#b97728)}
+.box .bow{position:relative;z-index:1}
+.kit .flag{align-self:flex-start;font-size:.78rem;font-weight:600;color:var(--noche);background:var(--ambar-claro);border-radius:999px;padding:3px 12px}
+.kit h3{font-size:2rem}
+.kit .price{font-family:var(--display);font-size:2.6rem;line-height:1;font-variant-numeric:lining-nums tabular-nums}
+.kit .price small{font-family:var(--body);font-size:.85rem;color:#9E988A;margin-right:6px}
+.kit .save{font-size:.85rem;color:var(--ambar-claro);margin:-6px 0 0}
+.kit ul{margin:0;padding:0;list-style:none;color:var(--crema-texto);font-size:.92rem;flex:1;display:flex;flex-direction:column;gap:6px}
+.kit li{display:flex;gap:10px;align-items:center}
+.kit li i{width:9px;height:9px;border-radius:50%;flex:none}
+.pick{font-size:.82rem;color:#9E988A}
+.select{font:inherit;padding:11px 12px;border:1px solid #3d3a30;border-radius:10px;background:#16150F;color:var(--arena)}
+.kit .note{margin:0}
+
+/* ---------- Pasos ---------- */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;position:relative}
+.steps::before{content:"";position:absolute;left:22px;right:22px;top:22px;height:1px;background:#D6D1C6}
+.step{position:relative}
+.step .n{width:44px;height:44px;border-radius:50%;background:var(--noche);color:var(--ambar-claro);display:grid;place-items:center;font-family:var(--display);font-size:1.4rem;font-variant-numeric:lining-nums;margin-bottom:18px;box-shadow:0 0 0 8px var(--arena)}
+.step h3{font-size:1.6rem;margin-bottom:8px}
+.step p{margin:0;color:var(--gris);font-size:.95rem;max-width:30ch}
+
+/* ---------- Preguntas ---------- */
+.faq{background:var(--blanco)}
+.faq .wrap{display:grid;grid-template-columns:1fr 1.5fr;gap:48px}
+.faq h2{font-size:clamp(2.4rem,4.6vw,3.6rem)}
+.faq aside p{color:var(--gris);max-width:34ch}
+details{border-bottom:1px solid var(--linea);padding:18px 0}
+details:first-child{border-top:1px solid var(--linea)}
+summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-family:var(--display);font-size:1.6rem;line-height:.8;color:var(--ambar)}
+details[open] summary::after{content:"−"}
+details p{color:var(--gris);margin:10px 0 0;max-width:62ch}
+
+/* ---------- Pie ---------- */
+footer{background:var(--noche);color:#9E988A;padding:48px 0;font-size:.86rem}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+footer .logo{margin:0;color:var(--arena)}
+
+/* ---------- Responsivo ---------- */
+@media (max-width:1000px){
+  .hero .wrap{grid-template-columns:1fr;padding-top:52px}
+  .facts{margin-bottom:36px}
+  .shop{grid-template-columns:1fr}
+  .kits{grid-template-columns:1fr 1fr}
+  .kit.special{grid-column:1/-1}
+  .steps{grid-template-columns:1fr 1fr;row-gap:40px}
+  .steps::before{display:none}
+  .faq .wrap{grid-template-columns:1fr;gap:20px}
+  .gota-wrap{padding:40px 0 48px}
+  nav.main{display:none}
+  /* Pedido como barra fija abajo */
+  .order{position:fixed;left:12px;right:12px;bottom:12px;top:auto;z-index:30;box-shadow:0 18px 40px rgba(0,0,0,.35);max-height:calc(100vh - 100px);display:flex;flex-direction:column}
+  .order-head{cursor:pointer;padding:14px 20px;align-items:center}
+  .order-head .t{font-size:1.3rem}
+  .order-head .mt{display:inline;font-family:var(--display);font-size:1.4rem;font-variant-numeric:lining-nums}
+  .order-body{display:none;overflow:auto}
+  .order.open .order-body{display:block}
+  .order-close{display:flex;align-items:center;gap:8px;margin:0 0 6px auto;background:transparent;border:1px solid #3d3a30;color:var(--arena);border-radius:999px;padding:7px 14px;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
+  .order-close:hover{border-color:var(--ambar-claro)}
+  body{padding-bottom:84px}
+}
+@media (max-width:620px){
+  .wrap{padding:0 18px}
+  section{padding:64px 0}
+  .kits,.steps{grid-template-columns:1fr}
+  .gota-wrap{grid-template-columns:1fr;justify-items:start}
+  .seal{right:-12px;width:92px;height:92px}
+  .ficha{width:100%}
+  .facts{flex-wrap:wrap;gap:16px}
+  .facts div{border-right:0;margin-right:0;padding-right:0;flex:1 1 40%}
+  .shelf figcaption{font-size:.85rem}
+  .bag span{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .hero .liq,.gota .wave,.drip.go{animation:none}
+  .card .liq,.btn{transition:none}
+  .card,.card.open,.card.open .stage .photo{transform:none;transition:none}
+  .card.open .info-in *,.more::after{animation:none;transition:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#inicio" aria-label="Gouttes CUU, inicio">
+      <svg width="22" height="27" viewBox="0 0 100 124" aria-hidden="true"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="none" stroke="#D9984F" stroke-width="6"/><path d="M50 50 C50 50 34 72 34 84 a16 16 0 0 0 32 0 C66 72 50 50 50 50 Z" fill="#D9984F"/></svg>
+      <span class="name">GOUTTES</span><span class="city">CUU</span>
+    </a>
+    <nav class="main" aria-label="Secciones">
+      <a href="#decants">Decants</a>
+      <a href="#frascos">Frascos</a>
+      <a href="#como-comprar">Cómo comprar</a>
+      <a href="#preguntas">Preguntas</a>
+    </nav>
+    <a class="bag" href="#pedido"><span>Tu pedido</span><b id="bagCount">0</b></a>
+  </div>
+</header>
+
+<main id="inicio">
+  <section class="hero pattern" style="padding:0">
+    <div class="wrap">
+      <div style="padding-bottom:8px">
+        <p class="tagline">Goutte à goutte <small>gota a gota</small></p>
+        <h1>Perfumes árabes por mililitro</h1>
+        <p class="lead">Prueba Yara, Khamrah, Nebras y más en decants de 5 ml, o llévate el frasco completo. Los decants los preparamos a mano en Chihuahua, uno por uno.</p>
+        <div class="ctas">
+          <a class="btn amber" href="#catalogo">Ver catálogo</a>
+          <a class="btn line" href="#como-comprar">Cómo comprar</a>
+        </div>
+        <div class="facts">
+          <div><strong class="num">$75</strong><span>decant de 5 ml desde</span></div>
+          <div><strong>5 ml</strong><span>por ahora solo decants</span></div>
+          <div><strong>CUU</strong><span>entrega en Chihuahua</span></div>
+        </div>
+      </div>
+      <div class="gota-wrap">
+        <div class="gota">
+          <svg class="big" viewBox="0 0 100 124" role="img" aria-label="La gota de Gouttes llena con el perfume seleccionado">
+            <defs><clipPath id="dropClip"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z"/></clipPath></defs>
+            <path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="#ffffff" fill-opacity=".04"/>
+            <g clip-path="url(#dropClip)">
+              <path class="wave wave-fill" id="waveB" d="M0 58 q12.5 -5 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 V130 H0 Z" fill="#e0907e" fill-opacity=".45"/>
+              <path class="wave wave-fill" id="waveA" style="animation-duration:5s" d="M0 61 q12.5 4 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 V130 H0 Z" fill="#e0907e"/>
+              <ellipse cx="34" cy="74" rx="3" ry="12" fill="#fff" fill-opacity=".18" transform="rotate(14 34 74)"/>
+            </g>
+            <path d="M50 50 C50 50 34 72 34 84 a16 16 0 0 0 32 0 C66 72 50 50 50 50 Z" fill="#16150F" fill-opacity=".28"/>
+            <path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="none" stroke="#D9984F" stroke-width="2"/>
+          </svg>
+          <div class="seal" aria-hidden="true">
+            <svg viewBox="0 0 112 112"><defs><path id="sealPath" d="M56 56 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0"/></defs>
+              <text font-family="Manrope, sans-serif" font-size="8.6" font-weight="600" letter-spacing="3.2" fill="#D9984F"><textPath href="#sealPath">GOUTTES · DECANTS · CHIHUAHUA ·</textPath></text></svg>
+            <svg width="26" height="32" viewBox="0 0 100 124" style="position:static"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="none" stroke="#D9984F" stroke-width="7"/><path d="M50 50 C50 50 34 72 34 84 a16 16 0 0 0 32 0 C66 72 50 50 50 50 Z" fill="#D9984F"/></svg>
+          </div>
+        </div>
+        <div class="ficha" aria-live="polite">
+          <div class="picker" id="picker" role="group" aria-label="Elige un perfume para ver sus notas"></div>
+          <div id="fichaBody"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="catalogo">
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <h2>Catálogo</h2>
+          <p>Decants para probar o el frasco completo. Agrégalos a tu pedido; al final lo envías por WhatsApp y te confirmamos.</p>
+        </div>
+        <div class="filters" role="group" aria-label="Filtrar perfumes">
+          <button class="chip" type="button" data-filter="Todos" aria-pressed="true">Todos</button>
+          <button class="chip" type="button" data-filter="Mujer" aria-pressed="false">Mujer</button>
+          <button class="chip" type="button" data-filter="Hombre" aria-pressed="false">Hombre</button>
+          <button class="chip" type="button" data-filter="Dulces" aria-pressed="false">Dulces</button>
+          <button class="chip" type="button" data-filter="Frescos" aria-pressed="false">Frescos</button>
+        </div>
+      </div>
+      <div class="shop">
+        <div class="cat">
+          <div class="sub" id="decants"><h3>Decants</h3><p>5 ml o 10 ml, para probar antes del frasco.</p></div>
+          <div class="grid" id="grid"></div>
+          <div class="sub" id="frascos"><h3>Frascos completos</h3><span class="tagsold" id="frascosTag" hidden>Agotado</span><p>El perfume tal cual, en su presentación original de 100 ml.</p></div>
+          <div class="grid" id="bottles"></div>
+          <p class="bottles-note" id="bottlesNote">Frascos sujetos a existencia. Te confirmamos disponibilidad por WhatsApp antes de pagar.</p>
+        </div>
+        <aside class="order" id="pedido" aria-label="Tu pedido">
+          <button type="button" class="order-head" id="orderHead" aria-expanded="false" aria-controls="orderBody">
+            <span class="t">Tu pedido</span><span class="c" id="orderCount">0 piezas</span><span class="mt" id="totalMini">$0</span>
+          </button>
+          <div class="order-body" id="orderBody">
+            <button type="button" class="order-close" id="orderClose" aria-label="Cerrar tu pedido">Cerrar <span aria-hidden="true">✕</span></button>
+            <ul id="orderList"></ul>
+            <p class="empty" id="emptyMsg">Aún no agregas nada. Elige un perfume del catálogo.</p>
+            <div class="total"><span>Total</span><span id="total">$0</span></div>
+            <a class="btn amber" id="waBtn" href="#" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
+            <p class="note" id="waNote">Te abrimos WhatsApp con tu pedido escrito. Pagas al confirmar.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section id="kits" class="dark pattern" hidden>
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <h2>Kits de regalo</h2>
+          <p>Cada kit va en una caja lista para regalar, con una tarjeta de notas olfativas de cada perfume.</p>
+        </div>
+      </div>
+      <div class="kits" id="kits-list"></div>
+    </div>
+  </section>
+
+  <section id="como-comprar">
+    <div class="wrap">
+      <div class="head"><div><h2>Cómo comprar</h2></div></div>
+      <div class="steps">
+        <div class="step"><div class="n">1</div><h3>Arma tu pedido</h3><p>Elige tus perfumes en esta página.</p></div>
+        <div class="step"><div class="n">2</div><h3>Envíalo por WhatsApp</h3><p>El botón escribe el mensaje por ti. Te confirmamos disponibilidad y total.</p></div>
+        <div class="step"><div class="n">3</div><h3>Paga</h3><p>Transferencia, depósito o efectivo al entregar.</p></div>
+        <div class="step"><div class="n">4</div><h3>Recíbelo</h3><p>Te lo entregamos en un punto medio en Chihuahua, o en tu domicilio con un costo extra según tu zona.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="preguntas" class="faq">
+    <div class="wrap">
+      <aside>
+        <h2>Preguntas frecuentes</h2>
+        <p>¿Tienes otra duda? Escríbenos por WhatsApp y te contestamos.</p>
+      </aside>
+      <div>
+        <details><summary>¿Qué es un decant?</summary><p>Es una porción de un perfume, pasada de su frasco a un atomizador de vidrio más pequeño. Es el mismo perfume, en menos cantidad.</p></details>
+        <details><summary>¿Cuánto me dura un decant de 5 ml?</summary><p>Un decant de 5 ml da alrededor de 50 atomizaciones. Con 2 o 3 al día te dura de 3 a 4 semanas.</p></details>
+        <details><summary>¿Tienen decants de 10 ml?</summary><p>Por ahora están agotados. Mientras, puedes pedir el de 5 ml de cualquier perfume del catálogo.</p></details>
+        <details><summary>¿También venden el frasco completo?</summary><p>Sí, pero por ahora están agotados. Escríbenos por WhatsApp y te avisamos cuando vuelvan.</p></details>
+        <details><summary>¿Huele igual que el frasco completo?</summary><p>Sí. Sale del mismo frasco. Guárdalo lejos del sol y del calor para que se conserve igual.</p></details>
+        <details><summary>¿Puedo pedir un perfume que no está en el catálogo?</summary><p>Sí. Escríbenos cuál buscas y te decimos si lo podemos conseguir.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="pattern">
+  <div class="wrap" style="flex-direction:column;align-items:flex-start">
+    <p class="wordmark" aria-hidden="true"><svg viewBox="0 0 100 124"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="none" stroke="#D9984F" stroke-width="5"/><path d="M50 50 C50 50 34 72 34 84 a16 16 0 0 0 32 0 C66 72 50 50 50 50 Z" fill="#D9984F"/></svg>GOUTTES</p>
+  </div>
+  <div class="wrap">
+    <span class="logo" style="display:none"><svg width="20" height="25" viewBox="0 0 100 124" aria-hidden="true"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="none" stroke="#D9984F" stroke-width="6"/><path d="M50 50 C50 50 34 72 34 84 a16 16 0 0 0 32 0 C66 72 50 50 50 50 Z" fill="#D9984F"/></svg><span class="name">GOUTTES</span><span class="city">CUU</span></span>
+    <span>Goutte à goutte, desde Chihuahua, Chih.</span>
+    <span>Somos revendedores independientes. Las marcas mencionadas pertenecen a sus dueños.</span>
+  </div>
+</footer>
+
+<script>
+/* ==== CONFIGURA AQUÍ ==== */
+const WHATSAPP = "528147367384"; // tu número con 52 + 10 dígitos, sin espacios
+const PRODUCTS = [
+  {id:"yara",    name:"Yara", img:"img/yara.jpg", img2:"img/yara-decant.jpg",                house:"Lattafa", tag:"Mujer",          style:"Dulces",  liq:"#e0907e", fam:"Frutal y dulce",      occ:["el día a día","citas","clima templado"],  insp:"Poison Girl de Dior", pyr:["Orquídea, heliotropo, mandarina","Acorde gourmand, frutas tropicales","Vainilla, almizcle, sándalo"], p:{5:75,10:160}},
+  {id:"khamrah", name:"Khamrah", img:"img/khamrah.jpg", img2:"img/khamrah-decant.jpg",             house:"Lattafa", tag:"Hombre y Mujer", style:"Dulces",  liq:"#b5652b", fam:"Especiado y dulce",   occ:["la noche","invierno","eventos"],           insp:"Angels\' Share de Kilian", pyr:["Canela, nuez moscada, bergamota","Dátil, praliné, nardo","Vainilla, haba tonka, ámbar"], p:{5:80,10:195}},
+  {id:"odyssey", name:"Odyssey Homme White", img:"img/odyssey.jpg", img2:"img/odyssey-decant.jpg", house:"Armaf",   tag:"Hombre",         style:"Frescos", liq:"#c9b98a", fam:"Cítrico y marino",    occ:["la oficina","el día a día","todo el año"], insp:"Stronger With You de Emporio Armani", pyr:["Toronja, yuzu, pimienta rosa","Notas marinas, hoja de violeta","Ámbar, madera de guayaco"], p:{5:80,10:180}},
+  {id:"nebras",  name:"Nebras", img:"img/nebras.jpg", img2:"img/nebras-decant.jpg",              house:"Lattafa", tag:"Hombre y Mujer", style:"Dulces",  liq:"#7a4a3a", fam:"Dulce y avainillado", occ:["la noche","otoño e invierno","citas"],     insp:"Eilish de Billie Eilish", pyr:["Frutos rojos, mandarina","Vainilla, cacao, rosa","Haba tonka, ámbar, almizcle, azúcar"], p:{5:95,10:210}},
+  {id:"hawas",   name:"Hawas Ice", img:"img/hawas.jpg", img2:"img/hawas-decant.jpg",           house:"Rasasi",  tag:"Hombre",         style:"Frescos", liq:"#5fa4cc", fam:"Fresco",              occ:["el día a día","el calor","después del gym"], insp:"Invictus Aqua de Rabanne", pyr:["Manzana, limón, bergamota, anís estrellado","Ciruela, azahar, cardamomo","Musgo, madera flotante, ámbar, almizcle"], p:{5:95,10:210}}
+];
+/* Precio del frasco completo de 100 ml. Quita una línea para no mostrar ese frasco. */
+const FRASCO = {yara:660, khamrah:730, odyssey:740, nebras:910, hawas:940};
+/* INVENTARIO: cuántos tienes de cada uno. Al llegar a 0 se marca Agotado solo. */
+const STOCK = {
+  yara:    {5:12, 10:0, frasco:0},
+  khamrah: {5:12, 10:0, frasco:0},
+  odyssey: {5:12, 10:0, frasco:0},
+  nebras:  {5:12, 10:0, frasco:0},
+  hawas:   {5:12, 10:0, frasco:0}
+};
+const POCOS = 3; // muestra "¡Últimas N!" cuando quedan esto o menos
+const stockOf = (id, kind) => (STOCK[id] && STOCK[id][kind]) || 0;
+const AGOTADO = {frascos: !Object.keys(STOCK).some(id => stockOf(id, "frasco") > 0)};
+const KITS = [
+  {id:"kit-descubre", name:"Kit Descubre", price:299, items:["Yara 5 ml","Khamrah 5 ml","Odyssey Homme White 5 ml"]},
+  {id:"kit-completo", name:"Kit Completo", price:499, items:["Yara 5 ml","Khamrah 5 ml","Odyssey Homme White 5 ml","Nebras 5 ml","Hawas Ice 5 ml"]},
+  {id:"kit-navidad", name:"Kit Navidad", special:true, price:899,
+   items:["Frasco completo de 100 ml que tú eliges","2 decants de 5 ml para descubrir otros aromas","Caja con listón y tarjeta de notas olfativas"],
+   options:[{frasco:"Yara", price:899},{frasco:"Khamrah", price:949},{frasco:"Odyssey Homme White", price:949},{frasco:"Nebras", price:1149},{frasco:"Hawas Ice", price:1199}]}
+];
+/* ======================== */
+
+const money = n => "$" + n.toLocaleString("es-MX");
+const LEVEL = {5:.46, 10:.86};
+const order = new Map();
+const chosen = {};
+let filter = "Todos";
+let uid = 0;
+
+function tint(hex, a){ const n = parseInt(hex.slice(1),16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; }
+const listJoin = a => a.length > 1 ? a.slice(0,-1).join(", ") + " y " + a[a.length-1] : a[0];
+
+/* Frasco graduado Gouttes: el líquido sube a la marca de 5 o 10 ml */
+function vialSVG(color, level, h, dark, delay){
+  const id = "g" + (uid++);
+  const w = h * 70/150;
+  const glass = dark ? 'fill="#ffffff" fill-opacity=".07" stroke="#ffffff" stroke-opacity=".35"' : 'fill="#ffffff" fill-opacity=".55" stroke="#8f8b82"';
+  const cap = dark ? "#3a372e" : "#16150f";
+  const tick = dark ? "#ffffff" : "#16150f";
+  return `<svg width="${w}" height="${h}" viewBox="0 0 70 150" aria-hidden="true">
+    <defs><clipPath id="${id}"><rect x="10" y="32" width="50" height="110" rx="10"/></clipPath></defs>
+    <rect x="23" y="2" width="24" height="18" rx="3" fill="${cap}"/>
+    <rect x="30" y="20" width="10" height="8" fill="${cap}"/>
+    <rect x="8" y="28" width="54" height="116" rx="12" ${glass} stroke-width="1.2"/>
+    <g clip-path="url(#${id})"><rect class="liq" x="10" y="40" width="50" height="102" fill="${color}" fill-opacity=".9" style="transform:scaleY(${level});${delay!=null?`--d:${delay}s`:""}"/></g>
+    <g stroke="${tick}" stroke-opacity=".45" stroke-width="1"><path d="M50 95h8"/><path d="M50 54h8"/><path d="M54 74.5h4"/><path d="M54 115h4"/></g>
+    <g fill="${tick}" fill-opacity=".55" font-family="Manrope, sans-serif" font-size="6.5" font-weight="600" text-anchor="end"><text x="48" y="97.5">5</text><text x="48" y="56.5">10</text></g>
+    <rect x="18" y="108" width="26" height="26" rx="2" fill="#16150f"/>
+    <g transform="translate(26 111) scale(0.1)"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="none" stroke="#d9984f" stroke-width="8"/><path d="M50 50 C50 50 34 72 34 84 a16 16 0 0 0 32 0 C66 72 50 50 50 50 Z" fill="#d9984f"/></g>
+    <rect x="25" y="127" width="12" height="1" fill="#d9984f"/>
+    <path class="drip" d="M35 6 C35 6 31 11 31 13.2 a4 4 0 0 0 8 0 C39 11 35 6 35 6 Z" fill="${color}" style="--fall:${(140-102*level-8)}px"/>
+    <path d="M14 40v92" stroke="#fff" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>
+  </svg>`;
+}
+
+const DROPI = (c, s) => `<svg width="${s}" height="${s*1.24}" viewBox="0 0 100 124" aria-hidden="true"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="${c}"/></svg>`;
+function pyrHTML(p){
+  const L = ["Salida","Corazón","Fondo"], S = [9,12,15];
+  return `<ul class="pyr">${p.pyr.map((n,i) => `<li>${DROPI(p.liq,S[i])}<b>${L[i]}</b><span>${n}</span></li>`).join("")}</ul>`;
+}
+let heroIdx = 0, heroTimer = null;
+function renderPicker(){
+  document.getElementById("picker").innerHTML = PRODUCTS.map((p,i) => `<button type="button" data-hero="${i}" aria-pressed="${i===heroIdx}"><i style="background:${p.liq}"></i>${p.name}</button>`).join("");
+}
+function showHero(i){
+  heroIdx = i; const p = PRODUCTS[i];
+  document.getElementById("waveA").setAttribute("fill", p.liq);
+  document.getElementById("waveB").setAttribute("fill", p.liq);
+  document.querySelectorAll("#picker button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.hero) === i));
+  document.getElementById("fichaBody").innerHTML = `<p style="margin:0 0 12px;font-size:.86rem;color:#9E988A">Inspirado en <span style="color:var(--arena)">${p.insp}</span></p>${pyrHTML(p)}
+    <div class="row" style="margin-top:16px"><span class="from num"><small>5 ml</small>${money(p.p[5])}</span>
+    ${stockOf(p.id, 5) > 0 ? `<button type="button" class="btn amber" data-add="${p.id}" data-fixed="5">Agregar 5 ml</button>` : `<button type="button" class="btn amber" disabled>Agotado</button>`}</div>`;
+}
+function startHero(){
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  heroTimer = setInterval(() => showHero((heroIdx + 1) % PRODUCTS.length), 4200);
+}
+
+function renderShelf(){
+  const order5 = ["hawas","odyssey","khamrah","nebras","yara"], heights = [150,190,230,190,150];
+  document.getElementById("shelf").innerHTML = order5.map((id,i) => {
+    const p = PRODUCTS.find(x => x.id === id);
+    return `<figure>${vialSVG(p.liq, LEVEL[10], heights[i], true, .15*i)}<figcaption>${p.name.replace(" Homme White","")}</figcaption></figure>`;
+  }).join("");
+}
+
+function match(p){
+  if(filter === "Todos") return true;
+  if(filter === "Mujer" || filter === "Hombre") return p.tag.includes(filter);
+  return p.style === filter;
+}
+
+function stockNote(id){
+  const n = stockOf(id, 5) + stockOf(id, 10);
+  if(n <= 0) return `<span class="stocknote out">Agotado</span>`;
+  if(n <= POCOS) return `<span class="stocknote low">¡Últimas ${n}!</span>`;
+  return "";
+}
+
+function renderGrid(){
+  const g = document.getElementById("grid");
+  g.innerHTML = PRODUCTS.filter(match).map(p => {
+    if(!chosen[p.id]) chosen[p.id] = (stockOf(p.id, 5) > 0 || stockOf(p.id, 10) <= 0) ? 5 : 10;
+    const ml = chosen[p.id];
+    return `<article class="card" id="card-${p.id}">
+      <div class="top-part">
+        ${p.img
+          ? `<div class="stage has-img${p.img2 ? " has-alt" : ""}"><img class="photo" src="${p.img}" alt="Caja y frasco de ${p.name} de ${p.house}">${p.img2 ? `<img class="photo photo-alt" src="${p.img2}" alt="Decant de ${p.name} junto a su frasco">` : ""}</div>`
+          : `<div class="stage" style="background:linear-gradient(180deg,${tint(p.liq,.10)},${tint(p.liq,.30)})">${vialSVG(p.liq, LEVEL[ml], 190, false)}</div>`}
+        <div class="body-top">
+          <h3>${p.name}</h3>
+          <p class="occ"><b>Ideal para</b> ${listJoin(p.occ)}.</p>
+          ${stockNote(p.id)}
+          <button type="button" class="more" data-more="${p.id}" aria-expanded="false">Ver notas</button>
+        </div>
+        <div class="info" id="info-${p.id}"><div class="info-in">
+          <span class="i-house">${p.house} · Para ${p.tag.toLowerCase()} · <i>${p.fam}</i></span>
+          <p class="i-insp"><b>Inspirado en</b>${p.insp}</p>
+          ${pyrHTML(p)}
+        </div></div>
+      </div>
+      <div class="buy">
+        <div class="sizes" role="group" aria-label="Tamaño de ${p.name}">
+          ${[5,10].map(m => { const off = stockOf(p.id, m) <= 0; return `<button type="button" class="size" data-id="${p.id}" data-ml="${m}" aria-pressed="${ml===m}"${off?" disabled":""}><span class="p">${money(p.p[m])}</span><span class="m">${m} ml${off ? " · agotado" : (m===10 ? " · sobre pedido" : "")}</span></button>`; }).join("")}
+        </div>
+        <button type="button" class="btn ink add" data-add="${p.id}"${stockOf(p.id, ml) > 0 ? "" : " disabled"}>${stockOf(p.id, ml) > 0 ? `Agregar ${ml} ml` : "Agotado"}</button>
+      </div>
+    </article>`;
+  }).join("");
+}
+
+function renderBottles(){
+  document.getElementById("frascosTag").hidden = !AGOTADO.frascos;
+  document.getElementById("bottlesNote").textContent = AGOTADO.frascos
+    ? "Por ahora los frascos completos están agotados. Escríbenos por WhatsApp y te avisamos cuando vuelvan."
+    : "Frascos sujetos a existencia. Te confirmamos disponibilidad por WhatsApp antes de pagar.";
+  document.getElementById("bottles").innerHTML = PRODUCTS.filter(p => FRASCO[p.id] && match(p)).map(p => `<article class="card bottle${stockOf(p.id, "frasco") > 0 ? "" : " sold"}">
+      <div class="top-part">
+        ${p.img
+          ? `<div class="stage has-img"><span class="who">${p.tag}</span><img class="photo" src="${p.img}" alt="Frasco completo de ${p.name} de ${p.house}"></div>`
+          : `<div class="stage" style="background:linear-gradient(180deg,${tint(p.liq,.10)},${tint(p.liq,.30)})">${vialSVG(p.liq, LEVEL[10], 190, false)}</div>`}
+        <div class="body-top">
+          <h3>${p.name}</h3>
+          <p class="occ">${p.house} · <i>${p.fam}</i></p>
+          <p class="occ"><b>Inspirado en</b> ${p.insp}</p>
+        </div>
+      </div>
+      <div class="buy">
+        <div class="bprice"><span class="p num">${money(FRASCO[p.id])}</span><span class="m">Frasco completo · 100 ml</span></div>
+        ${stockOf(p.id, "frasco") <= 0
+          ? `<button type="button" class="btn ink add" disabled>Agotado</button>`
+          : `<button type="button" class="btn ink add" data-bottle="${p.id}">Agregar frasco</button>`}
+      </div>
+    </article>`).join("");
+}
+
+function setSize(id, ml){
+  chosen[id] = ml;
+  const card = document.getElementById("card-" + id);
+  card.querySelectorAll(".size").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.ml) === ml));
+  const lq = card.querySelector(".liq"), dr = card.querySelector(".drip");
+  if(lq) lq.style.transform = `scaleY(${LEVEL[ml]})`;
+  if(dr) dr.style.setProperty("--fall", `${140-102*LEVEL[ml]-8}px`);
+  const ab = card.querySelector(".add"), ok = stockOf(id, ml) > 0;
+  ab.disabled = !ok; ab.textContent = ok ? `Agregar ${ml} ml` : "Agotado";
+}
+
+function renderKits(){
+  const priceOf = item => { const p = PRODUCTS.find(x => item.startsWith(x.name)); return p ? p : null; };
+  document.getElementById("kits-list").innerHTML = KITS.map(x => {
+    const prods = x.items.map(priceOf).filter(Boolean);
+    const sep = prods.reduce((s,p) => s + p.p[5], 0);
+    const save = !x.options && sep - x.price >= 10 ? `<p class="save">Por separado ${money(sep)}. Ahorras ${money(sep - x.price)}.</p>` : "";
+    const box = x.special
+      ? `<div class="box"><span class="ribbon-h"></span><span class="ribbon-v"></span><svg class="bow" width="110" height="60" viewBox="0 0 220 120" aria-hidden="true"><path d="M110 60 C70 10 20 10 24 50 C28 88 80 76 110 60 Z" fill="#c98a3c" stroke="#8e5a1d" stroke-width="3"/><path d="M110 60 C150 10 200 10 196 50 C192 88 140 76 110 60 Z" fill="#c98a3c" stroke="#8e5a1d" stroke-width="3"/><circle cx="110" cy="60" r="18" fill="#D9984F" stroke="#8e5a1d" stroke-width="3"/></svg></div>`
+      : `<div class="box" style="padding-top:22px"><span class="lid">GOUTTES</span>${prods.map(p => vialSVG(p.liq, LEVEL[5]+.2, 96, true)).join("")}</div>`;
+    return `<article class="kit${x.special ? " special" : ""}">
+      ${box}
+      ${x.special ? `<span class="flag">Edición Navidad · sobre pedido</span>` : ""}
+      <h3>${x.name}</h3>
+      <div class="price" id="price-${x.id}">${x.options ? "<small>desde</small>" : ""}${money(x.price)}</div>
+      ${save}
+      <ul>${x.items.map(i => { const p = priceOf(i); return `<li><i style="background:${p ? p.liq : "#D9984F"}"></i>${i}</li>`; }).join("")}</ul>
+      ${x.options ? `<label class="pick" for="sel-${x.id}">Elige tu frasco</label>
+      <select id="sel-${x.id}" class="select" data-sel="${x.id}">${x.options.map((o,i) => `<option value="${i}">${o.frasco} · ${money(o.price)}</option>`).join("")}</select>` : ""}
+      <button type="button" class="btn amber" data-kit="${x.id}">Agregar kit</button>
+      ${x.special ? `<p class="note">Lo pedimos para ti al confirmar tu pago y te avisamos la fecha de entrega por WhatsApp.</p>` : ""}
+    </article>`;
+  }).join("");
+}
+
+function addLine(key, label, price, btn, kind = "decant", max = Infinity){
+  const cur = order.get(key);
+  if((cur ? cur.qty : 0) >= max){
+    if(btn){
+      const t0 = btn.textContent;
+      btn.textContent = max > 0 ? `Solo hay ${max} disponibles` : "Agotado";
+      btn.disabled = true;
+      setTimeout(() => { btn.textContent = t0; btn.disabled = false; }, 1600);
+    }
+    return;
+  }
+  if(cur) cur.qty++; else order.set(key, {label, price, qty:1, kind, max});
+  renderOrder();
+  if(btn){
+    const txt = btn.textContent;
+    btn.textContent = "Agregado al pedido";
+    btn.disabled = true;
+    setTimeout(() => { btn.textContent = txt; btn.disabled = false; }, 1100);
+  }
+}
+
+function renderOrder(){
+  const ul = document.getElementById("orderList");
+  let total = 0, count = 0;
+  ul.innerHTML = [...order].map(([k,v]) => {
+    total += v.price * v.qty; count += v.qty;
+    return `<li><span>${v.label}</span><span class="num">${money(v.price*v.qty)}</span>
+      <div class="qty"><button type="button" data-dec="${k}" aria-label="Quitar uno de ${v.label}">−</button><span class="num">${v.qty}</span><button type="button" data-inc="${k}" aria-label="Agregar uno de ${v.label}"${v.qty >= (v.max ?? Infinity) ? " disabled" : ""}>+</button><span class="meta num">${money(v.price)} c/u</span></div></li>`;
+  }).join("");
+  document.getElementById("total").textContent = money(total);
+  document.getElementById("totalMini").textContent = money(total);
+  document.getElementById("orderCount").textContent = count === 1 ? "1 pieza" : `${count} piezas`;
+  document.getElementById("bagCount").textContent = count;
+  document.getElementById("emptyMsg").style.display = order.size ? "none" : "block";
+  const btn = document.getElementById("waBtn");
+  const GROUPS = [["decant","🧪 Decants"],["frasco","🧴 Perfumes completos"],["kit","🎁 Kits"]];
+  const vals = [...order.values()];
+  const blocks = GROUPS.map(([k,title]) => {
+    const items = vals.filter(v => v.kind === k);
+    return items.length ? `${title}:\n${items.map(v => `• ${v.qty} × ${v.label}: ${money(v.price*v.qty)}`).join("\n")}` : "";
+  }).filter(Boolean);
+  const msg = `Hola Gouttes, quiero hacer este pedido:\n\n${blocks.join("\n\n")}\n\nTotal: ${money(total)}`;
+  const ready = !WHATSAPP.includes("X");
+  btn.href = ready ? `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}` : "#catalogo";
+  btn.setAttribute("aria-disabled", order.size ? "false" : "true");
+  btn.style.opacity = order.size ? "1" : ".45";
+  btn.style.pointerEvents = order.size ? "auto" : "none";
+  document.getElementById("waNote").textContent = ready
+    ? "Te abrimos WhatsApp con tu pedido escrito. Pagas al confirmar."
+    : "Falta configurar el número de WhatsApp de la tienda.";
+}
+
+const mobile = () => window.matchMedia("(max-width:1000px)").matches;
+document.getElementById("orderHead").addEventListener("click", () => {
+  if(!mobile()) return;
+  const o = document.getElementById("pedido");
+  const open = o.classList.toggle("open");
+  document.getElementById("orderHead").setAttribute("aria-expanded", open);
+});
+document.getElementById("orderClose").addEventListener("click", () => {
+  document.getElementById("pedido").classList.remove("open");
+  document.getElementById("orderHead").setAttribute("aria-expanded", "false");
+});
+document.querySelector(".bag").addEventListener("click", e => {
+  if(!mobile()) return;
+  e.preventDefault();
+  document.getElementById("pedido").classList.add("open");
+  document.getElementById("orderHead").setAttribute("aria-expanded", "true");
+});
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("button");
+  if(!t) return;
+  if(t.dataset.more){
+    const c = document.getElementById("card-" + t.dataset.more), open = c.classList.toggle("open");
+    t.setAttribute("aria-expanded", open); t.textContent = open ? "Cerrar" : "Ver notas"; return;
+  }
+  if(t.dataset.hero){
+    clearInterval(heroTimer); showHero(Number(t.dataset.hero)); return;
+  }
+  if(t.dataset.filter){
+    filter = t.dataset.filter;
+    document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c === t));
+    renderGrid();
+    renderBottles();
+  } else if(t.dataset.ml){
+    setSize(t.dataset.id, Number(t.dataset.ml));
+  } else if(t.dataset.add){
+    const p = PRODUCTS.find(x => x.id === t.dataset.add), ml = t.dataset.fixed ? 5 : chosen[p.id];
+    addLine(`${p.id}-${ml}`, `Decant ${p.name} ${ml} ml`, p.p[ml], t, "decant", stockOf(p.id, ml));
+    const card = document.getElementById("card-" + p.id);
+    if(card && !t.dataset.fixed && card.querySelector(".drip")){
+      const d = card.querySelector(".drip"), l = card.querySelector(".liq");
+      d.classList.remove("go"); void d.getBoundingClientRect(); d.classList.add("go");
+      setTimeout(() => { l.classList.remove("ripple"); void l.getBoundingClientRect(); l.classList.add("ripple"); }, 650);
+    }
+  } else if(t.dataset.bottle){
+    const p = PRODUCTS.find(x => x.id === t.dataset.bottle);
+    addLine(`${p.id}-frasco`, `Perfume ${p.name} 100 ml`, FRASCO[p.id], t, "frasco", stockOf(p.id, "frasco"));
+  } else if(t.dataset.kit){
+    const k = KITS.find(x => x.id === t.dataset.kit);
+    if(k.options){
+      const o = k.options[Number(document.getElementById("sel-"+k.id).value)];
+      addLine(`${k.id}-${o.frasco}`, `${k.name} con frasco ${o.frasco}`, o.price, t, "kit");
+      return;
+    }
+    addLine(k.id, k.name, k.price, t, "kit");
+  } else if(t.dataset.inc){
+    const v = order.get(t.dataset.inc);
+    if(v.qty < (v.max ?? Infinity)) v.qty++;
+    renderOrder();
+  } else if(t.dataset.dec){
+    const v = order.get(t.dataset.dec);
+    if(--v.qty <= 0) order.delete(t.dataset.dec);
+    renderOrder();
+  }
+});
+/* En celular: tocar la foto alterna entre caja y decant */
+document.addEventListener("click", e => {
+  if(!window.matchMedia("(hover:none)").matches) return;
+  const s = e.target.closest(".stage.has-alt");
+  if(s) s.classList.toggle("alt");
+});
+document.addEventListener("change", e => {
+  if(e.target.dataset.sel){
+    const k = KITS.find(x => x.id === e.target.dataset.sel);
+    document.getElementById("price-"+k.id).innerHTML = money(k.options[Number(e.target.value)].price);
+  }
+});
+
+renderPicker();
+showHero(0);
+startHero();
+renderGrid();
+renderBottles();
+renderKits();
+renderOrder();
+</script>
+</body>
+</html>
