@@ -34,6 +34,8 @@ nav.tabs button[aria-current="page"]{background:var(--noche-2); color:var(--amba
 nav.tabs svg{width:18px; height:18px}
 .sync{font-size:.78rem; color:#9E988A; white-space:nowrap}
 .sync b{color:var(--ambar-claro); font-weight:600}
+.salir{display:inline-flex; align-items:center; gap:6px; background:none; border:1px solid #4A453C; color:var(--arena); border-radius:999px; padding:6px 12px; font:inherit; font-size:.82rem; font-weight:600; cursor:pointer; white-space:nowrap; flex:0 0 auto}
+.salir:hover{border-color:var(--ambar-claro); color:var(--ambar-claro)}
 @media (max-width:1000px){ .sync{display:none} }
 @media (max-width:860px){
   nav.tabs{position:fixed; left:0; right:0; bottom:0; background:var(--noche); justify-content:space-around; padding:6px 4px calc(6px + env(safe-area-inset-bottom)); z-index:30; border-top:1px solid #2c2a22}
@@ -503,11 +505,11 @@ let pedFiltro = "todas", pedBusca = "";
 let metaMes = curMonth();
 
 function shell(){
-  return `${demo ? `<div class="demo-banner">Modo prueba: los cambios se quedan en este navegador y no tocan el sitio. <button type="button" data-act="salir">Conectar de verdad</button></div>` : ""}
-  <header class="top"><div class="wrap">
+  return `<header class="top"><div class="wrap">
     <div class="brand">Gouttes <small>Admin</small></div>
     <nav class="tabs" aria-label="Secciones">${TABS.map(([k,l]) => `<button type="button" data-tab="${k}" ${tab===k?'aria-current="page"':""}>${ICON[k]}<span>${l}</span></button>`).join("")}</nav>
     <div class="sync" id="sync"></div>
+    <button type="button" class="salir" data-act="desconectar" title="Cerrar sesión"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 17l5-5-5-5M19 12H9"/></svg><span>Cerrar sesión</span></button>
   </div></header>
   <main><div class="wrap" id="view"></div></main>
   <div class="savebar" id="savebar"><div class="wrap"><span id="saveMsg">Tienes cambios sin guardar en el inventario.</span><span class="row" style="flex:0 0 auto; gap:8px"><button type="button" class="btn ghost small" style="color:var(--arena)" data-act="descartar">Descartar</button><button type="button" class="btn amber" data-act="guardar-inv">Guardar y publicar en el sitio</button></span></div></div>`;
@@ -589,7 +591,7 @@ function viewInicio(){
       <div class="card"><h2>Lo más vendido del mes</h2>${top.length ? `<ul class="list">${top.map(([id,n]) => `<li><span>${esc(pname(id))}</span><span class="num muted">${n} pzs</span></li>`).join("")}</ul>` : `<p class="empty">Todavía no hay ventas este mes.</p>`}</div>
     </div>
   </div>
-  ${demo ? "" : `<p style="margin-top:24px; text-align:center"><button type="button" class="btn ghost small" data-act="desconectar">Cerrar sesión</button></p>`}`;
+`;
 }
 
 function gananciasHTML(st){
@@ -1414,15 +1416,12 @@ function pantalla(titulo, texto, cuerpo, err, ok){
       ${ok ? `<p class="card" style="background:#E3F1E6; border-color:#BFDCC6; color:var(--verde); padding:10px 12px">${ok}</p>` : ""}
       ${cuerpo}</div></div>`;
 }
-const demoBtn = `<p style="text-align:center; margin:12px 0 0"><button type="button" class="btn ghost small" id="bDemo">Probar sin conectar</button></p>`;
-function ligarDemo(){ const b = $("#bDemo"); if(b) b.onclick = async () => { demo = true; await start(); }; }
 let intentos = 0, bloqueoHasta = 0;
 let correoEscrito = "";
 function showLogin(err, ok){
   demo = false;
   if(!SUPA_URL || !SUPA_KEY){
-    pantalla("Gouttes Admin", "Inventario, ventas y metas.", demoBtn, "La app todavía no está conectada a Supabase. Mientras tanto puedes probarla sin conectar.");
-    ligarDemo(); return;
+    pantalla("Gouttes Admin", "Inventario, ventas y metas.", "", "La app todavía no está conectada a Supabase."); return;
   }
   const correo = correoEscrito || (sesion && sesion.email) || safeLS.get("gouttes-admin-correo") || "";
   pantalla("Gouttes Admin", "Entra con tu correo y tu contraseña.", `<form id="fLogin">
@@ -1433,8 +1432,7 @@ function showLogin(err, ok){
       <p style="margin:14px 0 0"><button class="btn amber wide" type="submit" id="bLogin">Entrar</button></p>
     </form>
     <p style="text-align:center; margin:12px 0 0"><button type="button" class="btn ghost small" id="bOlvide">Olvidé mi contraseña</button></p>
-    ${demoBtn}`, err, ok);
-  ligarDemo();
+`, err, ok);
   if(correo) $("#lpw").focus(); else $("#lmail").focus();
   $("#fLogin").onsubmit = async e => {
     e.preventDefault();
