@@ -462,11 +462,11 @@ const ICON = {
   proveedores:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>',
   metas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></svg>'
 };
-const TABS = [["inicio","Inicio"],["pedidos","Pedidos"],["ventas","Ventas"],["inventario","Inventario"],["proveedores","Proveedores"],["metas","Metas"]];
-let tab = (location.hash.slice(1) in ICON) ? location.hash.slice(1) : "inicio";
+const TABS = [["inicio","Inicio"],["ventas","Ventas"],["inventario","Inventario"],["proveedores","Proveedores"],["metas","Metas"]];
+let tab = location.hash.slice(1) === "pedidos" ? "ventas" : TABS.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : "inicio";
 let invDraft = null;       // cambios de inventario sin guardar
 let invSub = "decants";    // "decants" o "piezas"
-let pedFiltro = "abiertos", pedBusca = "";
+let pedFiltro = "todas", pedBusca = "";
 let metaMes = curMonth();
 
 function shell(){
@@ -487,7 +487,7 @@ function render(){
   if(!$("#view")) $("#app").innerHTML = shell();
   document.querySelectorAll("nav.tabs button").forEach(b => b.dataset.tab === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   const v = $("#view");
-  v.innerHTML = tab === "inicio" ? viewInicio() : tab === "pedidos" ? viewPedidos() : tab === "ventas" ? viewVentas() : tab === "inventario" ? viewInventario() : tab === "proveedores" ? viewProveedores() : viewMetas();
+  v.innerHTML = tab === "inicio" ? viewInicio() : tab === "ventas" ? viewVentas() : tab === "inventario" ? viewInventario() : tab === "proveedores" ? viewProveedores() : viewMetas();
   hydrateFotos();
   updateSavebar();
   renderSync();
@@ -534,21 +534,21 @@ function viewInicio(){
   const ritmo = hoy ? Math.round(st.ventas / hoy * dias) : 0;
   const metaList = [];
   if(metas.ventas) metaList.push(goalRow("Ventas", st.ventas, metas.ventas, money));
-  if(metas.pedidos) metaList.push(goalRow("Pedidos", st.pedidos, metas.pedidos));
+  if(metas.pedidos) metaList.push(goalRow("Número de ventas", st.pedidos, metas.pedidos));
   if(metas.piezas) metaList.push(goalRow("Piezas vendidas", st.piezas, metas.piezas));
   for(const g of datos.metas.otras.filter(g => !g.hecha)) metaList.push(goalRow(g.nombre, +g.actual || 0, +g.meta || 0));
-  return `<div class="head"><div><h1>Hola, Marco</h1><p>Así va ${monthName(m)}.</p></div><button type="button" class="btn amber" data-act="nuevo-pedido">+ Nuevo pedido</button></div>
+  return `<div class="head"><div><h1>Hola, Marco</h1><p>Así va ${monthName(m)}.</p></div><button type="button" class="btn amber" data-act="nueva-venta">+ Registrar venta</button></div>
   <div class="grid kpis">
     <div class="card kpi"><div class="l">Ventas del mes</div><div class="v num">${money(st.ventas)}</div><div class="s">A este ritmo cierras en ${money(ritmo)}</div></div>
-    <div class="card kpi"><div class="l">Pedidos</div><div class="v num">${st.pedidos}</div><div class="s">${st.piezas} piezas vendidas</div></div>
+    <div class="card kpi"><div class="l">Número de ventas</div><div class="v num">${st.pedidos}</div><div class="s">${st.piezas} piezas vendidas</div></div>
     <div class="card kpi"><div class="l">Ticket promedio</div><div class="v num">${money(st.pedidos ? st.ventas / st.pedidos : 0)}</div><div class="s">sin contar envíos (${money(st.envios)})</div></div>
     <div class="card kpi"><div class="l">Ganancia estimada</div><div class="v num">${st.costo ? money(ganancia) : "—"}</div><div class="s">${st.costo ? (st.completo ? "ventas menos costo" : "faltan costos de algunos productos") : "agrega tus costos en Inventario"}</div></div>
   </div>
   <div class="card" style="margin-top:12px"><h2>Ganancias de ${MESES[+m.slice(5,7)-1]}</h2>${gananciasHTML(st)}</div>
   <div class="grid two">
-    <div class="card"><h2>Pedidos por entregar</h2>
-      ${abiertos.length ? abiertos.slice(0, 8).map(orderCard).join("") : `<p class="empty">No tienes pedidos abiertos.</p>`}
-      ${abiertos.length > 8 ? `<p><button type="button" class="btn ghost small" data-tab="pedidos">Ver los ${abiertos.length}</button></p>` : ""}
+    <div class="card"><h2>Ventas por entregar</h2>
+      ${abiertos.length ? abiertos.slice(0, 8).map(orderCard).join("") : `<p class="empty">No tienes ventas pendientes de entregar.</p>`}
+      ${abiertos.length > 8 ? `<p><button type="button" class="btn ghost small" data-tab="ventas">Ver todas</button></p>` : ""}
     </div>
     <div class="grid" style="align-content:start">
       <div class="card"><h2>Metas de ${MESES[+m.slice(5,7)-1]}</h2>${metaList.length ? metaList.join("") : `<p class="empty">Aún no pones metas para este mes.</p>`}<p style="margin:10px 0 0"><button type="button" class="btn ghost small" data-tab="metas">${metaList.length ? "Editar metas" : "Poner metas"}</button></p></div>
@@ -583,17 +583,24 @@ function monthOptions(sel){
   return out.reverse().map(x => `<option value="${x}"${x===sel?" selected":""}>${monthName(x)}</option>`).join("");
 }
 function viewVentas(){
-  const st = monthStats(ventasMes);
-  const os = st.os.slice().sort((a,b) => (b.fecha).localeCompare(a.fecha) || b.num - a.num);
-  return `<div class="head"><div><h1>Ventas</h1><p>Todo lo que vendiste: pedidos del sitio y ventas directas. Al registrar una venta se descuenta del inventario.</p></div>
+  const st = monthStats(ventasMes), q = pedBusca.trim().toLowerCase();
+  const abierta = o => o.estado === "pendiente" || o.estado === "pagado";
+  const delMes = datos.pedidos.filter(o => monthOf(o.fecha) === ventasMes);
+  // las que faltan por entregar se ven siempre, aunque sean de otro mes
+  const base = pedFiltro === "abiertas" ? datos.pedidos.filter(abierta)
+    : pedFiltro === "canceladas" ? delMes.filter(o => o.estado === "cancelado")
+    : pedFiltro === "entregadas" ? delMes.filter(o => o.estado === "entregado")
+    : delMes.filter(o => o.estado !== "cancelado");
+  let os = base.slice().sort((a,b) => b.fecha.localeCompare(a.fecha) || b.num - a.num);
+  if(q) os = os.filter(o => (o.cliente + " " + o.tel + " " + o.items.map(i=>i.label).join(" ") + " #" + o.num).toLowerCase().includes(q));
+  const F = [["todas", "Todas", delMes.filter(o => o.estado !== "cancelado").length], ["abiertas", "Por entregar", datos.pedidos.filter(abierta).length],
+    ["entregadas", "Entregadas", delMes.filter(o => o.estado === "entregado").length], ["canceladas", "Canceladas", delMes.filter(o => o.estado === "cancelado").length]];
+  return `<div class="head"><div><h1>Ventas</h1><p>Todo lo que vendes: pedidos que te llegan por WhatsApp desde el sitio y ventas directas. Al registrar una venta se descuenta del inventario y el sitio se actualiza solo.</p></div>
     <div class="row" style="flex:0 0 auto; gap:8px"><select class="in" id="ventasMes" style="max-width:200px" aria-label="Mes">${monthOptions(ventasMes)}</select><button type="button" class="btn amber" data-act="nueva-venta">+ Registrar venta</button></div></div>
   <div class="card" style="margin-bottom:12px">${gananciasHTML(st)}</div>
-  ${os.length ? os.map(o => { const r = costOf(o), g = subtotal(o) - r.c; return `<div class="card order" style="padding:12px">
-    <div><div class="who">#${o.num} · ${esc(o.cliente || (isVenta(o) ? "Venta directa" : "Sin nombre"))}${isVenta(o) ? ' <span class="tag" style="background:#EEECE8">Venta directa</span>' : ""}</div>
-      <div class="meta">${fmtDate(o.fecha)} · ${esc((PAGOS.find(p=>p[0]===o.pago)||["",""])[1])} · <span class="pill p-${o.estado}">${ESTADOS.find(e=>e[0]===o.estado)[1]}</span></div></div>
-    <div class="total num">${money(totalOf(o))}<div style="font-size:.8rem;font-weight:600;color:${g >= 0 ? "var(--verde)" : "var(--rojo)"}">${r.c ? `ganas ${money(g)}` : ""}</div></div>
-    <div class="items">${itemsText(o)}</div>
-    <div class="acts"><button type="button" class="btn ghost small" data-edit="${o.id}">Ver o editar</button></div></div>`; }).join("") : `<div class="card"><p class="empty">No hay ventas en ${monthName(ventasMes)}.</p></div>`}`;
+  <div class="chips">${F.map(([k,l,n]) => `<button type="button" class="chip" data-filtro="${k}" aria-pressed="${pedFiltro===k}">${l} <span class="num">${n}</span></button>`).join("")}</div>
+  <div class="searchrow"><input class="in" type="search" id="busca" placeholder="Buscar por cliente, teléfono o perfume" value="${esc(pedBusca)}"></div>
+  ${os.length ? os.map(o => orderCard(o, true)).join("") : `<div class="card"><p class="empty">${q || pedFiltro !== "todas" ? "No hay ventas con este filtro." : `No hay ventas en ${monthName(ventasMes)}. Cuando te llegue un pedido por WhatsApp, toca “Registrar venta” y pega el mensaje.`}</p></div>`}`;
 }
 
 /* ---------- proveedores ---------- */
@@ -766,32 +773,18 @@ function waLink(tel){
   if(d.length < 10) return "";
   return "https://wa.me/" + (d.length === 10 ? "52" + d : d);
 }
-function orderCard(o){
-  const wa = waLink(o.tel);
+function orderCard(o, conGanancia){
+  const wa = waLink(o.tel), r = conGanancia ? costOf(o) : null, g = r ? subtotal(o) - r.c : 0;
   return `<div class="card order" style="padding:12px">
-    <div><div class="who">#${o.num} · ${esc(o.cliente || (isVenta(o) ? "Venta directa" : "Sin nombre"))}${isVenta(o) ? ' <span class="tag" style="background:#EEECE8">Venta directa</span>' : ""}</div>
+    <div><div class="who">#${o.num} · ${esc(o.cliente || (isVenta(o) ? "Venta directa" : "Sin nombre"))}${isVenta(o) && o.cliente ? ' <span class="tag" style="background:#EEECE8">Venta directa</span>' : ""}</div>
       <div class="meta">${fmtDate(o.fecha)} · ${o.entrega === "domicilio" ? "A domicilio" : "Punto de encuentro"} · ${esc((PAGOS.find(p=>p[0]===o.pago)||["",""])[1])}</div></div>
-    <div class="total num">${money(totalOf(o))}</div>
+    <div class="total num">${money(totalOf(o))}${r && r.c && o.estado !== "cancelado" ? `<div style="font-size:.8rem;font-weight:600;color:${g >= 0 ? "var(--verde)" : "var(--rojo)"}">ganas ${money(g)}</div>` : ""}</div>
     <div class="items">${itemsText(o)}${o.notas ? `<br><span class="muted">${esc(o.notas)}</span>` : ""}</div>
     <div class="acts">
-      <select data-estado="${o.id}" aria-label="Estado del pedido ${o.num}" class="p-${o.estado}">${ESTADOS.map(([k,l]) => `<option value="${k}"${o.estado===k?" selected":""}>${l}</option>`).join("")}</select>
+      <select data-estado="${o.id}" aria-label="Estado de la venta ${o.num}" class="p-${o.estado}">${ESTADOS.map(([k,l]) => `<option value="${k}"${o.estado===k?" selected":""}>${l}</option>`).join("")}</select>
       <button type="button" class="btn ghost small" data-edit="${o.id}">Editar</button>
       ${wa ? `<a class="btn ghost small" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
     </div></div>`;
-}
-
-function viewPedidos(){
-  const q = pedBusca.trim().toLowerCase();
-  let os = datos.pedidos.slice().sort((a,b) => (b.fecha + b.num).localeCompare(a.fecha + a.num) || b.num - a.num);
-  if(pedFiltro === "abiertos") os = os.filter(o => o.estado === "pendiente" || o.estado === "pagado");
-  else if(pedFiltro !== "todos") os = os.filter(o => o.estado === pedFiltro);
-  if(q) os = os.filter(o => (o.cliente + " " + o.tel + " " + o.items.map(i=>i.label).join(" ") + " #" + o.num).toLowerCase().includes(q));
-  const count = k => k === "todos" ? datos.pedidos.length : k === "abiertos" ? datos.pedidos.filter(o => o.estado === "pendiente" || o.estado === "pagado").length : datos.pedidos.filter(o => o.estado === k).length;
-  const F = [["abiertos","Por entregar"],["pendiente","Pendientes de pago"],["pagado","Pagados"],["entregado","Entregados"],["cancelado","Cancelados"],["todos","Todos"]];
-  return `<div class="head"><div><h1>Pedidos</h1><p>Al registrar un pedido se descuenta del inventario y el sitio se actualiza solo.</p></div><button type="button" class="btn amber" data-act="nuevo-pedido">+ Nuevo pedido</button></div>
-  <div class="chips">${F.map(([k,l]) => `<button type="button" class="chip" data-filtro="${k}" aria-pressed="${pedFiltro===k}">${l} <span class="num">${count(k)}</span></button>`).join("")}</div>
-  <div class="searchrow"><input class="in" type="search" id="busca" placeholder="Buscar por cliente, teléfono o perfume" value="${esc(pedBusca)}"></div>
-  ${os.length ? os.map(orderCard).join("") : `<div class="card"><p class="empty">${datos.pedidos.length ? "No hay pedidos con este filtro." : "Aún no registras pedidos. Cuando te llegue uno por WhatsApp, toca “Nuevo pedido” y pega el mensaje."}</p></div>`}`;
 }
 
 function viewInventario(){
@@ -1003,7 +996,7 @@ function viewPiezas(d){
 function movList(){
   const ms = datos.movimientos.slice(0, 15);
   if(!ms.length) return `<p class="empty">Aquí verás cada entrada, venta y ajuste.</p>`;
-  const T = {venta:"Venta", cancelacion:"Devuelto", entrada:"Entrada", ajuste:"Ajuste", edicion:"Pedido editado", armado:"Decants armados", piezas:"Piezas", alta:"Alta", compra:"Compra"};
+  const T = {venta:"Venta", cancelacion:"Devuelto", entrada:"Entrada", ajuste:"Ajuste", edicion:"Venta editada", armado:"Decants armados", piezas:"Piezas", alta:"Alta", compra:"Compra"};
   return `<ul class="list">${ms.map(m => `<li><span><b>${T[m.tipo] || m.tipo}</b>${m.ref ? ` · ${esc(m.ref)}` : ""}<br><span class="muted" style="font-size:.84rem">${m.cambios.map(c => `${c.kind === "pieza" ? esc(piezaNombre(c.id)) : esc(pname(c.id)) + " " + kindLabel(c.kind)} ${c.qty > 0 ? "+" : ""}${c.qty}`).join(", ")}</span></span><span class="muted num" style="font-size:.8rem">${new Date(m.fecha).toLocaleDateString("es-MX",{day:"numeric",month:"short"})}</span></li>`).join("")}</ul>`;
 }
 
@@ -1011,22 +1004,22 @@ function viewMetas(){
   const m = metaMes, st = monthStats(m), mt = datos.metas.mensual[m] || {};
   const months = []; const d0 = new Date(); for(let i = -3; i <= 2; i++){ const d = new Date(d0.getFullYear(), d0.getMonth() + i, 1); months.push(d.toLocaleDateString("en-CA").slice(0,7)); }
   const otras = datos.metas.otras;
-  return `<div class="head"><div><h1>Metas</h1><p>Las metas de ventas, pedidos y piezas se llenan solas con tus pedidos.</p></div>
+  return `<div class="head"><div><h1>Metas</h1><p>Las metas de ventas y piezas se llenan solas con lo que registras en Ventas.</p></div>
     <select class="in" id="metaMes" style="max-width:200px" aria-label="Mes">${months.map(x => `<option value="${x}"${x===m?" selected":""}>${monthName(x)}</option>`).join("")}</select></div>
   <div class="grid two" style="margin-top:0">
     <div class="card"><h2>Metas de ${monthName(m)}</h2>
       ${goalRow("Ventas", st.ventas, +mt.ventas || 0, money)}
-      ${goalRow("Pedidos", st.pedidos, +mt.pedidos || 0)}
+      ${goalRow("Número de ventas", st.pedidos, +mt.pedidos || 0)}
       ${goalRow("Piezas vendidas", st.piezas, +mt.piezas || 0)}
       <form id="fMetaMes" class="row" style="margin-top:12px">
         <div><label class="f" for="mv">Meta de ventas ($)</label><input class="in" id="mv" type="number" inputmode="numeric" min="0" value="${+mt.ventas || ""}"></div>
-        <div><label class="f" for="mp">Meta de pedidos</label><input class="in" id="mp" type="number" inputmode="numeric" min="0" value="${+mt.pedidos || ""}"></div>
+        <div><label class="f" for="mp">Meta de número de ventas</label><input class="in" id="mp" type="number" inputmode="numeric" min="0" value="${+mt.pedidos || ""}"></div>
         <div><label class="f" for="mz">Meta de piezas</label><input class="in" id="mz" type="number" inputmode="numeric" min="0" value="${+mt.piezas || ""}"></div>
         <div style="flex:0 0 auto"><button class="btn" type="submit">Guardar metas</button></div>
       </form>
     </div>
     <div class="card"><h2>Otras metas</h2>
-      <p class="muted" style="margin-top:-4px; font-size:.88rem">Para lo que no sale de los pedidos: seguidores, videos publicados, clientes nuevos…</p>
+      <p class="muted" style="margin-top:-4px; font-size:.88rem">Para lo que no sale de las ventas: seguidores, videos publicados, clientes nuevos…</p>
       ${otras.length ? otras.map(g => `<div class="goal">
         <div class="t">${esc(g.nombre)} <span class="num">${+g.actual||0} de ${+g.meta||0}${g.fecha ? ` · para el ${fmtDate(g.fecha)}` : ""}</span></div>
         <div class="bar${(+g.actual||0) >= (+g.meta||1) ? " done" : ""}"><i style="width:${g.meta ? Math.min(100, Math.round((+g.actual||0)/g.meta*100)) : 0}%"></i></div>
@@ -1110,8 +1103,8 @@ function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttrib
 function renderSheet(){
   const d = draft, opts = catalogOptions(), sub = subtotal(d);
   const prodOpts = (sel) => prods().map(([id,p]) => `<option value="${id}"${sel===id?" selected":""}>${esc(p.nombre)}</option>`).join("");
-  $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">${d.id ? `${isVenta(d) ? "Venta" : "Pedido"} #${d.num}` : isVenta(d) ? "Registrar venta" : "Nuevo pedido"}</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
-  ${d.id || isVenta(d) ? "" : `<details class="how" ${d.items.length ? "" : "open"}><summary>Pegar el mensaje de WhatsApp</summary>
+  $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">${d.id ? `Venta #${d.num}` : "Registrar venta"}</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
+  ${d.id ? "" : `<details class="how"><summary>¿Te llegó por WhatsApp desde el sitio? Pega el mensaje</summary>
     <textarea class="in" id="waTxt" placeholder="Pega aquí el mensaje que te llegó del sitio (Hola Gouttes, quiero hacer este pedido…)"></textarea>
     <p style="margin:6px 0 0"><button type="button" class="btn small" data-act="leer-wa">Leer pedido</button></p></details>`}
   <div class="sec"><h3>Cliente</h3><div class="row">
@@ -1148,7 +1141,7 @@ function renderSheet(){
   </div>
   <div class="row" style="margin-top:14px">
     ${d.id ? `<div style="flex:0 0 auto"><button type="button" class="btn danger" data-act="borrar">Borrar</button></div>` : ""}
-    <div><button type="button" class="btn amber wide" data-act="guardar-pedido">${d.id ? "Guardar cambios" : isVenta(d) ? "Registrar venta" : "Registrar pedido"}</button></div>
+    <div><button type="button" class="btn amber wide" data-act="guardar-pedido">${d.id ? "Guardar cambios" : "Registrar venta"}</button></div>
   </div>`;
 }
 function syncDraftFields(){
@@ -1168,12 +1161,12 @@ async function saveOrder(){
   if(!o.id){ o.id = uid(); o.num = datos.pedidos.reduce((m, x) => Math.max(m, x.num || 0), 0) + 1; o.creado = new Date().toISOString(); datos.pedidos.push(o); }
   else { const i = datos.pedidos.findIndex(x => x.id === o.id); datos.pedidos[i] = o; }
   const cambios = applyStock(orig, o);
-  logMov(!orig ? "venta" : (o.estado === "cancelado" && orig.estado !== "cancelado") ? "cancelacion" : "edicion", `Pedido #${o.num} · ${o.cliente || "sin nombre"}`, cambios);
+  logMov(!orig ? "venta" : (o.estado === "cancelado" && orig.estado !== "cancelado") ? "cancelacion" : "edicion", `Venta #${o.num} · ${o.cliente || "sin nombre"}`, cambios);
   const ok = await save({inventario: cambios.length > 0, mensaje: `${orig ? "Editar" : "Nuevo"} pedido #${o.num}`});
   if(!ok){ inv = backupInv; datos = backupDatos; return; }
   invDraft = null;
   closeModal(); render();
-  toast(orig ? "Guardado" : `${isVenta(o) ? "Venta" : "Pedido"} #${o.num} registrad${isVenta(o) ? "a" : "o"}${cambios.length ? " y descontado del inventario" : ""}`);
+  toast(orig ? "Guardado" : `Venta #${o.num} registrada${cambios.length ? " y descontada del inventario" : ""}`);
 }
 async function setEstado(id, estado){
   const o = datos.pedidos.find(x => x.id === id); if(!o || o.estado === estado) return;
@@ -1182,11 +1175,11 @@ async function setEstado(id, estado){
   const backupInv = clone(inv), backupDatos = clone(datos), old = clone(o);
   o.estado = estado;
   const cambios = applyStock(old, o);
-  logMov(estado === "cancelado" ? "cancelacion" : "venta", `Pedido #${o.num} · ${o.cliente || "sin nombre"}`, cambios);
-  const ok = await save({inventario: cambios.length > 0, mensaje:`Pedido #${o.num}: ${estado}`});
+  logMov(estado === "cancelado" ? "cancelacion" : "venta", `Venta #${o.num} · ${o.cliente || "sin nombre"}`, cambios);
+  const ok = await save({inventario: cambios.length > 0, mensaje:`Venta #${o.num}: ${estado}`});
   if(!ok){ inv = backupInv; datos = backupDatos; }
   invDraft = null; render();
-  if(ok) toast(estado === "cancelado" ? `Pedido #${o.num} cancelado, el inventario regresó` : `Pedido #${o.num}: ${ESTADOS.find(e=>e[0]===estado)[1].toLowerCase()}`);
+  if(ok) toast(estado === "cancelado" ? `Venta #${o.num} cancelada, el inventario regresó` : `Venta #${o.num}: ${ESTADOS.find(e=>e[0]===estado)[1].toLowerCase()}`);
 }
 async function deleteOrder(){
   const o = datos.pedidos.find(x => x.id === draft.id); if(!o) return;
@@ -1194,10 +1187,10 @@ async function deleteOrder(){
   const backupInv = clone(inv), backupDatos = clone(datos);
   datos.pedidos = datos.pedidos.filter(x => x.id !== o.id);
   const cambios = applyStock(o, null);
-  logMov("cancelacion", `Pedido #${o.num} borrado`, cambios);
+  logMov("cancelacion", `Venta #${o.num} borrada`, cambios);
   const ok = await save({inventario: cambios.length > 0, mensaje:`Borrar pedido #${o.num}`});
   if(!ok){ inv = backupInv; datos = backupDatos; return; }
-  invDraft = null; closeModal(); render(); toast("Pedido borrado");
+  invDraft = null; closeModal(); render(); toast("Venta borrada");
 }
 
 /* Pregunta con botones propios (en lugar de Aceptar/Cancelar). Devuelve la clave elegida o null. */
@@ -1241,7 +1234,7 @@ document.addEventListener("click", async e => {
   if(a.iq){ syncDraftFields(); const [i, dd] = a.iq.split("|"); draft.items[i].qty = Math.max(1, (+draft.items[i].qty || 1) + +dd); renderSheet(); return; }
   if(a.idel){ syncDraftFields(); draft.items.splice(+a.idel, 1); renderSheet(); return; }
   switch(a.act){
-    case "nuevo-pedido": openOrder(null); break;
+    case "nuevo-pedido": openOrder(null, "venta"); break;
     case "nuevo-perfume": openPerfume(null); break;
     case "nueva-venta": openOrder(null, "venta"); break;
     case "nueva-compra": openCompra(); break;
@@ -1252,7 +1245,9 @@ document.addEventListener("click", async e => {
       syncDraftFields();
       const items = parseWhatsApp($("#waTxt").value);
       if(!items.length){ toast("No encontré productos en ese mensaje. Revisa que esté completo.", true); break; }
-      draft.items.push(...items); renderSheet();
+      draft.items.push(...items);
+      if(draft.items.length === items.length && isVenta(draft)){ delete draft.tipo; draft.estado = "pendiente"; draft.pago = "transferencia"; }
+      renderSheet();
       toast(`Leí ${items.length} producto${items.length>1?"s":""}. Agrega el nombre y teléfono del cliente.`);
       break;
     }
