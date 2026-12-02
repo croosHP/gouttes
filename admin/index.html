@@ -804,7 +804,7 @@ function viewInventario(){
   </div>
   <div class="invgrid">
   ${dec.map(([id,p]) => `<div class="card prod">
-    <div class="ph"><img src="${esc(imgSrc(catOf(id).img2 || catOf(id).img))}" alt="" onerror="this.style.visibility='hidden'"><div><h3>${esc(p.nombre)}${catOf(id).oculto ? ' <span class="tag low">Oculto</span>' : ""}</h3><div class="muted">${esc(p.casa || "")}</div></div></div>
+    <div class="ph"><img src="${esc(imgSrc(catOf(id).img2 || catOf(id).img))}" alt="" onerror="this.style.visibility='hidden'"><div><h3>${esc(p.nombre)}${catOf(id).oculto ? ' <span class="tag low">Sin publicar</span>' : ""}</h3><div class="muted">${esc(p.casa || "")}</div></div></div>
     <div><div class="vhead" aria-hidden="true"><span></span><span>Existencia</span><span>Precio</span><span>Costo</span></div>
     ${DKINDS.map(([k,l]) => { const n = +p.stock[k] || 0; return `<div class="vrow"><div class="vname">${l}${n <= 0 ? '<span class="tag out">Agotado</span>' : n <= POCOS ? '<span class="tag low">Pocos</span>' : ""}</div>
       <div class="vcell"><span class="ml">Existencia</span><span class="step"><button type="button" data-step="${id}|${k}|-1" aria-label="Quitar uno de ${esc(p.nombre)} ${l}">−</button><input type="number" inputmode="numeric" data-stock="${id}|${k}" value="${n}" aria-label="Existencia ${esc(p.nombre)} ${l}"><button type="button" data-step="${id}|${k}|1" aria-label="Agregar uno de ${esc(p.nombre)} ${l}">+</button></span></div>
@@ -828,8 +828,10 @@ function viewPerfumes(d){
   <div class="invgrid">
   ${ps.map(([id,p]) => { const c = catOf(id), n = +p.stock.frasco || 0; return `<div class="card prod">
     <div class="ph"><img src="${esc(imgSrc(c.img))}" alt="" onerror="this.style.visibility='hidden'"><div style="flex:1; min-width:0"><h3>${esc(p.nombre)}</h3><div class="muted">${esc(p.casa || "")}${c.tag ? " · " + esc(c.tag) : ""}</div>
-      <div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap">${c.oculto ? '<span class="tag low" style="margin:0">Oculto en el sitio</span>' : ""}${c.decants === false ? '<span class="tag" style="margin:0; background:#EEECE8">Solo frasco</span>' : ""}${c.frasco === false ? '<span class="tag" style="margin:0; background:#EEECE8">Solo decants</span>' : ""}</div></div>
-      <button type="button" class="btn ghost small" data-perfume="${esc(id)}">Editar</button></div>
+      <div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap">${c.oculto ? '<span class="tag low" style="margin:0">Sin publicar</span>' : '<span class="tag" style="margin:0; background:#E3F1E6; color:var(--verde)">Publicado</span>'}${c.decants === false ? '<span class="tag" style="margin:0; background:#EEECE8">Solo frasco</span>' : ""}${c.frasco === false ? '<span class="tag" style="margin:0; background:#EEECE8">Solo decants</span>' : ""}</div></div>
+      <div style="display:flex; flex-direction:column; gap:6px; flex:0 0 auto">
+        <button type="button" class="btn ghost small" data-perfume="${esc(id)}">Editar</button>
+        <button type="button" class="btn small ${c.oculto ? "amber" : "ghost"}" data-publicar="${esc(id)}">${c.oculto ? "Publicar" : "Quitar de publicar"}</button></div></div>
     ${c.frasco === false ? `<p class="muted" style="margin:0; font-size:.88rem">No vendes el frasco completo de este perfume.</p>` : `<div><div class="vhead" aria-hidden="true"><span></span><span>Existencia</span><span>Precio</span><span>Costo</span></div>
       <div class="vrow"><div class="vname">Frasco 100 ml${n <= 0 ? '<span class="tag out">Agotado</span>' : n <= POCOS ? '<span class="tag low">Pocos</span>' : ""}</div>
       <div class="vcell"><span class="ml">Existencia</span><span class="step"><button type="button" data-step="${id}|frasco|-1" aria-label="Quitar un frasco de ${esc(p.nombre)}">−</button><input type="number" inputmode="numeric" data-stock="${id}|frasco" value="${n}" aria-label="Frascos de ${esc(p.nombre)}"><button type="button" data-step="${id}|frasco|1" aria-label="Agregar un frasco de ${esc(p.nombre)}">+</button></span></div>
@@ -837,7 +839,7 @@ function viewPerfumes(d){
       <div class="vcell"><span class="ml">Costo</span><span class="money">$<input type="number" inputmode="numeric" data-costo="${id}|frasco" value="${+(d.costos[id]?.frasco) || ""}" placeholder="—" aria-label="Costo frasco ${esc(p.nombre)}"></span></div></div></div>`}
   </div>`; }).join("")}
   </div>
-  <p class="hint">Los cambios de existencia y precio se publican con el botón de abajo. Para cambiar fotos, notas o esconder un perfume usa Editar.</p>`;
+  <p class="hint">Un perfume nuevo se guarda sin publicar y no sale en el sitio hasta que tocas <b>Publicar</b>, y con <b>Quitar de publicar</b> lo escondes sin borrarlo. Los cambios de existencia y precio se guardan con el botón de abajo.</p>`;
 }
 
 /* ---------- alta y edición de perfumes ---------- */
@@ -895,9 +897,9 @@ function renderPerfumeSheet(){
       <div><label class="f" for="pfPF">Precio frasco</label><input class="in" id="pfPF" type="number" inputmode="numeric" value="${d.precio.frasco}"></div>
       ${nuevo ? `<div><label class="f" for="pfSF">Frascos que tienes</label><input class="in" id="pfSF" type="number" inputmode="numeric" min="0" value="0"></div>` : ""}
     </div>
-    <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-top:14px"><input type="checkbox" id="pfV"${d.oculto?"":" checked"}> Mostrar en el sitio</label>
   </div>
-  <div class="row" style="margin-top:16px"><div><button type="submit" class="btn amber wide" id="pfSave">${nuevo ? "Agregar y publicar en el sitio" : "Guardar y publicar"}</button></div></div>
+  <p class="hint">${nuevo ? "Se guarda <b>sin publicar</b>. Cuando esté listo, toca <b>Publicar</b> en la lista de Perfumes para que salga en el sitio." : d.oculto ? "Este perfume está <b>sin publicar</b>. Para que salga en el sitio toca <b>Publicar</b> en la lista de Perfumes." : "Este perfume está <b>publicado</b>: los cambios se ven en el sitio en 1 o 2 minutos."}</p>
+  <div class="row" style="margin-top:16px"><div><button type="submit" class="btn amber wide" id="pfSave">${nuevo ? "Guardar perfume (sin publicar)" : "Guardar cambios"}</button></div></div>
   </form>`;
 }
 async function savePerfume(){
@@ -925,7 +927,7 @@ async function savePerfume(){
     const img = f1 ? await up(f1, "") : d.img;
     const img2 = f2 ? await up(f2, "-decant") : d.img2;
     const cat = {nombre, casa:v("pfC"), tag:v("pfT"), style:v("pfS"), liq:$("#pfL").value, fam:v("pfF"), insp:v("pfI"),
-      occ:v("pfO").split(",").map(x => x.trim()).filter(Boolean), pyr:[v("pfP0"), v("pfP1"), v("pfP2")], img, img2:img2 || "", decants, frasco, oculto:!$("#pfV").checked};
+      occ:v("pfO").split(",").map(x => x.trim()).filter(Boolean), pyr:[v("pfP0"), v("pfP1"), v("pfP2")], img, img2:img2 || "", decants, frasco, oculto: nuevo ? true : !!d.oculto};
     if(nuevo){
       inv.productos[id] = {nombre, casa:cat.casa, stock:{5:num("pfS5"), 10:num("pfS10"), frasco:num("pfSF")}, precio:{5:num("pfP5"), 10:num("pfP10"), frasco:num("pfPF")}, catalogo:cat};
       ensurePiezas();
@@ -948,12 +950,25 @@ async function savePerfume(){
     const ok = await save({inventario:true, mensaje:(nuevo ? "Agregar perfume " : "Editar perfume ") + nombre});
     if(!ok) throw new Error("no-guardado");
     invDraft = null; closeModal(); invSub = "perfumes"; render();
-    toast(nuevo ? `${nombre} agregado. Aparece en el sitio en 1 o 2 minutos.` : "Perfume actualizado");
+    toast(nuevo ? `${nombre} guardado sin publicar. Toca “Publicar” cuando quieras que salga en el sitio.` : "Perfume actualizado");
   }catch(e){
     inv = backupInv; datos = backupDatos;
     if(e.message !== "cancelado" && e.message !== "no-guardado") toast("No se pudo guardar: " + e.message, true);
-    btn.disabled = false; btn.textContent = nuevo ? "Agregar y publicar en el sitio" : "Guardar y publicar";
+    btn.disabled = false; btn.textContent = nuevo ? "Guardar perfume (sin publicar)" : "Guardar cambios";
   }
+}
+
+async function togglePublicar(id, btn){
+  if(isDirty() && !confirm("Tienes cambios de inventario sin guardar. Si sigues se descartan. ¿Seguir?")) return;
+  const p = inv.productos[id]; if(!p) return;
+  const publicar = !!catOf(id).oculto;
+  const backupInv = clone(inv), backupDatos = clone(datos);
+  if(btn){ btn.disabled = true; btn.textContent = publicar ? "Publicando…" : "Quitando…"; }
+  p.catalogo = {...catOf(id), oculto: !publicar};
+  const ok = await save({inventario:true, mensaje:(publicar ? "Publicar " : "Quitar de publicar ") + p.nombre});
+  if(!ok){ inv = backupInv; datos = backupDatos; }
+  invDraft = null; render();
+  if(ok) toast(publicar ? `${p.nombre} publicado. Sale en el sitio en 1 o 2 minutos.` : `${p.nombre} ya no se muestra en el sitio.`);
 }
 
 function viewPiezas(d){
@@ -1225,6 +1240,7 @@ document.addEventListener("click", async e => {
   }
   if(a.sub){ invSub = a.sub; render(); return; }
   if(a.perfume){ openPerfume(a.perfume); return; }
+  if(a.publicar){ await togglePublicar(a.publicar, t); return; }
   if(a.cirm){ cdraft.items.splice(+a.cirm, 1); renderCompraSheet(); return; }
   if(a.cdel){ await deleteCompra(a.cdel); return; }
   if(a.pstep){ const [id, dd] = a.pstep.split("|"); const x = invDraft.piezas.find(z => z.id === id); x.stock = (+x.stock || 0) + +dd; render(); return; }
