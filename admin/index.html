@@ -236,7 +236,7 @@ const FALLBACK_INV = {actualizado:null, productos:{
   nebras:{nombre:"Nebras",casa:"Lattafa",stock:{5:12,10:0,frasco:0},precio:{5:95,10:210,frasco:910}},
   hawas:{nombre:"Hawas Ice",casa:"Rasasi",stock:{5:12,10:0,frasco:0},precio:{5:95,10:210,frasco:940}}
 }};
-const emptyDatos = () => ({version:1, pedidos:[], movimientos:[], costos:{}, metas:{mensual:{}, otras:[]}, piezas:[], compras:[], costoMl:{}, proveedores:[], mermas:[]});
+const emptyDatos = () => ({version:1, pedidos:[], movimientos:[], costos:{}, metas:{mensual:{}, anual:{}, otras:[]}, piezas:[], compras:[], costoMl:{}, proveedores:[], mermas:[]});
 const provPorNombre = n => (datos.proveedores || []).find(x => x.nombre.trim().toLowerCase() === (n || "").trim().toLowerCase());
 /* Inventario de piezas: lo que se usa para armar un decant. Cada decant nuevo de 5 o 10 ml consume
    1 frasco de su tamaño, 1 etiqueta, 1 bolsa de terciopelo y 1 tarjeta de su perfume. */
@@ -247,6 +247,7 @@ function ensurePiezas(){
   if(!datos.costoMl) datos.costoMl = {};
   if(!Array.isArray(datos.proveedores)) datos.proveedores = [];
   if(!Array.isArray(datos.mermas)) datos.mermas = [];
+  if(!datos.metas.anual) datos.metas.anual = {};
   // los proveedores de compras anteriores entran a tu lista
   for(const c of datos.compras){ const n = (c.proveedor || "").trim(); if(n && !provPorNombre(n)) datos.proveedores.push({id:uid(), nombre:n, tel:"", seguroPct:0, notas:""}); }
   const has = id => datos.piezas.some(x => x.id === id);
@@ -561,6 +562,19 @@ function updateSavebar(){
   $("#saveMsg").innerHTML = msg;
 }
 
+/* Lo que llevas en el año: suma de los meses. */
+function yearStats(y){
+  const r = {ventas:0, pedidos:0, piezas:0, costo:0, merma:0};
+  for(let k = 1; k <= 12; k++){ const st = monthStats(`${y}-${String(k).padStart(2,"0")}`); for(const f of Object.keys(r)) r[f] += st[f] || 0; }
+  return r;
+}
+/* Cuánto te falta por mes para llegar a la meta del año, contando el mes actual. */
+function faltaPorMes(y, actual, meta, fmt = x => x){
+  if(!(meta > actual)) return meta ? "¡Meta lograda!" : "";
+  const hoy = new Date(), mesesRest = +y === hoy.getFullYear() ? 12 - hoy.getMonth() : +y > hoy.getFullYear() ? 12 : 0;
+  if(mesesRest === 1) return `Te faltan ${fmt(meta - actual)} este mes para lograrla.`;
+  return mesesRest ? `Te faltan ${fmt(meta - actual)}: unos ${fmt(Math.ceil((meta - actual) / mesesRest))} al mes en lo que queda del año.` : `Te faltaron ${fmt(meta - actual)}.`;
+}
 function goalRow(nombre, actual, meta, fmt = x => x){
   const pct = meta > 0 ? Math.min(100, Math.round(actual / meta * 100)) : 0;
   return `<div class="goal"><div class="t">${esc(nombre)} <span class="num">${fmt(actual)} de ${fmt(meta)} · ${pct}%</span></div>
@@ -589,6 +603,11 @@ function viewInicio(){
   if(metas.ventas) metaList.push(goalRow("Ventas", st.ventas, metas.ventas, money));
   if(metas.pedidos) metaList.push(goalRow("Número de ventas", st.pedidos, metas.pedidos));
   if(metas.piezas) metaList.push(goalRow("Piezas vendidas", st.piezas, metas.piezas));
+  const ya = m.slice(0,4), ma = datos.metas.anual[ya] || {};
+  if(ma.ventas || ma.pedidos || ma.piezas){ const ys = yearStats(ya);
+    if(ma.ventas) metaList.push(goalRow(`Ventas de ${ya}`, ys.ventas, ma.ventas, money));
+    if(ma.pedidos) metaList.push(goalRow(`Número de ventas de ${ya}`, ys.pedidos, ma.pedidos));
+    if(ma.piezas) metaList.push(goalRow(`Piezas vendidas en ${ya}`, ys.piezas, ma.piezas)); }
   for(const g of datos.metas.otras.filter(g => !g.hecha)) metaList.push(goalRow(g.nombre, +g.actual || 0, +g.meta || 0));
   return `<div class="head"><div><h1>Hola, Marco</h1><p>Así va ${monthName(m)}.</p></div><button type="button" class="btn amber" data-act="nueva-venta">+ Registrar venta</button></div>
   <div class="grid kpis">
@@ -1309,6 +1328,22 @@ function movList(){
   return `<ul class="list">${ms.map(m => `<li><span><b>${T[m.tipo] || m.tipo}</b>${m.ref ? ` · ${esc(m.ref)}` : ""}<br><span class="muted" style="font-size:.84rem">${m.cambios.map(c => `${c.kind === "pieza" ? esc(piezaNombre(c.id)) : esc(pname(c.id)) + " " + kindLabel(c.kind)} ${c.qty > 0 ? "+" : ""}${c.qty}`).join(", ")}</span></span><span class="muted num" style="font-size:.8rem">${new Date(m.fecha).toLocaleDateString("es-MX",{day:"numeric",month:"short"})}</span></li>`).join("")}</ul>`;
 }
 
+function metaAnualHTML(y){
+  const ys = yearStats(y), ma = datos.metas.anual[y] || {};
+  const fila = (nombre, actual, meta, fmt) => goalRow(nombre, actual, meta, fmt) + (meta ? `<p class="muted" style="font-size:.82rem; margin:-4px 0 10px">${faltaPorMes(y, actual, meta, fmt)}</p>` : "");
+  return `<div class="card"><h2>Metas de ${y}</h2>
+      <p class="muted" style="margin-top:-4px; font-size:.88rem">Suman todo lo que vendes en el año. Llevas ${money(ys.ventas)} en ${ys.pedidos} venta${ys.pedidos===1?"":"s"}.</p>
+      ${fila("Ventas del año", ys.ventas, +ma.ventas || 0, money)}
+      ${fila("Número de ventas", ys.pedidos, +ma.pedidos || 0, x => x)}
+      ${fila("Piezas vendidas", ys.piezas, +ma.piezas || 0, x => x)}
+      <form id="fMetaAnual" data-year="${y}" class="row" style="margin-top:12px">
+        <div><label class="f" for="av">Meta de ventas del año ($)</label><input class="in" id="av" type="number" inputmode="numeric" min="0" value="${+ma.ventas || ""}"></div>
+        <div><label class="f" for="ap">Meta de número de ventas</label><input class="in" id="ap" type="number" inputmode="numeric" min="0" value="${+ma.pedidos || ""}"></div>
+        <div><label class="f" for="az">Meta de piezas</label><input class="in" id="az" type="number" inputmode="numeric" min="0" value="${+ma.piezas || ""}"></div>
+        <div style="flex:0 0 auto"><button class="btn" type="submit">Guardar metas del año</button></div>
+      </form>
+    </div>`;
+}
 function viewMetas(){
   const m = metaMes, st = monthStats(m), mt = datos.metas.mensual[m] || {};
   const months = []; const d0 = new Date(); for(let i = -3; i <= 2; i++){ const d = new Date(d0.getFullYear(), d0.getMonth() + i, 1); months.push(d.toLocaleDateString("en-CA").slice(0,7)); }
@@ -1327,6 +1362,7 @@ function viewMetas(){
         <div style="flex:0 0 auto"><button class="btn" type="submit">Guardar metas</button></div>
       </form>
     </div>
+    ${metaAnualHTML(m.slice(0,4))}
     <div class="card"><h2>Otras metas</h2>
       <p class="muted" style="margin-top:-4px; font-size:.88rem">Para lo que no sale de las ventas: seguidores, videos publicados, clientes nuevos…</p>
       ${otras.length ? otras.map(g => `<div class="goal">
@@ -1660,6 +1696,10 @@ document.addEventListener("submit", async e => {
   if(e.target.id === "fMetaMes"){
     datos.metas.mensual[metaMes] = {ventas:+$("#mv").value || 0, pedidos:+$("#mp").value || 0, piezas:+$("#mz").value || 0};
     if(await save({mensaje:`Metas de ${metaMes}`})){ render(); toast("Metas guardadas"); }
+  } else if(e.target.id === "fMetaAnual"){
+    const y = e.target.dataset.year;
+    datos.metas.anual[y] = {ventas:+$("#av").value || 0, pedidos:+$("#ap").value || 0, piezas:+$("#az").value || 0};
+    if(await save({mensaje:`Metas de ${y}`})){ render(); toast(`Metas de ${y} guardadas`); }
   } else if(e.target.id === "fOtra"){
     datos.metas.otras.push({id:uid(), nombre:$("#on").value.trim(), meta:+$("#om").value || 0, actual:0, fecha:$("#of").value || ""});
     if(await save({mensaje:"Nueva meta"})){ render(); toast("Meta agregada"); }
