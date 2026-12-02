@@ -194,14 +194,16 @@ details.how summary{cursor:pointer; font-weight:600; color:var(--ambar); margin:
 <script>
 /* ============ Gouttes Admin ============
    Inventario, pedidos y metas.
-   - El inventario y los precios se guardan en /inventario.json del repo del sitio (público). El sitio lo lee al cargar.
-   - Pedidos, clientes, costos y metas se guardan en datos.json de un repo PRIVADO (gouttes-datos).
-   - Todo se guarda con la API de GitHub usando un token que solo vive en este navegador.
-   - El token se guarda CIFRADO con la contraseña de inicio de sesión (PBKDF2 + AES-GCM).
-     Sin la contraseña, lo guardado en el navegador no sirve para entrar a GitHub. */
-const CFG_KEY = "gouttes-admin-cfg";
+   - Todo se guarda en Supabase (tabla "docs"): la fila "inventario" la lee el sitio (pública, solo lectura)
+     y la fila "datos" (ventas, clientes, costos, metas) solo la ve tu usuario.
+   - Se entra con correo y contraseña (Supabase Auth). Las fotos van a Storage: "fotos" (pública) y "evidencias" (privada).
+   */
+/* Conexión con Supabase: Project URL y la llave publishable / anon public (las dos son públicas). */
+const SUPA_URL = "https://ouwknungkbulgccvmvhm.supabase.co";
+const SUPA_KEY = "sb_publishable_yz34NY7232KiP_m811bWJQ_A05depzW";
+const SESION_KEY = "gouttes-admin-sesion";
+const OLD_CFG_KEY = "gouttes-admin-cfg";
 const DEMO_KEY = "gouttes-admin-demo";
-const DEFAULT_CFG = {owner:"croosHP", sitio:"gouttes", datos:"gouttes-datos", token:""};
 const KINDS = [["5","5 ml"],["10","10 ml"],["frasco","Frasco 100 ml"]];
 const DKINDS = KINDS.filter(([k]) => k !== "frasco");
 /* Ficha de los perfumes que ya estaban en el sitio. Los nuevos guardan su ficha en inventario.json → productos[id].catalogo */
@@ -209,7 +211,7 @@ const DEFAULT_CAT = {"yara":{"tag":"Mujer","style":"Dulces","liq":"#e0907e","fam
 const catOf = id => Object.assign({}, DEFAULT_CAT[id] || {}, (inv.productos[id] || {}).catalogo || {});
 const vendeDecants = id => catOf(id).decants !== false;
 const vendeFrasco = id => catOf(id).frasco !== false;
-const imgSrc = path => !path ? "" : /^data:/.test(path) ? path : "../" + path;
+const imgSrc = path => !path ? "" : /^(data:|https?:)/.test(path) ? path : "../" + path;
 const ESTADOS = [["pendiente","Pendiente"],["pagado","Pagado"],["entregado","Entregado"],["cancelado","Cancelado"]];
 const PAGOS = [["transferencia","Transferencia"],["deposito","Depósito"],["efectivo","Efectivo"]];
 const POCOS = 3;
@@ -285,58 +287,62 @@ function b64decode(b64){
   return new TextDecoder().decode(bytes);
 }
 
-/* ---------- almacenamiento ---------- */
-const storedCfg = safeLS.get(CFG_KEY) || {};
-let cfg = Object.assign({}, DEFAULT_CFG, storedCfg);
-let cfgEnc = storedCfg.enc || null;          // token cifrado con la contraseña
-delete cfg.enc;
+/* ---------- almacenamiento (Supabase) ---------- */
+safeLS.del(OLD_CFG_KEY);                     // la versión anterior guardaba aquí el token de GitHub
+let sesion = safeLS.get(SESION_KEY);         // {access_token, refresh_token, expires_at, email, activo}
 let demo = false;
-let claveNueva = null;                        // contraseña recién creada, para cifrar al conectar
-
-/* ---------- inicio de sesión: la contraseña cifra el token ---------- */
-const bytesToB64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
-const b64ToBytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-async function claveDe(pass, salt){
-  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:250000, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
-}
-async function cifrarToken(token, pass){
-  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({name:"AES-GCM", iv}, await claveDe(pass, salt), new TextEncoder().encode(token));
-  return {v:1, salt:bytesToB64(salt), iv:bytesToB64(iv), ct:bytesToB64(ct)};
-}
-async function descifrarToken(enc, pass){
-  const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64ToBytes(enc.iv)}, await claveDe(pass, b64ToBytes(enc.salt)), b64ToBytes(enc.ct));
-  return new TextDecoder().decode(pt);
-}
-function guardarCfg(){ const {token, ...rest} = cfg; safeLS.set(CFG_KEY, {...rest, enc:cfgEnc}); }
-let inv = null, invSha = null, datos = null, datosSha = null;
+let inv = null, invVer = null, datos = null, datosVer = null;
 let lastSync = null;
+const INACTIVO_MS = 30 * 60 * 1000;
 
-async function gh(method, path, body){
-  const r = await fetch("https://api.github.com" + path, {
-    method, cache:"no-store",
-    headers:{"Accept":"application/vnd.github+json", "Authorization":"Bearer " + cfg.token, "X-GitHub-Api-Version":"2022-11-28", ...(body ? {"Content-Type":"application/json"} : {})},
-    body: body ? JSON.stringify(body) : undefined
-  });
-  if(r.status === 404) return {status:404};
-  const j = await r.json().catch(() => ({}));
-  if(!r.ok){ const e = new Error(j.message || ("Error " + r.status)); e.status = r.status; throw e; }
-  return {status:r.status, json:j};
+function errDe(status, msg){ const e = new Error(msg || ("Error " + status)); e.status = status; return e; }
+async function sb(path, {method = "GET", body, headers = {}, auth = true} = {}){
+  if(auth) await asegurarSesion();
+  const isBlob = body instanceof Blob;
+  const r = await fetch(SUPA_URL + path, {method, cache:"no-store",
+    headers:{apikey:SUPA_KEY, ...(auth ? {Authorization:"Bearer " + sesion.access_token} : {}), ...(body && !isBlob ? {"Content-Type":"application/json"} : {}), ...headers},
+    body: isBlob ? body : body ? JSON.stringify(body) : undefined});
+  if(headers.Accept === "blob"){ if(!r.ok) throw errDe(r.status); return r.blob(); }
+  const txt = await r.text(); let j = null; try{ j = txt ? JSON.parse(txt) : null; }catch(_){}
+  if(!r.ok) throw errDe(r.status, j && (j.error_description || j.msg || j.message || j.error));
+  return j;
 }
-async function ghGetFile(repo, file){
-  const r = await gh("GET", `/repos/${cfg.owner}/${repo}/contents/${file}?t=${Date.now()}`);
-  if(r.status === 404) return null;
-  return {data: JSON.parse(b64decode(r.json.content)), sha: r.json.sha};
+function guardarSesion(j){
+  sesion = {access_token:j.access_token, refresh_token:j.refresh_token, expires_at:Date.now() + (+j.expires_in || 3600) * 1000,
+    email:(j.user && j.user.email) || (sesion && sesion.email) || "", activo:Date.now()};
+  safeLS.set(SESION_KEY, sesion);
 }
-async function ghPutFile(repo, file, obj, sha, message){
-  const r = await gh("PUT", `/repos/${cfg.owner}/${repo}/contents/${file}`, {message, content:b64encode(JSON.stringify(obj, null, 2) + "\n"), ...(sha ? {sha} : {})});
-  return r.json.content.sha;
+async function asegurarSesion(){
+  if(!sesion) throw errDe(401, "Sin sesión");
+  sesion.activo = Date.now(); safeLS.set(SESION_KEY, sesion);
+  if(Date.now() < sesion.expires_at - 60000) return;
+  const r = await fetch(SUPA_URL + "/auth/v1/token?grant_type=refresh_token", {method:"POST", headers:{apikey:SUPA_KEY, "Content-Type":"application/json"}, body:JSON.stringify({refresh_token:sesion.refresh_token})});
+  const j = await r.json().catch(() => null);
+  if(!r.ok || !j){ olvidarSesion(); throw errDe(401, "La sesión venció"); }
+  guardarSesion(j);
 }
-
-async function ghPutImage(repo, file, b64){
-  const r = await gh("PUT", `/repos/${cfg.owner}/${repo}/contents/${file}`, {message:"Foto: " + file, content:b64});
-  return r.json.content.sha;
+function olvidarSesion(){ sesion = null; safeLS.del(SESION_KEY); }
+async function entrar(email, password){
+  guardarSesion(await sb("/auth/v1/token?grant_type=password", {method:"POST", body:{email, password}, auth:false}));
+}
+async function leerDoc(id){
+  const rows = await sb(`/rest/v1/docs?id=eq.${id}&select=data,version`);
+  return rows && rows[0] ? rows[0] : null;
+}
+/* Escribe con control de versión: si alguien guardó antes desde otro dispositivo, falla con 409 en vez de pisarlo. */
+async function escribirDoc(id, data, ver){
+  if(ver == null){
+    const rows = await sb("/rest/v1/docs", {method:"POST", body:{id, data, version:1}, headers:{Prefer:"return=representation"}});
+    return rows[0].version;
+  }
+  const rows = await sb(`/rest/v1/docs?id=eq.${id}&version=eq.${ver}`, {method:"PATCH", body:{data, version:ver + 1, updated_at:new Date().toISOString()}, headers:{Prefer:"return=representation"}});
+  if(!rows || !rows.length) throw errDe(409, "conflicto");
+  return rows[0].version;
+}
+async function subirFoto(bucket, path, dataURL){
+  const blob = await (await fetch(dataURL)).blob();
+  await sb(`/storage/v1/object/${bucket}/${path}`, {method:"POST", body:blob, headers:{"Content-Type":"image/jpeg", "x-upsert":"true"}});
+  return bucket === "fotos" ? `${SUPA_URL}/storage/v1/object/public/fotos/${path}` : path;
 }
 function resizeImage(file, max = 1000){
   return new Promise((res, rej) => {
@@ -363,13 +369,15 @@ async function loadAll(){
     ensurePiezas();
     lastSync = new Date(); return;
   }
-  const repoCheck = await gh("GET", `/repos/${cfg.owner}/${cfg.datos}`);
-  if(repoCheck.status === 404){ const e = new Error("no-datos-repo"); e.code = "no-datos-repo"; throw e; }
-  if(repoCheck.json && repoCheck.json.private === false){ const e = new Error("datos-publico"); e.code = "datos-publico"; throw e; }
-  const [a, b] = await Promise.all([ghGetFile(cfg.sitio, "inventario.json"), ghGetFile(cfg.datos, "datos.json")]);
-  if(a){ inv = a.data; invSha = a.sha; } else { inv = clone(FALLBACK_INV); invSha = null; }
-  if(b){ datos = Object.assign(emptyDatos(), b.data); datosSha = b.sha; }
-  else { datos = emptyDatos(); ensurePiezas(); datosSha = await ghPutFile(cfg.datos, "datos.json", datos, null, "Crear datos de Gouttes Admin"); }
+  const [a, b] = await Promise.all([leerDoc("inventario"), leerDoc("datos")]);
+  if(a){ inv = a.data; invVer = a.version; }
+  else {
+    // primera vez: se toma el inventario que hoy tiene el sitio
+    inv = await fetch("../inventario.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null) || clone(FALLBACK_INV);
+    invVer = await escribirDoc("inventario", inv, null);
+  }
+  if(b){ datos = Object.assign(emptyDatos(), b.data); datosVer = b.version; }
+  else { datos = emptyDatos(); ensurePiezas(); datosVer = await escribirDoc("datos", datos, null); }
   ensurePiezas();
   lastSync = new Date();
 }
@@ -382,13 +390,14 @@ async function save({inventario = false, mensaje = "Actualizar datos"} = {}){
     if(inventario) inv.actualizado = new Date().toISOString();
     if(demo){ safeLS.set(DEMO_KEY, {inv, datos}); }
     else{
-      if(inventario) invSha = await ghPutFile(cfg.sitio, "inventario.json", inv, invSha, "Inventario: " + mensaje);
-      datosSha = await ghPutFile(cfg.datos, "datos.json", datos, datosSha, mensaje);
+      if(inventario) invVer = await escribirDoc("inventario", inv, invVer);
+      datosVer = await escribirDoc("datos", datos, datosVer);
     }
     lastSync = new Date(); renderSync();
     return true;
   }catch(e){
-    if(e.status === 409 || e.status === 422){
+    if(e.status === 401){ cerrarSesion("Tu sesión venció. Entra de nuevo; lo que no se guardó hay que capturarlo otra vez."); return false; }
+    if(e.status === 409){
       toast("Hubo cambios desde otro dispositivo. Recargué los datos, revisa y vuelve a intentarlo.", true);
       await loadAll().catch(() => {}); render();
     } else toast("No se pudo guardar: " + e.message, true);
@@ -741,7 +750,7 @@ async function saveCompra(){
       btn.textContent = `Subiendo foto ${k + 1} de ${files.length}…`;
       const data = await resizeImage(files[k], 1400);
       if(demo) c.fotos.push(data);
-      else { const path = `evidencias/${c.fecha}-${c.id}-${k + 1}.jpg`; await ghPutImage(cfg.datos, path, data.split(",")[1]); c.fotos.push(path); }
+      else c.fotos.push(await subirFoto("evidencias", `${c.fecha}-${c.id}-${k + 1}.jpg`, data));
     }
     const uc = unitCosts(c), cambios = [];
     let tocaSitio = false;
@@ -776,14 +785,13 @@ async function deleteCompra(id){
   if(!ok){ inv = backupInv; datos = backupDatos; return; }
   render(); toast("Compra borrada");
 }
-/* Las fotos de evidencia viven en el repo privado: se piden con tu token y se muestran como blob. */
+/* Las fotos de evidencia viven en el bucket privado "evidencias": se piden con tu sesión y se muestran como blob. */
 const fotoCache = {};
 async function fotoURL(path){
   if(/^data:/.test(path)) return path;
   if(fotoCache[path]) return fotoCache[path];
-  const r = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.datos}/contents/${path}`, {headers:{"Accept":"application/vnd.github.raw", "Authorization":"Bearer " + cfg.token}});
-  if(!r.ok) throw new Error(r.status);
-  return fotoCache[path] = URL.createObjectURL(await r.blob());
+  const blob = await sb(`/storage/v1/object/evidencias/${path}`, {headers:{Accept:"blob"}});
+  return fotoCache[path] = URL.createObjectURL(blob);
 }
 function hydrateFotos(){
   document.querySelectorAll("img[data-foto]:not([src])").forEach(im => fotoURL(im.dataset.foto).then(u => { im.src = u; }).catch(() => { im.alt = "No se pudo cargar"; }));
@@ -944,9 +952,7 @@ async function savePerfume(){
     const up = async (file, sufijo) => {
       const data = await resizeImage(file);
       if(demo) return data;
-      const path = `img/${id}${sufijo}-${Date.now().toString(36)}.jpg`;
-      await ghPutImage(cfg.sitio, path, data.split(",")[1]);
-      return path;
+      return subirFoto("fotos", `${id}${sufijo}-${Date.now().toString(36)}.jpg`, data);
     };
     const img = f1 ? await up(f1, "") : d.img;
     const img2 = f2 ? await up(f2, "-decant") : d.img2;
@@ -1341,7 +1347,7 @@ document.addEventListener("click", async e => {
       toast(comoVenta ? "Venta registrada e inventario guardado" : toSite ? "Inventario guardado. El sitio se actualiza en 1 o 2 minutos." : "Piezas guardadas");
       break;
     }
-    case "salir": demo = false; cfgEnc ? showLogin() : showSetup(); break;
+    case "salir": demo = false; showLogin(); break;
     case "desconectar": cerrarSesion(); break;
   }
 });
@@ -1392,144 +1398,132 @@ document.addEventListener("submit", async e => {
     const nombre = $("#pzN").value.trim(); if(!nombre) return;
     invDraft.piezas.push({id:"pz-" + uid(), nombre, grupo:"otros", stock:+$("#pzS").value || 0, costo:0, min:PIEZA_MIN});
     render();
-  } else if(e.target.id === "fSetup"){ await connect(); }
+  }
 });
 document.addEventListener("keydown", e => { if(e.key === "Escape" && $("#modal").classList.contains("on")) closeModal(); });
 let goalT;
 function queueGoalSave(){ clearTimeout(goalT); goalT = setTimeout(() => save({mensaje:"Avance de metas"}), 900); }
 window.addEventListener("beforeunload", e => { if(saving || ($("#savebar") && $("#savebar").classList.contains("on"))){ e.preventDefault(); e.returnValue = ""; } });
 
-/* ---------- conexión ---------- */
-function showSetup(err){
-  $("#app").innerHTML = `<div class="setup">
-    <div class="bigdrop"><svg width="44" height="54" viewBox="0 0 100 124" aria-hidden="true"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="none" stroke="#D9984F" stroke-width="7"/><path d="M50 50 C50 50 34 72 34 84 a16 16 0 0 0 32 0 C66 72 50 50 50 50 Z" fill="#D9984F"/></svg></div>
-    <div class="card">
-      <h1>Gouttes Admin</h1>
-      <p class="muted">Inventario, pedidos y metas. Lo que guardes en el inventario aparece en gouttesparfum.com.</p>
-      ${err ? `<p class="card" style="background:var(--rojo-bg); border-color:#E8C4BE; color:var(--rojo); padding:10px 12px">${err}</p>` : ""}
-      <details class="how" open><summary>Cómo conectarla (una sola vez por dispositivo)</summary>
-        <ol>
-          <li>Crea un repositorio <b>privado</b> llamado <code>${esc(cfg.datos)}</code> para guardar pedidos y clientes: <a href="https://github.com/new?name=${encodeURIComponent(cfg.datos)}&visibility=private" target="_blank" rel="noopener">crear repositorio</a>. Déjalo vacío.</li>
-          <li>Crea un token: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">nuevo token de GitHub</a>. En <i>Repository access</i> elige <b>Only select repositories</b> y marca <code>${esc(cfg.sitio)}</code> y <code>${esc(cfg.datos)}</code>. En <i>Permissions → Repository permissions</i> pon <b>Contents: Read and write</b>. Ponle vencimiento de 1 año.</li>
-          <li>Copia el token y pégalo aquí abajo, y crea una contraseña. El token se guarda cifrado en este navegador y solo se abre con tu contraseña.</li>
-        </ol>
-      </details>
-      <form id="fSetup">
-        <label class="f" for="tk">Token de GitHub</label>
-        <input class="in" id="tk" type="password" autocomplete="off" placeholder="github_pat_…" value="${esc(cfg.token)}" required>
-        <div class="row" style="margin-top:10px">
-          <div><label class="f" for="pw1">Crea una contraseña</label><input class="in" id="pw1" type="password" autocomplete="new-password" minlength="6" required></div>
-          <div><label class="f" for="pw2">Repítela</label><input class="in" id="pw2" type="password" autocomplete="new-password" minlength="6" required></div>
-        </div>
-        <p class="hint" style="margin:6px 0 0">Mínimo 6 caracteres. La vas a usar cada vez que abras la app.</p>
-        <details class="how"><summary>Opciones avanzadas</summary>
-          <div class="row">
-            <div><label class="f" for="cOwner">Usuario</label><input class="in" id="cOwner" value="${esc(cfg.owner)}"></div>
-            <div><label class="f" for="cSitio">Repo del sitio</label><input class="in" id="cSitio" value="${esc(cfg.sitio)}"></div>
-            <div><label class="f" for="cDatos">Repo privado de datos</label><input class="in" id="cDatos" value="${esc(cfg.datos)}"></div>
-          </div>
-        </details>
-        <p style="margin:14px 0 0"><button class="btn amber wide" type="submit" id="bConn">Conectar</button></p>
-      </form>
-      <p style="text-align:center; margin:12px 0 0"><button type="button" class="btn ghost small" id="bDemo">Probar sin conectar</button></p>
-    </div></div>`;
-  $("#bDemo").onclick = async () => { demo = true; await start(); };
-}
-async function connect(){
-  const p1 = $("#pw1").value, p2 = $("#pw2").value;
-  if(p1.length < 6){ toast("La contraseña debe tener al menos 6 caracteres.", true); return; }
-  if(p1 !== p2){ toast("Las contraseñas no coinciden.", true); return; }
-  claveNueva = p1;
-  cfg.token = $("#tk").value.trim();
-  if($("#cOwner")){ cfg.owner = $("#cOwner").value.trim() || cfg.owner; cfg.sitio = $("#cSitio").value.trim() || cfg.sitio; cfg.datos = $("#cDatos").value.trim() || cfg.datos; }
-  $("#bConn").disabled = true; $("#bConn").textContent = "Conectando…";
-  demo = false;
-  await start(true);
-}
-async function start(fromSetup){
-  $("#app").innerHTML = `<div class="loading">Cargando tus datos…</div>`;
-  try{
-    await loadAll();
-    if(!demo && claveNueva){ cfgEnc = await cifrarToken(cfg.token, claveNueva); claveNueva = null; guardarCfg(); }
-    if(!demo) ultimaActividad = Date.now();
-    $("#app").innerHTML = ""; render();
-  }catch(e){
-    const msg = e.code === "no-datos-repo" ? `No encuentro el repositorio privado <b>${esc(cfg.datos)}</b>, o el token no tiene permiso para verlo. Créalo (paso 1) y revisa que el token lo incluya.`
-      : e.code === "datos-publico" ? `El repositorio <b>${esc(cfg.datos)}</b> es público. Cámbialo a privado en GitHub (Settings → Danger Zone → Change visibility) para no exponer los datos de tus clientes.`
-      : e.status === 401 ? "El token no es válido o ya venció. Crea uno nuevo."
-      : e.status === 403 ? "El token no tiene permiso. Revisa que tenga Contents: Read and write en los dos repositorios."
-      : "No pude conectar: " + esc(e.message);
-    showSetup(msg);
-  }
-}
-
-function pantallaClave(titulo, texto, cuerpo, err){
+/* ---------- acceso con correo y contraseña ---------- */
+function pantalla(titulo, texto, cuerpo, err, ok){
   $("#app").innerHTML = `<div class="setup">
     <div class="bigdrop"><svg width="44" height="54" viewBox="0 0 100 124" aria-hidden="true"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="none" stroke="#D9984F" stroke-width="7"/><path d="M50 50 C50 50 34 72 34 84 a16 16 0 0 0 32 0 C66 72 50 50 50 50 Z" fill="#D9984F"/></svg></div>
     <div class="card"><h1>${titulo}</h1><p class="muted">${texto}</p>
       ${err ? `<p class="card" style="background:var(--rojo-bg); border-color:#E8C4BE; color:var(--rojo); padding:10px 12px">${err}</p>` : ""}
+      ${ok ? `<p class="card" style="background:#E3F1E6; border-color:#BFDCC6; color:var(--verde); padding:10px 12px">${ok}</p>` : ""}
       ${cuerpo}</div></div>`;
 }
+const demoBtn = `<p style="text-align:center; margin:12px 0 0"><button type="button" class="btn ghost small" id="bDemo">Probar sin conectar</button></p>`;
+function ligarDemo(){ const b = $("#bDemo"); if(b) b.onclick = async () => { demo = true; await start(); }; }
 let intentos = 0, bloqueoHasta = 0;
-function showLogin(err){
-  cfg.token = ""; demo = false;
-  pantallaClave("Gouttes Admin", "Escribe tu contraseña para entrar.", `<form id="fLogin">
-      <label class="f" for="lpw">Contraseña</label>
-      <input class="in" id="lpw" type="password" autocomplete="current-password" required autofocus>
+let correoEscrito = "";
+function showLogin(err, ok){
+  demo = false;
+  if(!SUPA_URL || !SUPA_KEY){
+    pantalla("Gouttes Admin", "Inventario, ventas y metas.", demoBtn, "La app todavía no está conectada a Supabase. Mientras tanto puedes probarla sin conectar.");
+    ligarDemo(); return;
+  }
+  const correo = correoEscrito || (sesion && sesion.email) || safeLS.get("gouttes-admin-correo") || "";
+  pantalla("Gouttes Admin", "Entra con tu correo y tu contraseña.", `<form id="fLogin">
+      <label class="f" for="lmail">Correo</label>
+      <input class="in" id="lmail" type="email" autocomplete="username" required value="${esc(correo)}">
+      <label class="f" for="lpw" style="margin-top:10px">Contraseña</label>
+      <input class="in" id="lpw" type="password" autocomplete="current-password" required>
       <p style="margin:14px 0 0"><button class="btn amber wide" type="submit" id="bLogin">Entrar</button></p>
     </form>
-    <p style="text-align:center; margin:12px 0 0"><button type="button" class="btn ghost small" id="bOlvide">Olvidé mi contraseña</button></p>`, err);
+    <p style="text-align:center; margin:12px 0 0"><button type="button" class="btn ghost small" id="bOlvide">Olvidé mi contraseña</button></p>
+    ${demoBtn}`, err, ok);
+  ligarDemo();
+  if(correo) $("#lpw").focus(); else $("#lmail").focus();
   $("#fLogin").onsubmit = async e => {
     e.preventDefault();
     const espera = Math.ceil((bloqueoHasta - Date.now()) / 1000);
     if(espera > 0){ showLogin(`Demasiados intentos. Espera ${espera} segundos.`); return; }
-    const b = $("#bLogin"); b.disabled = true; b.textContent = "Entrando…";
-    try{ cfg.token = await descifrarToken(cfgEnc, $("#lpw").value); }
-    catch(_){
-      intentos++; if(intentos >= 5){ bloqueoHasta = Date.now() + 30000; intentos = 0; }
-      showLogin(intentos === 0 ? "Demasiados intentos. Espera 30 segundos." : "Contraseña incorrecta."); return;
+    const mail = correoEscrito = $("#lmail").value.trim(), b = $("#bLogin"); b.disabled = true; b.textContent = "Entrando…";
+    try{ await entrar(mail, $("#lpw").value); safeLS.set("gouttes-admin-correo", mail); }
+    catch(x){
+      if(x.status === 400 || x.status === 401){
+        intentos++; if(intentos >= 5){ bloqueoHasta = Date.now() + 30000; intentos = 0; }
+        showLogin(intentos === 0 ? "Demasiados intentos. Espera 30 segundos." : "El correo o la contraseña no son correctos.");
+      } else showLogin("No pude conectar: " + esc(x.message));
+      return;
     }
     intentos = 0; await start();
   };
-  $("#bOlvide").onclick = () => {
-    if(!confirm("Para entrar con una contraseña nueva vas a tener que pegar tu token de GitHub otra vez (o crear uno nuevo). Tus datos no se borran. ¿Seguir?")) return;
-    cfgEnc = null; guardarCfg(); showSetup();
+  $("#bOlvide").onclick = async () => {
+    const mail = correoEscrito = $("#lmail").value.trim();
+    if(!mail){ toast("Escribe tu correo primero.", true); $("#lmail").focus(); return; }
+    try{
+      await sb("/auth/v1/recover?redirect_to=" + encodeURIComponent(location.origin + location.pathname), {method:"POST", body:{email:mail}, auth:false});
+      showLogin(null, `Te mandé un correo a <b>${esc(mail)}</b> con un enlace para poner una contraseña nueva. Ábrelo en este mismo dispositivo.`);
+    }catch(x){ showLogin("No pude mandar el correo: " + esc(x.message)); }
   };
 }
-function showCrearClave(){
-  pantallaClave("Crea tu contraseña", "Ahora la app pide contraseña para entrar. Tu token de GitHub se va a guardar cifrado con ella.", `<form id="fClave">
+/* Al abrir el enlace del correo de recuperación, Supabase regresa aquí con #access_token=…&type=recovery */
+function showNuevaClave(err){
+  pantalla("Contraseña nueva", "Escribe la contraseña con la que vas a entrar de ahora en adelante.", `<form id="fClave">
       <div class="row">
         <div><label class="f" for="pw1">Contraseña nueva</label><input class="in" id="pw1" type="password" autocomplete="new-password" minlength="6" required></div>
         <div><label class="f" for="pw2">Repítela</label><input class="in" id="pw2" type="password" autocomplete="new-password" minlength="6" required></div>
       </div>
       <p class="hint" style="margin:6px 0 0">Mínimo 6 caracteres.</p>
       <p style="margin:14px 0 0"><button class="btn amber wide" type="submit">Guardar y entrar</button></p>
-    </form>`);
+    </form>`, err);
   $("#fClave").onsubmit = async e => {
     e.preventDefault();
     const p1 = $("#pw1").value, p2 = $("#pw2").value;
-    if(p1.length < 6){ toast("La contraseña debe tener al menos 6 caracteres.", true); return; }
-    if(p1 !== p2){ toast("Las contraseñas no coinciden.", true); return; }
-    claveNueva = p1; await start();
+    if(p1.length < 6){ showNuevaClave("La contraseña debe tener al menos 6 caracteres."); return; }
+    if(p1 !== p2){ showNuevaClave("Las contraseñas no coinciden."); return; }
+    try{ await sb("/auth/v1/user", {method:"PUT", body:{password:p1}}); }
+    catch(x){ if(x.status === 401){ showLogin("El enlace ya venció. Pide otro con “Olvidé mi contraseña”."); return; } showNuevaClave("No pude guardarla: " + esc(x.message)); return; }
+    toast("Contraseña cambiada"); await start();
   };
 }
+async function start(){
+  $("#app").innerHTML = `<div class="loading">Cargando tus datos…</div>`;
+  try{
+    await loadAll();
+    $("#app").innerHTML = ""; render();
+  }catch(e){
+    if(e.status === 401){ olvidarSesion(); showLogin("Tu sesión venció. Entra de nuevo."); return; }
+    olvidarSesion();
+    showLogin(e.status === 403 || e.status === 42501 ? "Tu usuario no tiene permiso para ver estos datos. Revisa que tu correo esté en la lista de administradores de Supabase."
+      : e.status === 404 ? "No encuentro la tabla de datos en Supabase. Falta correr el código SQL de configuración."
+      : "No pude conectar: " + esc(e.message));
+  }
+}
 function cerrarSesion(motivo){
-  closeModal(); invDraft = null; inv = datos = null; cfg.token = "";
-  if(cfgEnc) showLogin(motivo); else showSetup();
+  const s0 = sesion; olvidarSesion();
+  if(s0) fetch(SUPA_URL + "/auth/v1/logout", {method:"POST", headers:{apikey:SUPA_KEY, Authorization:"Bearer " + s0.access_token}}).catch(() => {});
+  closeModal(); invDraft = null; inv = datos = null;
+  showLogin(motivo);
 }
 /* se cierra sola tras 30 minutos sin usarla, si no hay nada sin guardar */
 let ultimaActividad = Date.now();
-["click","keydown","touchstart"].forEach(ev => document.addEventListener(ev, () => { ultimaActividad = Date.now(); }, {passive:true, capture:true}));
+["click","keydown","touchstart"].forEach(ev => document.addEventListener(ev, () => {
+  ultimaActividad = Date.now();
+  if(sesion && Date.now() - (sesion.activo || 0) > 60000){ sesion.activo = Date.now(); safeLS.set(SESION_KEY, sesion); }
+}, {passive:true, capture:true}));
 setInterval(() => {
-  if(demo || !cfg.token || !cfgEnc || saving) return;
+  if(demo || !sesion || saving) return;
   if($("#savebar") && $("#savebar").classList.contains("on")) return;
   if($("#modal") && $("#modal").classList.contains("on")) return;
-  if(Date.now() - ultimaActividad > 30 * 60 * 1000) cerrarSesion("Cerramos tu sesión porque no usaste la app en 30 minutos.");
+  if(Date.now() - ultimaActividad > INACTIVO_MS) cerrarSesion("Cerramos tu sesión porque no usaste la app en 30 minutos.");
 }, 60 * 1000);
 
-if(cfgEnc) showLogin();
-else if(cfg.token){ showCrearClave(); }   // tenía el token guardado sin contraseña: se cifra ahora
-else showSetup();
+(function arrancar(){
+  const h = new URLSearchParams(location.hash.slice(1));
+  if(h.get("access_token") && h.get("type") === "recovery"){
+    guardarSesion({access_token:h.get("access_token"), refresh_token:h.get("refresh_token"), expires_in:h.get("expires_in")});
+    history.replaceState(null, "", location.pathname);
+    showNuevaClave(); return;
+  }
+  if(h.get("error_description")){ history.replaceState(null, "", location.pathname); showLogin(esc(h.get("error_description")) + ". Pide otro enlace."); return; }
+  // si pasó más de media hora desde la última vez que la usaste, pide la contraseña otra vez
+  if(sesion && SUPA_URL && Date.now() - (sesion.activo || 0) < INACTIVO_MS) start();
+  else { if(sesion) olvidarSesion(); showLogin(); }
+})();
 </script>
 </body>
 </html>
