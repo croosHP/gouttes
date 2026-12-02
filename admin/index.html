@@ -229,7 +229,7 @@ const FALLBACK_INV = {actualizado:null, productos:{
   nebras:{nombre:"Nebras",casa:"Lattafa",stock:{5:12,10:0,frasco:0},precio:{5:95,10:210,frasco:910}},
   hawas:{nombre:"Hawas Ice",casa:"Rasasi",stock:{5:12,10:0,frasco:0},precio:{5:95,10:210,frasco:940}}
 }};
-const emptyDatos = () => ({version:1, pedidos:[], movimientos:[], costos:{}, metas:{mensual:{}, otras:[]}, piezas:[], compras:[], costoMl:{}, proveedores:[]});
+const emptyDatos = () => ({version:1, pedidos:[], movimientos:[], costos:{}, metas:{mensual:{}, otras:[]}, piezas:[], compras:[], costoMl:{}, proveedores:[], mermas:[]});
 const provPorNombre = n => (datos.proveedores || []).find(x => x.nombre.trim().toLowerCase() === (n || "").trim().toLowerCase());
 /* Inventario de piezas: lo que se usa para armar un decant. Cada decant nuevo de 5 o 10 ml consume
    1 frasco de su tamaño, 1 etiqueta, 1 bolsa de terciopelo y 1 tarjeta de su perfume. */
@@ -239,6 +239,7 @@ function ensurePiezas(){
   if(!Array.isArray(datos.compras)) datos.compras = [];
   if(!datos.costoMl) datos.costoMl = {};
   if(!Array.isArray(datos.proveedores)) datos.proveedores = [];
+  if(!Array.isArray(datos.mermas)) datos.mermas = [];
   // los proveedores de compras anteriores entran a tu lista
   for(const c of datos.compras){ const n = (c.proveedor || "").trim(); if(n && !provPorNombre(n)) datos.proveedores.push({id:uid(), nombre:n, tel:"", seguroPct:0, notas:""}); }
   const has = id => datos.piezas.some(x => x.id === id);
@@ -493,7 +494,8 @@ function monthStats(m){
     for(const c of cs){ const share = (+it.precio || 0) / n; ganProd[c.id] = (ganProd[c.id] || 0) + (share - unitCost(c.id, c.kind).v * c.qty) * (+it.qty || 0); } }
   const compras = (datos.compras || []).filter(c => monthOf(c.fecha) === m);
   const gastado = compras.reduce((s, c) => s + compraTotal(c), 0);
-  return {os, ventas, pedidos:os.length, piezas:pzs, envios:os.reduce((s,o)=>s+(+o.envio||0),0), costo, completo, byProd, ganProd, compras, gastado};
+  const mermas = (datos.mermas || []).filter(x => monthOf(x.fecha) === m), merma = mermas.reduce((s, x) => s + (+x.costo || 0), 0);
+  return {os, ventas, pedidos:os.length, piezas:pzs, envios:os.reduce((s,o)=>s+(+o.envio||0),0), costo, completo, byProd, ganProd, compras, gastado, mermas, merma};
 }
 
 /* ---------- interfaz ---------- */
@@ -572,7 +574,7 @@ function viewInicio(){
     if(x.grupo === "granel"){ if(n > 0 && n <= min) alertas.push(`<li><span>${esc(x.nombre)}</span><span class="tag low">Quedan ${n} ml</span></li>`); continue; }
     if(n <= 0) alertas.push(`<li><span>${esc(x.nombre)}</span><span class="tag out">Sin piezas</span></li>`);
     else if(n <= min) alertas.push(`<li><span>${esc(x.nombre)}</span><span class="tag low">Quedan ${n}</span></li>`); }
-  const ganancia = st.ventas - st.costo;
+  const ganancia = st.ventas - st.costo - st.merma;
   const top = Object.entries(st.byProd).sort((a,b) => b[1]-a[1]);
   const dias = new Date(+m.slice(0,4), +m.slice(5,7), 0).getDate(), hoy = +today().slice(8,10);
   const ritmo = hoy ? Math.round(st.ventas / hoy * dias) : 0;
@@ -586,7 +588,7 @@ function viewInicio(){
     <div class="card kpi"><div class="l">Ventas del mes</div><div class="v num">${money(st.ventas)}</div><div class="s">A este ritmo cierras en ${money(ritmo)}</div></div>
     <div class="card kpi"><div class="l">Número de ventas</div><div class="v num">${st.pedidos}</div><div class="s">${st.piezas} piezas vendidas</div></div>
     <div class="card kpi"><div class="l">Ticket promedio</div><div class="v num">${money(st.pedidos ? st.ventas / st.pedidos : 0)}</div><div class="s">sin contar envíos (${money(st.envios)})</div></div>
-    <div class="card kpi"><div class="l">Ganancia estimada</div><div class="v num">${st.costo ? money(ganancia) : "—"}</div><div class="s">${st.costo ? (st.completo ? "ventas menos costo" : "faltan costos de algunos productos") : "agrega tus costos en Inventario"}</div></div>
+    <div class="card kpi"><div class="l">Ganancia estimada</div><div class="v num">${st.costo ? money(ganancia) : "—"}</div><div class="s">${st.costo ? (st.completo ? (st.merma ? `ventas menos costo y merma (${money(st.merma)})` : "ventas menos costo") : "faltan costos de algunos productos") : "agrega tus costos en Inventario"}</div></div>
   </div>
   <div class="card" style="margin-top:12px"><h2>Ganancias de ${MESES[+m.slice(5,7)-1]}</h2>${gananciasHTML(st)}</div>
   <div class="grid two">
@@ -604,13 +606,15 @@ function viewInicio(){
 }
 
 function gananciasHTML(st){
-  const margen = st.ventas ? Math.round((st.ventas - st.costo) / st.ventas * 100) : 0;
+  const gan = st.ventas - st.costo - (st.merma || 0);
+  const margen = st.ventas ? Math.round(gan / st.ventas * 100) : 0;
   const caja = st.ventas + st.envios - st.gastado;
   const top = Object.entries(st.ganProd).sort((a,b) => b[1] - a[1]).slice(0, 6);
   return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px">
     <div><div class="muted" style="font-size:.8rem">Vendiste</div><div class="num" style="font-size:1.3rem;font-weight:700">${money(st.ventas)}</div></div>
     <div><div class="muted" style="font-size:.8rem">Te costó lo vendido</div><div class="num" style="font-size:1.3rem;font-weight:700">${st.costo ? money(st.costo) : "—"}</div></div>
-    <div><div class="muted" style="font-size:.8rem">Ganancia</div><div class="num" style="font-size:1.3rem;font-weight:700;color:var(--verde)">${st.costo ? money(st.ventas - st.costo) : "—"}</div><div class="muted" style="font-size:.78rem">${st.costo ? `margen ${margen}%` : ""}</div></div>
+    ${st.merma ? `<div><div class="muted" style="font-size:.8rem">Merma</div><div class="num" style="font-size:1.3rem;font-weight:700;color:var(--rojo)">${money(st.merma)}</div><div class="muted" style="font-size:.78rem">${st.mermas.length} registro${st.mermas.length === 1 ? "" : "s"}</div></div>` : ""}
+    <div><div class="muted" style="font-size:.8rem">Ganancia</div><div class="num" style="font-size:1.3rem;font-weight:700;color:${gan >= 0 ? "var(--verde)" : "var(--rojo)"}">${st.costo ? money(gan) : "—"}</div><div class="muted" style="font-size:.78rem">${st.costo ? `margen ${margen}%${st.merma ? " · ya resta la merma" : ""}` : ""}</div></div>
     <div><div class="muted" style="font-size:.8rem">Compraste a proveedores</div><div class="num" style="font-size:1.3rem;font-weight:700">${money(st.gastado)}</div><div class="muted" style="font-size:.78rem">${st.compras.length} compra${st.compras.length === 1 ? "" : "s"}</div></div>
     <div><div class="muted" style="font-size:.8rem">Balance del mes</div><div class="num" style="font-size:1.3rem;font-weight:700;color:${caja >= 0 ? "var(--verde)" : "var(--rojo)"}">${money(caja)}</div><div class="muted" style="font-size:.78rem">ventas + envíos − compras</div></div>
   </div>
@@ -978,12 +982,102 @@ function orderCard(o, conGanancia){
     </div></div>`;
 }
 
+/* ---------- merma: lo que se pierde (se rompe, se derrama, se evapora, muestras) ---------- */
+const MOTIVOS_M = [["roto","Se rompió"],["derrame","Se derramó"],["evaporo","Se evaporó"],["muestra","Muestra o regalo"],["caduco","Se echó a perder"],["otro","Otro"]];
+function mermaOpciones(){
+  return [["Decants armados", prods().filter(([id]) => vendeDecants(id)).flatMap(([id,p]) => DKINDS.map(([k,l]) => [`dec|${id}|${k}`, `Decant ${p.nombre} ${l}`]))],
+    ["Perfume completo", prods().filter(([id]) => vendeFrasco(id)).map(([id,p]) => [`dec|${id}|frasco`, `Frasco 100 ml ${p.nombre}`])],
+    ["Perfume para decantar (ml)", datos.piezas.filter(x => x.grupo === "granel").map(x => [`pieza|${x.id}`, x.nombre])],
+    ["Piezas", datos.piezas.filter(x => x.grupo !== "granel").map(x => [`pieza|${x.id}`, x.nombre])]];
+}
+function mermaInfo(que){
+  const [t, a, b] = (que || "").split("|");
+  if(t === "dec"){ const u = unitCost(a, b); return {nombre: b === "frasco" ? `Frasco 100 ml ${pname(a)}` : `Decant ${pname(a)} ${b} ml`, costo:u.v, conocido:u.known || !!u.v, ml:false, stock:stockOf(a, b)}; }
+  if(t === "pieza"){ const x = datos.piezas.find(z => z.id === a) || {}; return {nombre:x.nombre || a, costo:+x.costo || 0, conocido:!!+x.costo, ml:x.grupo === "granel", stock:+x.stock || 0}; }
+  return {nombre:"", costo:0, conocido:false, ml:false, stock:0};
+}
+function viewMerma(){
+  const m = curMonth(), ms = (datos.mermas || []).slice().sort((a,b) => b.fecha.localeCompare(a.fecha) || (b.creado || "").localeCompare(a.creado || ""));
+  const mes = ms.filter(x => monthOf(x.fecha) === m), costoMes = mes.reduce((s,x) => s + (+x.costo || 0), 0);
+  const porMotivo = {}; for(const x of ms) porMotivo[x.motivo] = (porMotivo[x.motivo] || 0) + (+x.costo || 0);
+  return `<div class="head"><div><h1>Merma</h1><p>Registra lo que se pierde: un frasco que se rompió, perfume que se derramó o se evaporó, muestras que regalaste. Se descuenta del inventario y su costo se resta de tu ganancia.</p></div><button type="button" class="btn amber" data-act="nueva-merma">+ Registrar merma</button></div>
+  <div class="grid kpis" style="margin-bottom:12px">
+    <div class="card kpi"><div class="l">Merma de ${MESES[+m.slice(5,7)-1]}</div><div class="v num">${money2(costoMes)}</div><div class="s">${mes.length} registro${mes.length===1?"":"s"}</div></div>
+    <div class="card kpi"><div class="l">Merma total</div><div class="v num">${money2(ms.reduce((s,x) => s + (+x.costo || 0), 0))}</div><div class="s">${ms.length} registro${ms.length===1?"":"s"}</div></div>
+  </div>
+  <div class="grid two" style="margin-top:0">
+    <div class="card" style="align-self:start"><h2>Lo que se ha perdido</h2>${ms.length ? `<ul class="list">${ms.map(x => `<li><span style="min-width:0"><b>${esc(x.nombre)}</b> · ${+x.qty}${x.ml ? " ml" : ""}<br><span class="muted" style="font-size:.82rem">${fmtDate(x.fecha)} · ${esc((MOTIVOS_M.find(([k]) => k === x.motivo) || [,"Otro"])[1])}${x.nota ? ` · ${esc(x.nota)}` : ""}</span></span><span style="text-align:right"><span class="num" style="font-weight:700;color:var(--rojo);white-space:nowrap">${+x.costo ? "−" + money2(x.costo) : "—"}</span><br><button type="button" class="btn ghost small" style="margin-top:4px" data-mdel="${x.id}">Borrar</button></span></li>`).join("")}</ul>` : `<p class="empty">Aún no registras merma. Ojalá siga así.</p>`}</div>
+    <div class="card" style="align-self:start"><h2>Por motivo</h2>${Object.keys(porMotivo).length ? `<ul class="list">${Object.entries(porMotivo).sort((a,b) => b[1]-a[1]).map(([k,v]) => `<li><span>${esc((MOTIVOS_M.find(([q]) => q === k) || [,"Otro"])[1])}</span><span class="num">${money2(v)}</span></li>`).join("")}</ul>` : `<p class="empty">Aquí verás qué te hace perder más.</p>`}</div>
+  </div>`;
+}
+let mdraft = null;
+function openMerma(){
+  if(isDirty() && !confirm("Tienes cambios de inventario sin guardar. Si sigues se descartan. ¿Seguir?")) return;
+  invDraft = null;
+  const op = mermaOpciones().find(([, xs]) => xs.length);
+  mdraft = {que: op ? op[1][0][0] : "", qty:"", motivo:"roto", fecha:today(), nota:""};
+  renderMermaSheet();
+  $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false"); document.body.style.overflow = "hidden";
+}
+function mermaCalc(){
+  const i = mermaInfo(mdraft.que), q = +mdraft.qty || 0;
+  if(!q) return `Hay ${i.stock}${i.ml ? " ml" : ""} en inventario.`;
+  return `${i.conocido ? `Pierdes ${money2(i.costo * q)} (${money2(i.costo)} ${i.ml ? "por ml" : "c/u"}).` : "No tengo el costo de esto, así que no resta de la ganancia. Puedes ponerlo en Inventario."} Quedarían ${i.stock - q}${i.ml ? " ml" : ""}.`;
+}
+function renderMermaSheet(){
+  const d = mdraft, i = mermaInfo(d.que);
+  $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">Registrar merma</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
+  <form id="fMerma">
+  <div class="sec">
+    <label class="f" for="mQ">¿Qué se perdió?</label><select class="in" id="mQ" data-mf="que">${mermaOpciones().filter(([, xs]) => xs.length).map(([g, xs]) => `<optgroup label="${esc(g)}">${xs.map(([v,l]) => `<option value="${esc(v)}"${v===d.que?" selected":""}>${esc(l)}</option>`).join("")}</optgroup>`).join("")}</select>
+    <div class="row" style="margin-top:10px">
+      <div><label class="f" for="mN" id="mNl">${i.ml ? "¿Cuántos ml?" : "¿Cuántos?"}</label><input class="in" id="mN" type="number" inputmode="numeric" min="0" step="${i.ml ? "0.5" : "1"}" data-mf="qty" value="${esc(d.qty)}" required></div>
+      <div><label class="f" for="mM">Motivo</label><select class="in" id="mM" data-mf="motivo">${MOTIVOS_M.map(([k,l]) => `<option value="${k}"${d.motivo===k?" selected":""}>${l}</option>`).join("")}</select></div>
+      <div style="flex:0 1 160px"><label class="f" for="mF">Fecha</label><input class="in" id="mF" type="date" data-mf="fecha" value="${esc(d.fecha)}"></div>
+    </div>
+    <div style="margin-top:10px"><label class="f" for="mNo">Nota</label><input class="in" id="mNo" data-mf="nota" value="${esc(d.nota)}" placeholder="Ej. se cayó al empacar"></div>
+    <p class="hint" id="mCalc" style="margin:8px 0 0">${mermaCalc()}</p>
+  </div>
+  <div class="row" style="margin-top:14px"><div><button type="submit" class="btn amber wide" id="mSave">Registrar merma</button></div></div>
+  </form>`;
+}
+async function saveMerma(){
+  const d = mdraft, q = +d.qty || 0, i = mermaInfo(d.que);
+  if(!(q > 0)){ toast("Pon cuánto se perdió.", true); return; }
+  const backupInv = clone(inv), backupDatos = clone(datos);
+  const [t, a, b] = d.que.split("|");
+  let tocaSitio = false, cambio;
+  if(t === "dec"){ const st = inv.productos[a].stock; st[b] = (+st[b] || 0) - q; tocaSitio = true; cambio = {id:a, kind:b, qty:-q}; }
+  else { const x = datos.piezas.find(z => z.id === a); x.stock = (+x.stock || 0) - q; cambio = {id:a, kind:"pieza", qty:-q}; }
+  const reg = {id:uid(), fecha:d.fecha || today(), que:d.que, nombre:i.nombre, qty:q, ml:i.ml, motivo:d.motivo, nota:(d.nota || "").trim(), costo:Math.round(i.costo * q * 100) / 100, creado:new Date().toISOString()};
+  datos.mermas.push(reg);
+  logMov("merma", `Merma: ${i.nombre} · ${(MOTIVOS_M.find(([k]) => k === d.motivo) || [,"Otro"])[1]}`, [cambio]);
+  const btn = $("#mSave"); if(btn){ btn.disabled = true; btn.textContent = "Guardando…"; }
+  const ok = await save({inventario:tocaSitio, mensaje:`Merma: ${i.nombre}`});
+  if(!ok){ inv = backupInv; datos = backupDatos; if(btn){ btn.disabled = false; btn.textContent = "Registrar merma"; } return; }
+  closeModal(); invDraft = null; render(); toast("Merma registrada y descontada del inventario");
+}
+async function deleteMerma(id){
+  const x = datos.mermas.find(z => z.id === id); if(!x) return;
+  if(!confirm(`¿Borrar esta merma? Se regresan ${x.qty}${x.ml ? " ml" : ""} de ${x.nombre} al inventario.`)) return;
+  const backupInv = clone(inv), backupDatos = clone(datos);
+  const [t, a, b] = x.que.split("|"); let tocaSitio = false;
+  if(t === "dec" && inv.productos[a]){ const st = inv.productos[a].stock; st[b] = (+st[b] || 0) + x.qty; tocaSitio = true; }
+  else if(t === "pieza"){ const z = datos.piezas.find(q => q.id === a); if(z) z.stock = (+z.stock || 0) + x.qty; }
+  datos.mermas = datos.mermas.filter(z => z.id !== id);
+  logMov("ajuste", `Merma borrada: ${x.nombre}`, [{id:a, kind:t === "dec" ? b : "pieza", qty:x.qty}]);
+  const ok = await save({inventario:tocaSitio, mensaje:"Borrar merma"});
+  if(!ok){ inv = backupInv; datos = backupDatos; return; }
+  invDraft = null; render(); toast("Merma borrada");
+}
+
 function viewInventario(){
   if(!invDraft) invDraft = {inv: clone(inv), costos: clone(datos.costos), piezas: clone(datos.piezas)};
   const d = invDraft;
-  const subtabs = `<div class="chips" role="tablist">${[["decants","Decants"],["perfumes","Perfumes"],["piezas","Piezas"]].map(([k,l]) => `<button type="button" class="chip" data-sub="${k}" aria-pressed="${invSub===k}">${l}</button>`).join("")}</div>`;
+  const subtabs = `<div class="chips" role="tablist">${[["decants","Decants"],["perfumes","Perfumes"],["piezas","Piezas"],["merma","Merma"]].map(([k,l]) => `<button type="button" class="chip" data-sub="${k}" aria-pressed="${invSub===k}">${l}</button>`).join("")}</div>`;
   if(invSub === "piezas") return subtabs + viewPiezas(d);
   if(invSub === "perfumes") return subtabs + viewPerfumes(d);
+  if(invSub === "merma") return subtabs + viewMerma();
   const upd = inv.actualizado ? new Date(inv.actualizado).toLocaleString("es-MX",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "nunca desde la app";
   const dec = Object.entries(d.inv.productos).filter(([id]) => vendeDecants(id));
   const total = dec.reduce((s,[,p]) => s + DKINDS.reduce((t,[k]) => t + (+p.stock[k]||0), 0), 0);
@@ -1204,7 +1298,7 @@ function viewPiezas(d){
 function movList(){
   const ms = datos.movimientos.slice(0, 15);
   if(!ms.length) return `<p class="empty">Aquí verás cada entrada, venta y ajuste.</p>`;
-  const T = {venta:"Venta", cancelacion:"Devuelto", entrada:"Entrada", ajuste:"Ajuste", edicion:"Venta editada", armado:"Decants armados", piezas:"Piezas", alta:"Alta", compra:"Compra"};
+  const T = {venta:"Venta", cancelacion:"Devuelto", entrada:"Entrada", ajuste:"Ajuste", edicion:"Venta editada", armado:"Decants armados", piezas:"Piezas", alta:"Alta", compra:"Compra", merma:"Merma"};
   return `<ul class="list">${ms.map(m => `<li><span><b>${T[m.tipo] || m.tipo}</b>${m.ref ? ` · ${esc(m.ref)}` : ""}<br><span class="muted" style="font-size:.84rem">${m.cambios.map(c => `${c.kind === "pieza" ? esc(piezaNombre(c.id)) : esc(pname(c.id)) + " " + kindLabel(c.kind)} ${c.qty > 0 ? "+" : ""}${c.qty}`).join(", ")}</span></span><span class="muted num" style="font-size:.8rem">${new Date(m.fecha).toLocaleDateString("es-MX",{day:"numeric",month:"short"})}</span></li>`).join("")}</ul>`;
 }
 
@@ -1307,7 +1401,7 @@ function openOrder(id, tipo){
   $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false");
   document.body.style.overflow = "hidden";
 }
-function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; pdraft = null; cdraft = null; }
+function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; pdraft = null; cdraft = null; mdraft = null; }
 function renderSheet(){
   const d = draft, opts = catalogOptions(), sub = subtotal(d);
   const prodOpts = (sel) => prods().map(([id,p]) => `<option value="${id}"${sel===id?" selected":""}>${esc(p.nombre)}</option>`).join("");
@@ -1438,6 +1532,7 @@ document.addEventListener("click", async e => {
   if(a.cdel){ await deleteCompra(a.cdel); return; }
   if(a.csumar){ await sumarCompraManual(a.csumar); return; }
   if(a.provedit){ openProveedor(a.provedit); return; }
+  if(a.mdel){ await deleteMerma(a.mdel); return; }
   if(a.provdel){ await deleteProveedor(a.provdel); return; }
   if(a.pstep){ const [id, dd] = a.pstep.split("|"); const x = invDraft.piezas.find(z => z.id === id); x.stock = (+x.stock || 0) + +dd; render(); return; }
   if(a.pdel){ if(!confirm("¿Quitar esta pieza?")) return; invDraft.piezas = invDraft.piezas.filter(z => z.id !== a.pdel); render(); return; }
@@ -1451,6 +1546,7 @@ document.addEventListener("click", async e => {
     case "nueva-venta": openOrder(null, "venta"); break;
     case "nueva-compra": openCompra(); break;
     case "nuevo-proveedor": openProveedor(null); break;
+    case "nueva-merma": openMerma(); break;
     case "ci-add": cdraft.items.push({dest:"pieza|etiqueta", desc:"", qty:"", total:""}); renderCompraSheet(); break;
     case "cerrar": closeModal(); break;
     case "add-item": syncDraftFields(); draft.items.push(makeItem($("#addSel").value)); renderSheet(); break;
@@ -1531,6 +1627,7 @@ document.addEventListener("change", async e => {
   if(t.id === "ventasMes"){ ventasMes = t.value; render(); return; }
   if(a.ci && cdraft){ const [k, f] = a.ci.split("|"); cdraft.items[k][f] = t.value; if(f === "dest") renderCompraSheet(); else refreshCompraCalc(); return; }
   if(a.cf && cdraft){ cdraft[a.cf] = t.type === "checkbox" ? t.checked : t.value; syncSeguro(a.cf); refreshCompraCalc(); return; }
+  if(a.mf && mdraft){ mdraft[a.mf] = t.value; if(a.mf === "que"){ mdraft.qty = ""; renderMermaSheet(); } else { const c = $("#mCalc"); if(c) c.textContent = mermaCalc(); } return; }
   if(a.gval){ const g = datos.metas.otras.find(x => x.id === a.gval); g.actual = +t.value || 0; render(); queueGoalSave(); return; }
 });
 document.addEventListener("input", e => {
@@ -1541,6 +1638,7 @@ document.addEventListener("input", e => {
   if(a.costo){ const [id,k] = a.costo.split("|"); (invDraft.costos[id] ||= {})[k] = +t.value || 0; updateSavebar(); return; }
   if(a.ci && cdraft){ const [k, f] = a.ci.split("|"); if(f !== "dest"){ cdraft.items[k][f] = t.value; refreshCompraCalc(); } return; }
   if(a.cf && cdraft){ cdraft[a.cf] = t.type === "checkbox" ? t.checked : t.value; syncSeguro(a.cf); refreshCompraCalc(); return; }
+  if(a.mf && mdraft && a.mf !== "que"){ mdraft[a.mf] = t.value; const c = $("#mCalc"); if(c) c.textContent = mermaCalc(); return; }
   if(a.iqty){ draft.items[a.iqty].qty = Math.max(1, +t.value || 1); updateTotals(); return; }
   if(a.iprecio){ draft.items[a.iprecio].precio = +t.value || 0; updateTotals(); return; }
   if(t.id === "busca"){ pedBusca = t.value; const pos = t.selectionStart; render(); const b = $("#busca"); b.focus(); b.setSelectionRange(pos, pos); return; }
@@ -1558,6 +1656,8 @@ document.addEventListener("submit", async e => {
   } else if(e.target.id === "fOtra"){
     datos.metas.otras.push({id:uid(), nombre:$("#on").value.trim(), meta:+$("#om").value || 0, actual:0, fecha:$("#of").value || ""});
     if(await save({mensaje:"Nueva meta"})){ render(); toast("Meta agregada"); }
+  } else if(e.target.id === "fMerma"){
+    await saveMerma();
   } else if(e.target.id === "fProveedor"){
     await saveProveedor(e.target);
   } else if(e.target.id === "fCompra"){
