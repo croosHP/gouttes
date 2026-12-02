@@ -547,9 +547,19 @@ function applyInventory(data){
   }
   AGOTADO.frascos = !Object.keys(FRASCO).some(id => stockOf(id, "frasco") > 0 && !(PRODUCTS.find(x => x.id === id) || {}).oculto);
 }
-function loadInventory(){
-  fetch("inventario.json?t=" + Date.now(), {cache: "no-store"})
+/* El inventario vive en Supabase (lo actualiza la app /admin). Si no responde, se usa inventario.json. */
+const SUPA_URL = "https://ouwknungkbulgccvmvhm.supabase.co";
+const SUPA_KEY = "sb_publishable_yz34NY7232KiP_m811bWJQ_A05depzW";
+function fetchInventario(){
+  const local = () => fetch("inventario.json?t=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.json() : null);
+  if(!SUPA_URL || !SUPA_KEY) return local();
+  return fetch(SUPA_URL + "/rest/v1/docs?id=eq.inventario&select=data", {headers: {apikey: SUPA_KEY}, cache: "no-store"})
     .then(r => r.ok ? r.json() : null)
+    .then(rows => rows && rows[0] && rows[0].data ? rows[0].data : local())
+    .catch(() => local());
+}
+function loadInventory(){
+  fetchInventario()
     .then(data => {
       if(!data) return;
       applyInventory(data);
