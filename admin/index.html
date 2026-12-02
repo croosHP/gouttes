@@ -192,7 +192,29 @@ const FALLBACK_INV = {actualizado:null, productos:{
   nebras:{nombre:"Nebras",casa:"Lattafa",stock:{5:12,10:0,frasco:0},precio:{5:95,10:210,frasco:910}},
   hawas:{nombre:"Hawas Ice",casa:"Rasasi",stock:{5:12,10:0,frasco:0},precio:{5:95,10:210,frasco:940}}
 }};
-const emptyDatos = () => ({version:1, pedidos:[], movimientos:[], costos:{}, metas:{mensual:{}, otras:[]}});
+const emptyDatos = () => ({version:1, pedidos:[], movimientos:[], costos:{}, metas:{mensual:{}, otras:[]}, piezas:[]});
+/* Inventario de piezas: lo que se usa para armar un decant. Cada decant nuevo de 5 o 10 ml consume
+   1 frasco de su tamaño, 1 etiqueta, 1 bolsa de terciopelo y 1 tarjeta de su perfume. */
+const PIEZA_MIN = 10;
+function ensurePiezas(){
+  if(!Array.isArray(datos.piezas)) datos.piezas = [];
+  const has = id => datos.piezas.some(x => x.id === id);
+  const base = [["frasco-5","Frasco vacío 5 ml","frascos"],["frasco-10","Frasco vacío 10 ml","frascos"],["etiqueta","Etiqueta","empaque"],["bolsa","Bolsa de terciopelo","empaque"]];
+  for(const [id, nombre, grupo] of base) if(!has(id)) datos.piezas.push({id, nombre, grupo, stock:0, costo:0, min:PIEZA_MIN});
+  for(const [pid, p] of Object.entries(inv.productos)) if(!has("tarjeta-" + pid)) datos.piezas.push({id:"tarjeta-" + pid, nombre:"Tarjeta " + p.nombre, grupo:"tarjetas", stock:0, costo:0, min:PIEZA_MIN});
+}
+const recetaDe = (pid, k) => (k === "5" || k === "10") ? ["frasco-" + k, "etiqueta", "bolsa", "tarjeta-" + pid] : [];
+/* Cuántas piezas consume pasar del inventario guardado al borrador: solo cuenta los decants que SUBEN. */
+function consumoDraft(){
+  const m = {};
+  if(!invDraft) return m;
+  for(const [pid, p] of Object.entries(invDraft.inv.productos)) for(const k of ["5","10"]){
+    const up = (+p.stock[k] || 0) - (+inv.productos[pid]?.stock?.[k] || 0);
+    if(up > 0) for(const pz of recetaDe(pid, k)) m[pz] = (m[pz] || 0) + up;
+  }
+  return m;
+}
+const piezaNombre = id => (datos.piezas.find(x => x.id === id) || {nombre:id}).nombre;
 
 /* ---------- utilidades ---------- */
 const $ = s => document.querySelector(s);
@@ -263,6 +285,8 @@ async function loadAll(){
       inv = await fetch("../inventario.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null) || clone(FALLBACK_INV);
       datos = emptyDatos();
     }
+    if(!datos.piezas) datos.piezas = [];
+    ensurePiezas();
     lastSync = new Date(); return;
   }
   const repoCheck = await gh("GET", `/repos/${cfg.owner}/${cfg.datos}`);
@@ -271,7 +295,8 @@ async function loadAll(){
   const [a, b] = await Promise.all([ghGetFile(cfg.sitio, "inventario.json"), ghGetFile(cfg.datos, "datos.json")]);
   if(a){ inv = a.data; invSha = a.sha; } else { inv = clone(FALLBACK_INV); invSha = null; }
   if(b){ datos = Object.assign(emptyDatos(), b.data); datosSha = b.sha; }
-  else { datos = emptyDatos(); datosSha = await ghPutFile(cfg.datos, "datos.json", datos, null, "Crear datos de Gouttes Admin"); }
+  else { datos = emptyDatos(); ensurePiezas(); datosSha = await ghPutFile(cfg.datos, "datos.json", datos, null, "Crear datos de Gouttes Admin"); }
+  ensurePiezas();
   lastSync = new Date();
 }
 
@@ -369,6 +394,7 @@ const ICON = {
 const TABS = [["inicio","Inicio"],["pedidos","Pedidos"],["inventario","Inventario"],["metas","Metas"]];
 let tab = (location.hash.slice(1) in ICON) ? location.hash.slice(1) : "inicio";
 let invDraft = null;       // cambios de inventario sin guardar
+let invSub = "decants";    // "decants" o "piezas"
 let pedFiltro = "abiertos", pedBusca = "";
 let metaMes = curMonth();
 
@@ -391,9 +417,24 @@ function render(){
   document.querySelectorAll("nav.tabs button").forEach(b => b.dataset.tab === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   const v = $("#view");
   v.innerHTML = tab === "inicio" ? viewInicio() : tab === "pedidos" ? viewPedidos() : tab === "inventario" ? viewInventario() : viewMetas();
-  const dirty = tab === "inventario" && !!invDraft && (JSON.stringify(invDraft.inv) !== JSON.stringify(inv) || JSON.stringify(invDraft.costos) !== JSON.stringify(datos.costos));
-  $("#savebar").classList.toggle("on", dirty);
+  updateSavebar();
   renderSync();
+}
+
+function isDirty(){
+  return tab === "inventario" && !!invDraft && (JSON.stringify(invDraft.inv) !== JSON.stringify(inv) || JSON.stringify(invDraft.costos) !== JSON.stringify(datos.costos) || JSON.stringify(invDraft.piezas) !== JSON.stringify(datos.piezas));
+}
+function updateSavebar(){
+  const sb = $("#savebar"); if(!sb) return;
+  const on = isDirty(); sb.classList.toggle("on", on);
+  if(!on) return;
+  const c = consumoDraft(), ids = Object.keys(c);
+  let msg = "Tienes cambios sin guardar en el inventario.";
+  if(ids.length){
+    const falta = ids.filter(id => (+(invDraft.piezas.find(x => x.id === id)?.stock) || 0) < c[id]);
+    msg = `Se descontarán de piezas: ${ids.map(id => `${c[id]} ${esc(piezaNombre(id).toLowerCase())}`).join(", ")}.` + (falta.length ? ` <b style="color:#F2B8AE">No alcanzan: ${falta.map(id => esc(piezaNombre(id).toLowerCase())).join(", ")}.</b>` : "");
+  }
+  $("#saveMsg").innerHTML = msg;
 }
 
 function goalRow(nombre, actual, meta, fmt = x => x){
@@ -411,6 +452,9 @@ function viewInicio(){
     if(k === "5" && n <= 0) alertas.push(`<li><span>${esc(p.nombre)} ${l}</span><span class="tag out">Agotado</span></li>`);
     else if(n > 0 && n <= POCOS) alertas.push(`<li><span>${esc(p.nombre)} ${l}</span><span class="tag low">Quedan ${n}</span></li>`);
   }
+  for(const x of datos.piezas){ const n = +x.stock || 0, min = x.min ?? PIEZA_MIN;
+    if(n <= 0) alertas.push(`<li><span>${esc(x.nombre)}</span><span class="tag out">Sin piezas</span></li>`);
+    else if(n <= min) alertas.push(`<li><span>${esc(x.nombre)}</span><span class="tag low">Quedan ${n}</span></li>`); }
   const ganancia = st.ventas - st.costo;
   const top = Object.entries(st.byProd).sort((a,b) => b[1]-a[1]);
   const dias = new Date(+m.slice(0,4), +m.slice(5,7), 0).getDate(), hoy = +today().slice(8,10);
@@ -478,12 +522,14 @@ function viewPedidos(){
 }
 
 function viewInventario(){
-  if(!invDraft) invDraft = {inv: clone(inv), costos: clone(datos.costos)};
+  if(!invDraft) invDraft = {inv: clone(inv), costos: clone(datos.costos), piezas: clone(datos.piezas)};
   const d = invDraft;
+  const subtabs = `<div class="chips" role="tablist">${[["decants","Decants"],["piezas","Piezas"]].map(([k,l]) => `<button type="button" class="chip" data-sub="${k}" aria-pressed="${invSub===k}">${l}</button>`).join("")}</div>`;
+  if(invSub === "piezas") return subtabs + viewPiezas(d);
   const upd = inv.actualizado ? new Date(inv.actualizado).toLocaleString("es-MX",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "nunca desde la app";
   const total = Object.values(d.inv.productos).reduce((s,p) => s + KINDS.reduce((t,[k]) => t + (+p.stock[k]||0), 0), 0);
   const valor = Object.entries(d.inv.productos).reduce((s,[id,p]) => s + KINDS.reduce((t,[k]) => t + (+p.stock[k]||0) * (+(d.costos[id]?.[k])||0), 0), 0);
-  return `<div class="head"><div><h1>Inventario</h1><p>Lo que guardes aquí es lo que ve el sitio. Última publicación: ${esc(upd)}.</p></div><a class="btn ghost" href="../" target="_blank" rel="noopener">Ver el sitio</a></div>
+  return subtabs + `<div class="head"><div><h1>Decants</h1><p>Lo que guardes aquí es lo que ve el sitio. Cuando subes decants de 5 o 10 ml se descuentan sus piezas (frasco, etiqueta, bolsa y tarjeta). Última publicación: ${esc(upd)}.</p></div><a class="btn ghost" href="../" target="_blank" rel="noopener">Ver el sitio</a></div>
   <div class="grid kpis" style="margin-bottom:12px">
     <div class="card kpi"><div class="l">Piezas en existencia</div><div class="v num">${total}</div></div>
     <div class="card kpi"><div class="l">Valor a costo</div><div class="v num">${valor ? money(valor) : "—"}</div><div class="s">${valor ? "" : "pon tus costos para verlo"}</div></div>
@@ -501,11 +547,48 @@ function viewInventario(){
   <p class="hint">El costo es privado: solo se guarda en tus datos, nunca en el sitio. Sirve para calcular tu ganancia.</p>
   <div class="card" style="margin-top:12px"><h2>Movimientos recientes</h2>${movList()}</div>`;
 }
+function viewPiezas(d){
+  const G = [["frascos","Frascos vacíos"],["empaque","Empaque"],["tarjetas","Tarjetas por perfume"],["otros","Otros"]];
+  const tot = d.piezas.reduce((s,x) => s + (+x.stock || 0), 0);
+  const valor = d.piezas.reduce((s,x) => s + (+x.stock || 0) * (+x.costo || 0), 0);
+  const posibles = Object.entries(d.inv.productos).map(([pid,p]) => {
+    const n = k => Math.max(0, Math.min(...recetaDe(pid, k).map(id => +(d.piezas.find(x => x.id === id)?.stock) || 0)));
+    return `<li><span>${esc(p.nombre)}</span><span class="num muted">${n("5")} de 5 ml · ${n("10")} de 10 ml</span></li>`;
+  }).join("");
+  return `<div class="head"><div><h1>Piezas</h1><p>Frascos vacíos, etiquetas, bolsas y tarjetas. Se descuentan solas cuando agregas decants.</p></div></div>
+  <div class="grid kpis" style="margin-bottom:12px">
+    <div class="card kpi"><div class="l">Piezas en total</div><div class="v num">${tot}</div></div>
+    <div class="card kpi"><div class="l">Valor a costo</div><div class="v num">${valor ? money(valor) : "—"}</div><div class="s">${valor ? "" : "pon el costo de cada pieza"}</div></div>
+  </div>
+  <div class="grid two" style="margin-top:0">
+    <div class="grid" style="align-content:start">
+    ${G.map(([g, titulo]) => { const xs = d.piezas.filter(x => (x.grupo || "otros") === g); if(!xs.length) return "";
+      return `<div class="card"><h2>${titulo}</h2><table class="vt"><thead><tr><th></th><th>Existencia</th><th>Costo c/u</th><th></th></tr></thead><tbody>
+      ${xs.map(x => { const n = +x.stock || 0, min = x.min ?? PIEZA_MIN; return `<tr><td>${esc(x.nombre)}${n <= 0 ? '<span class="tag out">0</span>' : n <= min ? '<span class="tag low">pocas</span>' : ""}</td>
+        <td><span class="step"><button type="button" data-pstep="${esc(x.id)}|-1" aria-label="Quitar uno de ${esc(x.nombre)}">−</button><input type="number" inputmode="numeric" data-pstock="${esc(x.id)}" value="${n}" aria-label="Existencia ${esc(x.nombre)}"><button type="button" data-pstep="${esc(x.id)}|1" aria-label="Agregar uno de ${esc(x.nombre)}">+</button></span></td>
+        <td><span class="money">$<input type="number" inputmode="decimal" step="0.01" data-pcosto="${esc(x.id)}" value="${+x.costo || ""}" placeholder="—" aria-label="Costo ${esc(x.nombre)}"></span></td>
+        <td>${x.id.startsWith("tarjeta-") || ["frasco-5","frasco-10","etiqueta","bolsa"].includes(x.id) ? "" : `<button type="button" class="x" style="font-size:1.2rem" data-pdel="${esc(x.id)}" aria-label="Quitar ${esc(x.nombre)}">×</button>`}</td></tr>`; }).join("")}
+      </tbody></table></div>`; }).join("")}
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card"><h2>Te alcanza para armar</h2><ul class="list">${posibles}</ul><p class="hint">Según tus frascos, etiquetas, bolsas y tarjetas. No cuenta el perfume que tengas.</p></div>
+      <div class="card"><h2>Agregar otra pieza</h2>
+        <form id="fPieza" class="row">
+          <div style="flex-basis:100%"><label class="f" for="pzN">Nombre</label><input class="in" id="pzN" required placeholder="Ej. Caja de regalo"></div>
+          <div><label class="f" for="pzS">Existencia</label><input class="in" id="pzS" type="number" inputmode="numeric" min="0" value="0"></div>
+          <div style="flex:0 0 auto"><button class="btn" type="submit">Agregar</button></div>
+        </form>
+        <p class="hint">Las piezas extra se llevan a mano; no se descuentan solas.</p>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:12px"><h2>Movimientos recientes</h2>${movList()}</div>`;
+}
 function movList(){
   const ms = datos.movimientos.slice(0, 15);
   if(!ms.length) return `<p class="empty">Aquí verás cada entrada, venta y ajuste.</p>`;
-  const T = {venta:"Venta", cancelacion:"Devuelto", entrada:"Entrada", ajuste:"Ajuste", edicion:"Pedido editado"};
-  return `<ul class="list">${ms.map(m => `<li><span><b>${T[m.tipo] || m.tipo}</b>${m.ref ? ` · ${esc(m.ref)}` : ""}<br><span class="muted" style="font-size:.84rem">${m.cambios.map(c => `${esc(pname(c.id))} ${kindLabel(c.kind)} ${c.qty > 0 ? "+" : ""}${c.qty}`).join(", ")}</span></span><span class="muted num" style="font-size:.8rem">${new Date(m.fecha).toLocaleDateString("es-MX",{day:"numeric",month:"short"})}</span></li>`).join("")}</ul>`;
+  const T = {venta:"Venta", cancelacion:"Devuelto", entrada:"Entrada", ajuste:"Ajuste", edicion:"Pedido editado", armado:"Decants armados", piezas:"Piezas"};
+  return `<ul class="list">${ms.map(m => `<li><span><b>${T[m.tipo] || m.tipo}</b>${m.ref ? ` · ${esc(m.ref)}` : ""}<br><span class="muted" style="font-size:.84rem">${m.cambios.map(c => `${c.kind === "pieza" ? esc(piezaNombre(c.id)) : esc(pname(c.id)) + " " + kindLabel(c.kind)} ${c.qty > 0 ? "+" : ""}${c.qty}`).join(", ")}</span></span><span class="muted num" style="font-size:.8rem">${new Date(m.fecha).toLocaleDateString("es-MX",{day:"numeric",month:"short"})}</span></li>`).join("")}</ul>`;
 }
 
 function viewMetas(){
@@ -718,6 +801,9 @@ document.addEventListener("click", async e => {
     const [id,k,dd] = a.step.split("|"); const p = invDraft.inv.productos[id];
     p.stock[k] = (+p.stock[k] || 0) + +dd; render(); return;
   }
+  if(a.sub){ invSub = a.sub; render(); return; }
+  if(a.pstep){ const [id, dd] = a.pstep.split("|"); const x = invDraft.piezas.find(z => z.id === id); x.stock = (+x.stock || 0) + +dd; render(); return; }
+  if(a.pdel){ if(!confirm("¿Quitar esta pieza?")) return; invDraft.piezas = invDraft.piezas.filter(z => z.id !== a.pdel); render(); return; }
   if(a.gstep){ const [id, dd] = a.gstep.split("|"); const g = datos.metas.otras.find(x => x.id === id); g.actual = (+g.actual || 0) + +dd; render(); queueGoalSave(); return; }
   if(a.gdel){ if(!confirm("¿Quitar esta meta?")) return; datos.metas.otras = datos.metas.otras.filter(x => x.id !== a.gdel); render(); await save({mensaje:"Quitar meta"}); return; }
   if(a.iq){ syncDraftFields(); const [i, dd] = a.iq.split("|"); draft.items[i].qty = Math.max(1, (+draft.items[i].qty || 1) + +dd); renderSheet(); return; }
@@ -743,14 +829,29 @@ document.addEventListener("click", async e => {
         const dlt = (+p.stock[k] || 0) - (+before.productos[id]?.stock?.[k] || 0);
         if(dlt) cambios.push({id, kind:k, qty:dlt});
       }
+      const consumo = consumoDraft();
+      const falta = Object.entries(consumo).filter(([id, q]) => (+(invDraft.piezas.find(x => x.id === id)?.stock) || 0) < q);
+      if(falta.length && !confirm("No alcanzan estas piezas:\n• " + falta.map(([id,q]) => `${piezaNombre(id)} (hay ${+(invDraft.piezas.find(x => x.id === id)?.stock) || 0}, se necesitan ${q})`).join("\n• ") + "\n\n¿Guardar de todos modos? Quedarán en negativo.")) return;
+      const piezasAntes = clone(datos.piezas);
+      const piezasNuevas = clone(invDraft.piezas);
+      for(const [id, q] of Object.entries(consumo)){ const x = piezasNuevas.find(z => z.id === id); if(x) x.stock = (+x.stock || 0) - q; }
+      const cambiosPz = [];
+      for(const x of piezasNuevas){ const a0 = +(piezasAntes.find(z => z.id === x.id)?.stock) || 0, dl = (+x.stock || 0) - a0; if(dl) cambiosPz.push({id:x.id, kind:"pieza", qty:dl}); }
       const backupInv = clone(inv), backupDatos = clone(datos);
-      inv = clone(nuevo); datos.costos = clone(invDraft.costos);
-      logMov(cambios.every(c => c.qty > 0) ? "entrada" : "ajuste", "Desde inventario", cambios);
+      inv = clone(nuevo); datos.costos = clone(invDraft.costos); datos.piezas = piezasNuevas;
+      const armados = cambios.filter(c => c.qty > 0 && (c.kind === "5" || c.kind === "10"));
+      if(armados.length) logMov("armado", "Desde inventario", [...armados, ...Object.entries(consumo).map(([id,q]) => ({id, kind:"pieza", qty:-q}))]);
+      const resto = cambios.filter(c => !armados.includes(c));
+      if(resto.length) logMov(resto.every(c => c.qty > 0) ? "entrada" : "ajuste", "Desde inventario", resto);
+      const pzManual = cambiosPz.map(c => ({...c, qty: c.qty + (consumo[c.id] || 0)})).filter(c => c.qty);
+      if(pzManual.length) logMov("piezas", "Ajuste de piezas", pzManual);
       t.disabled = true;
-      const ok = await save({inventario:true, mensaje:"Actualizar inventario y precios"});
+      const toSite = cambios.length > 0 || JSON.stringify(backupInv.productos) !== JSON.stringify(inv.productos);
+      const ok = await save({inventario:toSite, mensaje:"Actualizar inventario"});
       t.disabled = false;
       if(!ok){ inv = backupInv; datos = backupDatos; return; }
-      invDraft = null; render(); toast("Inventario guardado. El sitio se actualiza en 1 o 2 minutos.");
+      invDraft = null; render();
+      toast(toSite ? "Inventario guardado. El sitio se actualiza en 1 o 2 minutos." : "Piezas guardadas");
       break;
     }
     case "salir": demo = false; showSetup(); break;
@@ -770,8 +871,10 @@ document.addEventListener("change", async e => {
 });
 document.addEventListener("input", e => {
   const t = e.target, a = t.dataset;
-  if(a.stock || a.precio){ const [id,k] = (a.stock || a.precio).split("|"); invDraft.inv.productos[id][a.stock ? "stock" : "precio"][k] = +t.value || 0; $("#savebar").classList.add("on"); return; }
-  if(a.costo){ const [id,k] = a.costo.split("|"); (invDraft.costos[id] ||= {})[k] = +t.value || 0; $("#savebar").classList.add("on"); return; }
+  if(a.stock || a.precio){ const [id,k] = (a.stock || a.precio).split("|"); invDraft.inv.productos[id][a.stock ? "stock" : "precio"][k] = +t.value || 0; updateSavebar(); return; }
+  if(a.pstock){ invDraft.piezas.find(z => z.id === a.pstock).stock = +t.value || 0; updateSavebar(); return; }
+  if(a.pcosto){ invDraft.piezas.find(z => z.id === a.pcosto).costo = +t.value || 0; updateSavebar(); return; }
+  if(a.costo){ const [id,k] = a.costo.split("|"); (invDraft.costos[id] ||= {})[k] = +t.value || 0; updateSavebar(); return; }
   if(a.iqty){ draft.items[a.iqty].qty = Math.max(1, +t.value || 1); updateTotals(); return; }
   if(a.iprecio){ draft.items[a.iprecio].precio = +t.value || 0; updateTotals(); return; }
   if(t.id === "busca"){ pedBusca = t.value; const pos = t.selectionStart; render(); const b = $("#busca"); b.focus(); b.setSelectionRange(pos, pos); return; }
@@ -789,6 +892,10 @@ document.addEventListener("submit", async e => {
   } else if(e.target.id === "fOtra"){
     datos.metas.otras.push({id:uid(), nombre:$("#on").value.trim(), meta:+$("#om").value || 0, actual:0, fecha:$("#of").value || ""});
     if(await save({mensaje:"Nueva meta"})){ render(); toast("Meta agregada"); }
+  } else if(e.target.id === "fPieza"){
+    const nombre = $("#pzN").value.trim(); if(!nombre) return;
+    invDraft.piezas.push({id:"pz-" + uid(), nombre, grupo:"otros", stock:+$("#pzS").value || 0, costo:0, min:PIEZA_MIN});
+    render();
   } else if(e.target.id === "fSetup"){ await connect(); }
 });
 document.addEventListener("keydown", e => { if(e.key === "Escape" && $("#modal").classList.contains("on")) closeModal(); });
