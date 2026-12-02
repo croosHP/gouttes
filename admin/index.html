@@ -664,9 +664,17 @@ function destLabel(dest, desc){
   return desc || "Otro gasto";
 }
 /* Costo por unidad de cada renglón, repartiendo el envío según lo que costó cada cosa. */
-function unitCosts(c){
+function unitParts(c){
   const sub = compraSub(c), env = +c.envio || 0;
-  return c.items.map(i => { const q = +i.qty || 0, t = +i.total || 0; if(!q) return 0; const parte = sub ? env * t / sub : 0; return (t + parte) / q; });
+  return c.items.map(i => { const q = +i.qty || 0, t = +i.total || 0; if(!q) return {base:0, env:0, envTotal:0}; const parte = sub ? env * t / sub : 0; return {base:t / q, env:parte / q, envTotal:parte}; });
+}
+function unitCosts(c){ return unitParts(c).map(u => u.base + u.env); }
+const unidadDe = dest => dest.startsWith("granel") ? "ml" : dest.startsWith("frasco") || dest.startsWith("pieza|frasco") ? "frasco" : "pieza";
+function unitText(c, k){
+  const u = unitParts(c)[k], i = c.items[k], un = unidadDe(i.dest);
+  if(!(u.base + u.env)) return "Pon cantidad y costo para calcular el costo por " + (un === "ml" ? "mililitro" : un);
+  const por = un === "ml" ? "por ml" : "cada " + un;
+  return `Te sale en ${money2(u.base + u.env)} ${por}` + (u.env ? ` (${money2(u.base)} del producto + ${money2(u.env)} de envío; le toca ${money2(u.envTotal)} del envío)` : "");
 }
 const money2 = n => { const v = Math.round((+n || 0) * 100) / 100; return (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString("es-MX", {minimumFractionDigits:2, maximumFractionDigits:2}); };
 function viewProveedores(){
@@ -685,7 +693,7 @@ function viewProveedores(){
     <div class="grid" style="align-content:start">
       ${cs.length ? cs.map(c => { const uc = unitCosts(c); return `<div class="card" style="padding:14px">
         <div style="display:flex; justify-content:space-between; gap:10px; align-items:start"><div style="min-width:0"><div style="font-weight:700">${esc(c.titulo || "Compra")}</div><div class="muted" style="font-size:.84rem">${fmtDate(c.fecha)} · ${esc(c.proveedor || "Sin proveedor")}</div></div><div class="total num">${money(compraTotal(c))}</div></div>
-        <ul class="list" style="margin-top:6px">${c.items.map((i, k) => `<li style="padding:6px 0"><span style="min-width:0"><span class="tag" style="margin:0 6px 0 0; background:#EEECE8">${esc(categoriaDe(i.dest))}</span>${esc(destLabel(i.dest, i.desc))} · ${+i.qty || 0}${i.dest.startsWith("granel") ? " ml" : ""}</span><span class="num muted" style="font-size:.84rem; white-space:nowrap">${money2(uc[k])} c/u</span></li>`).join("")}</ul>
+        <ul class="list" style="margin-top:6px">${c.items.map((i, k) => `<li style="padding:6px 0"><span style="min-width:0"><span class="tag" style="margin:0 6px 0 0; background:#EEECE8">${esc(categoriaDe(i.dest))}</span>${esc(destLabel(i.dest, i.desc))} · ${+i.qty || 0}${i.dest.startsWith("granel") ? " ml" : ""}</span><span class="num muted" style="font-size:.84rem; white-space:nowrap">${money2(uc[k])} ${unidadDe(i.dest) === "ml" ? "por ml" : "c/u"}</span></li>`).join("")}</ul>
         ${+c.envio ? `<div class="muted" style="font-size:.82rem">Incluye envío de ${money(c.envio)}, repartido en el costo por pieza.</div>` : ""}
         ${(c.fotos || []).length ? `<div class="thumbs">${c.fotos.map(f => `<img data-foto="${esc(f)}" alt="Evidencia de ${esc(c.titulo || "compra")}">`).join("")}</div>` : ""}
         ${c.notas ? `<p class="muted" style="font-size:.86rem; margin:6px 0 0">${esc(c.notas)}</p>` : ""}
@@ -714,29 +722,36 @@ function renderCompraSheet(){
     <div style="flex:0 1 160px"><label class="f" for="cpF">Fecha</label><input class="in" id="cpF" type="date" data-cf="fecha" value="${esc(d.fecha)}"></div>
   </div></div>
   <div class="sec"><h3>Qué pediste</h3>
-    ${d.items.map((i, k) => { const u = unitCosts(d)[k]; return `<div class="citem">
+    ${d.items.map((i, k) => `<div class="citem">
       <div class="wide"><label class="f">Categoría y producto</label><select class="in" data-ci="${k}|dest">${opts(i.dest)}</select>${i.dest === "otro|" ? `<input class="in" style="margin-top:6px" data-ci="${k}|desc" value="${esc(i.desc)}" placeholder="¿Qué fue?">` : ""}</div>
       <div><label class="f">${i.dest.startsWith("granel") ? "Mililitros" : "Cantidad"}</label><input class="in" type="number" inputmode="numeric" min="0" data-ci="${k}|qty" value="${esc(i.qty)}"></div>
       <div><label class="f">Costo total</label><input class="in" type="number" inputmode="decimal" step="0.01" min="0" data-ci="${k}|total" value="${esc(i.total)}" placeholder="$"></div>
       <div><button type="button" class="x" data-cirm="${k}" aria-label="Quitar renglón" ${d.items.length < 2 ? "disabled" : ""}>×</button></div>
-      <div class="unit" data-unit="${k}">${u ? `Te sale en ${money2(u)} ${i.dest.startsWith("granel") ? "por ml" : "cada " + (i.dest.startsWith("frasco") ? "frasco" : "pieza")}` : "Pon cantidad y costo para calcular el costo por pieza"}</div>
-    </div>`; }).join("")}
+      <div class="unit" data-unit="${k}">${unitText(d, k)}</div>
+    </div>`).join("")}
     <p style="margin:8px 0 0"><button type="button" class="btn ghost small" data-act="ci-add">+ Agregar otro producto</button></p>
   </div>
+  <div class="sec"><h3>Envío</h3>
+    <div class="row"><div style="flex:0 1 220px"><label class="f" for="cpE">¿Cuánto costó el envío?</label><input class="in" id="cpE" type="number" inputmode="decimal" step="0.01" min="0" data-cf="envio" value="${esc(d.envio)}" placeholder="$0"></div></div>
+    <p class="hint" style="margin:6px 0 0">Se reparte entre los productos de la compra según lo que costó cada uno, y se suma al costo de cada frasco, pieza o mililitro.</p>
+  </div>
   <div class="sec"><div class="row">
-    <div><label class="f" for="cpE">Envío (se reparte en el costo de cada pieza)</label><input class="in" id="cpE" type="number" inputmode="decimal" step="0.01" data-cf="envio" value="${esc(d.envio)}" placeholder="0"></div>
     <div><label class="f" for="cpFo">Fotos de evidencia (ticket, paquete, producto)</label><input class="in" id="cpFo" type="file" accept="image/*" multiple></div>
   </div>
   <div style="margin-top:10px"><label class="f" for="cpN">Notas</label><input class="in" id="cpN" data-cf="notas" value="${esc(d.notas)}" placeholder="Ej. llegó en 5 días, pedir más tarjetas"></div>
   <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-top:12px"><input type="checkbox" id="cpS"${d.sumar?" checked":""}> Sumar al inventario y actualizar el costo de cada pieza</label></div>
-  <div class="sec card" style="padding:12px"><div class="sumline big" style="border:0;margin:0;padding:0"><span>Total de la compra</span><span class="num" id="cpTot">${money2(compraTotal(d))}</span></div></div>
+  <div class="sec card" style="padding:12px">
+    <div class="sumline"><span>Productos</span><span class="num" id="cpSub">${money2(compraSub(d))}</span></div>
+    <div class="sumline"><span>Envío</span><span class="num" id="cpEnv">${money2(d.envio)}</span></div>
+    <div class="sumline big"><span>Total de la compra</span><span class="num" id="cpTot">${money2(compraTotal(d))}</span></div></div>
   <div class="row" style="margin-top:14px"><div><button type="submit" class="btn amber wide" id="cpSave">Guardar compra</button></div></div>
   </form>`;
 }
 function refreshCompraCalc(){
-  const uc = unitCosts(cdraft);
-  cdraft.items.forEach((i, k) => { const el = document.querySelector(`[data-unit="${k}"]`); if(el) el.textContent = uc[k] ? `Te sale en ${money2(uc[k])} ${i.dest.startsWith("granel") ? "por ml" : "cada " + (i.dest.startsWith("frasco") ? "frasco" : "pieza")}` : "Pon cantidad y costo para calcular el costo por pieza"; });
+  cdraft.items.forEach((i, k) => { const el = document.querySelector(`[data-unit="${k}"]`); if(el) el.textContent = unitText(cdraft, k); });
   const t = $("#cpTot"); if(t) t.textContent = money2(compraTotal(cdraft));
+  const sb_ = $("#cpSub"); if(sb_) sb_.textContent = money2(compraSub(cdraft));
+  const ev = $("#cpEnv"); if(ev) ev.textContent = money2(cdraft.envio);
 }
 async function saveCompra(){
   const d = cdraft;
