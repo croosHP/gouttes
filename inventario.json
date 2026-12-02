@@ -1,0 +1,10 @@
+{
+  "actualizado": "2026-12-02T00:00:00.000Z",
+  "productos": {
+    "yara":    {"nombre": "Yara",                "casa": "Lattafa", "stock": {"5": 12, "10": 0, "frasco": 0}, "precio": {"5": 75, "10": 160, "frasco": 660}},
+    "khamrah": {"nombre": "Khamrah",             "casa": "Lattafa", "stock": {"5": 12, "10": 0, "frasco": 0}, "precio": {"5": 80, "10": 195, "frasco": 730}},
+    "odyssey": {"nombre": "Odyssey Homme White", "casa": "Armaf",   "stock": {"5": 12, "10": 0, "frasco": 0}, "precio": {"5": 80, "10": 180, "frasco": 740}},
+    "nebras":  {"nombre": "Nebras",              "casa": "Lattafa", "stock": {"5": 12, "10": 0, "frasco": 0}, "precio": {"5": 95, "10": 210, "frasco": 910}},
+    "hawas":   {"nombre": "Hawas Ice",           "casa": "Rasasi",  "stock": {"5": 12, "10": 0, "frasco": 0}, "precio": {"5": 95, "10": 210, "frasco": 940}}
+  }
+}
