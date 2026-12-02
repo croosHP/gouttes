@@ -650,9 +650,12 @@ function viewVentas(){
 /* ---------- proveedores ---------- */
 const compraSub = c => c.items.reduce((s, i) => s + (+i.total || 0), 0);
 /* Seguro del pedido: un % de los productos más el envío (ej. Framora cobra 2% sobre todo). */
-const compraSeguro = c => c.seguro ? Math.round((compraSub(c) + (+c.envio || 0)) * (+c.seguroPct || 0)) / 100 : 0;
+/* Descuento del proveedor sobre los productos, en pesos o en %. Baja el costo de cada producto según lo que costó. */
+const compraDescuento = c => { const sub = compraSub(c), v = +c.descuento || 0; if(!v || !c.descTipo) return 0;
+  return Math.min(sub, c.descTipo === "pct" ? Math.round(sub * v) / 100 : v); };
+const compraSeguro = c => c.seguro ? Math.round((compraSub(c) - compraDescuento(c) + (+c.envio || 0)) * (+c.seguroPct || 0)) / 100 : 0;
 /* Redondeo opcional del total al peso entero (como lo cobra el proveedor). La diferencia se reparte igual que el envío. */
-const compraSinRedondeo = c => compraSub(c) + (+c.envio || 0) + compraSeguro(c);
+const compraSinRedondeo = c => compraSub(c) - compraDescuento(c) + (+c.envio || 0) + compraSeguro(c);
 const compraRedondeo = c => c.redondear ? Math.round((Math.round(compraSinRedondeo(c)) - compraSinRedondeo(c)) * 100) / 100 : 0;
 const compraTotal = c => compraSinRedondeo(c) + compraRedondeo(c);
 function destinos(){
@@ -722,20 +725,20 @@ async function sumarCompraManual(id){
 }
 /* Costo por unidad de cada renglón, repartiendo el envío y el seguro según lo que costó cada cosa. */
 function unitParts(c){
-  const sub = compraSub(c), env = +c.envio || 0, seg = compraSeguro(c), red = compraRedondeo(c);
+  const sub = compraSub(c), env = +c.envio || 0, seg = compraSeguro(c), red = compraRedondeo(c), des = compraDescuento(c);
   return c.items.map(i => { const q = +i.qty || 0, t = +i.total || 0; if(!q) return {base:0, env:0, seg:0, envTotal:0, segTotal:0};
-    const pe = sub ? env * t / sub : 0, ps = sub ? seg * t / sub : 0, pr = sub ? red * t / sub : 0;
-    return {base:t / q, env:pe / q, seg:ps / q, red:pr / q, envTotal:pe, segTotal:ps}; });
+    const pe = sub ? env * t / sub : 0, ps = sub ? seg * t / sub : 0, pr = sub ? red * t / sub : 0, pd = sub ? des * t / sub : 0;
+    return {base:t / q, env:pe / q, seg:ps / q, red:pr / q, des:pd / q, envTotal:pe, segTotal:ps, desTotal:pd}; });
 }
-function unitCosts(c){ return unitParts(c).map(u => u.base + u.env + u.seg + (u.red || 0)); }
+function unitCosts(c){ return unitParts(c).map(u => u.base - (u.des || 0) + u.env + u.seg + (u.red || 0)); }
 const unidadDe = dest => dest.startsWith("granel") ? "ml" : dest.startsWith("frasco") || dest.startsWith("pieza|frasco") ? "frasco" : "pieza";
 function unitText(c, k){
   const u = unitParts(c)[k], i = c.items[k], un = unidadDe(i.dest);
   if(!(u.base + u.env + u.seg)) return "Pon cantidad y costo para calcular el costo por " + (un === "ml" ? "mililitro" : un);
   const por = un === "ml" ? "por ml" : "cada " + un;
-  const extra = [u.env ? `${money2(u.env)} de envío` : "", u.seg ? `${money2(u.seg)} de seguro` : ""].filter(Boolean);
-  const toca = [u.env ? `${money2(u.envTotal)} del envío` : "", u.seg ? `${money2(u.segTotal)} del seguro` : ""].filter(Boolean);
-  return `Te sale en ${money2(u.base + u.env + u.seg + (u.red || 0))} ${por}` + (extra.length ? ` (${money2(u.base)} del producto + ${extra.join(" + ")}; le toca ${toca.join(" y ")})` : "");
+  const extra = [u.des ? `− ${money2(u.des)} de descuento` : "", u.env ? `+ ${money2(u.env)} de envío` : "", u.seg ? `+ ${money2(u.seg)} de seguro` : ""].filter(Boolean);
+  const toca = [u.des ? `${money2(u.desTotal)} del descuento` : "", u.env ? `${money2(u.envTotal)} del envío` : "", u.seg ? `${money2(u.segTotal)} del seguro` : ""].filter(Boolean);
+  return `Te sale en ${money2(u.base - (u.des || 0) + u.env + u.seg + (u.red || 0))} ${por}` + (extra.length ? ` (${money2(u.base)} del producto ${extra.join(" ")}; le toca ${toca.join(", ")})` : "");
 }
 const money2 = n => { const v = Math.round((+n || 0) * 100) / 100; return (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString("es-MX", {minimumFractionDigits:2, maximumFractionDigits:2}); };
 function viewProveedores(){
@@ -755,6 +758,7 @@ function viewProveedores(){
       ${cs.length ? cs.map(c => { const uc = unitCosts(c); return `<div class="card" style="padding:14px">
         <div style="display:flex; justify-content:space-between; gap:10px; align-items:start"><div style="min-width:0"><div style="font-weight:700">${esc(c.titulo || "Compra")}</div><div class="muted" style="font-size:.84rem">${fmtDate(c.fecha)} · ${esc(c.proveedor || "Sin proveedor")}</div></div><div class="total num">${money(compraTotal(c))}</div></div>
         <ul class="list" style="margin-top:6px">${c.items.map((i, k) => `<li style="padding:6px 0"><span style="min-width:0"><span class="tag" style="margin:0 6px 0 0; background:#EEECE8">${esc(categoriaDe(i.dest))}</span>${esc(destLabel(i.dest, i.desc))} · ${+i.qty || 0}${i.dest.startsWith("granel") ? " ml" : ""}</span><span class="num muted" style="font-size:.84rem; white-space:nowrap">${money2(uc[k])} ${unidadDe(i.dest) === "ml" ? "por ml" : "c/u"}</span></li>`).join("")}</ul>
+        ${compraDescuento(c) ? `<div class="muted" style="font-size:.82rem">Descuento de ${money2(compraDescuento(c))}${c.descTipo === "pct" ? ` (${+c.descuento}%)` : ""}, restado del costo de cada producto.</div>` : ""}
         ${+c.envio || c.seguro || compraRedondeo(c) ? `<div class="muted" style="font-size:.82rem">Incluye ${[+c.envio ? `envío de ${money2(c.envio)}` : "", c.seguro ? `seguro de ${money2(compraSeguro(c))} (${+c.seguroPct}%)` : "", compraRedondeo(c) ? `redondeo de ${money2(compraRedondeo(c))}` : ""].filter(Boolean).join(" y ")}, repartido en el costo por pieza.</div>` : ""}
         <div class="row" style="margin-top:8px; gap:8px; align-items:center; flex-wrap:wrap">
           <select class="in cest-${estadoC(c)}" data-cestado="${c.id}" aria-label="Estatus de la compra" style="flex:0 0 auto; width:auto; padding:6px 10px">${ESTADOS_C.map(([k,l]) => `<option value="${k}"${estadoC(c)===k?" selected":""}>${l}</option>`).join("")}</select>
@@ -773,7 +777,7 @@ let cdraft = null;
 function openCompra(){
   if(isDirty && isDirty() && !confirm("Tienes cambios de inventario sin guardar. Si sigues se descartan. ¿Seguir?")) return;
   invDraft = null;
-  cdraft = {fecha:today(), proveedor:"", titulo:"", items:[{dest:"pieza|frasco-5", desc:"", qty:"", total:""}], envio:"", seguro:false, seguroPct:"", redondear:false, notas:"", estado:"pedido"};
+  cdraft = {fecha:today(), proveedor:"", titulo:"", items:[{dest:"pieza|frasco-5", desc:"", qty:"", total:""}], envio:"", descTipo:"", descuento:"", seguro:false, seguroPct:"", redondear:false, notas:"", estado:"pedido"};
   renderCompraSheet();
   $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false"); document.body.style.overflow = "hidden";
 }
@@ -797,6 +801,10 @@ function renderCompraSheet(){
     </div>`).join("")}
     <p style="margin:8px 0 0"><button type="button" class="btn ghost small" data-act="ci-add">+ Agregar otro producto</button></p>
   </div>
+  <div class="sec"><h3>Descuento</h3>
+    <div class="row"><div style="flex:0 1 260px"><label class="f" for="cpDT">¿Te aplicaron algún descuento?</label><select class="in" id="cpDT" data-cf="descTipo"><option value=""${!d.descTipo ? " selected" : ""}>No</option><option value="pesos"${d.descTipo === "pesos" ? " selected" : ""}>Sí, en pesos</option><option value="pct"${d.descTipo === "pct" ? " selected" : ""}>Sí, en porcentaje</option></select></div>
+    <div id="cpDescBox" style="flex:0 1 200px">${descBoxHTML(d)}</div></div>
+  </div>
   <div class="sec"><h3>Envío y seguro</h3>
     <div class="row"><div style="flex:0 1 220px"><label class="f" for="cpE">¿Cuánto costó el envío?</label><input class="in" id="cpE" type="number" inputmode="decimal" step="0.01" min="0" data-cf="envio" value="${esc(d.envio)}" placeholder="$0"></div></div>
     <div id="cpSegBox">${segBoxHTML(d)}</div>
@@ -810,6 +818,7 @@ function renderCompraSheet(){
   <p class="hint" style="margin:6px 0 0">Cuando la compra esté <b>Entregada</b> te pregunto si la agrego al inventario.</p></div>
   <div class="sec card" style="padding:12px">
     <div class="sumline"><span>Productos</span><span class="num" id="cpSub">${money2(compraSub(d))}</span></div>
+    <div class="sumline" id="cpDesRow"${compraDescuento(d) ? "" : ' style="display:none"'}><span>Descuento</span><span class="num" id="cpDesV">−${money2(compraDescuento(d))}</span></div>
     <div class="sumline"><span>Envío</span><span class="num" id="cpEnv">${money2(d.envio)}</span></div>
     <div class="sumline" id="cpSegRow"${d.seguro ? "" : ' style="display:none"'}><span>Seguro</span><span class="num" id="cpSegV">${money2(compraSeguro(d))}</span></div>
     <div class="sumline" id="cpRedRow"${compraRedondeo(d) ? "" : ' style="display:none"'}><span>Redondeo</span><span class="num" id="cpRedV">${money2(compraRedondeo(d))}</span></div>
@@ -827,6 +836,8 @@ function refreshCompraCalc(){
   const sv = $("#cpSegV"); if(sv) sv.textContent = money2(compraSeguro(cdraft));
   const rr = $("#cpRedRow"); if(rr) rr.style.display = compraRedondeo(cdraft) ? "" : "none";
   const rv = $("#cpRedV"); if(rv) rv.textContent = money2(compraRedondeo(cdraft));
+  const dr = $("#cpDesRow"); if(dr) dr.style.display = compraDescuento(cdraft) ? "" : "none";
+  const dv = $("#cpDesV"); if(dv) dv.textContent = "−" + money2(compraDescuento(cdraft));
 }
 /* Casilla para asegurar el pedido. Si el proveedor tiene seguro registrado, ya trae su %. */
 function segBoxHTML(d){
@@ -836,7 +847,13 @@ function segBoxHTML(d){
     ${pv && +pv.seguroPct && !d.seguro ? `<p class="hint" style="margin:4px 0 0">${esc(pv.nombre)} te ofrece asegurar el pedido por ${+pv.seguroPct}%.</p>` : ""}`;
 }
 /* Al escribir el proveedor o marcar el seguro, se toma el % que tienes guardado para ese proveedor. */
+function descBoxHTML(d){
+  if(!d.descTipo) return "";
+  const pct = d.descTipo === "pct";
+  return `<label class="f" for="cpDV">${pct ? "¿De qué porcentaje?" : "¿De cuántos pesos?"}</label><input class="in" id="cpDV" type="number" inputmode="decimal" step="${pct ? "0.1" : "0.01"}" min="0" data-cf="descuento" value="${esc(d.descuento)}" placeholder="${pct ? "Ej. 10" : "$0"}">`;
+}
 function syncSeguro(campo){
+  if(campo === "descTipo"){ const b = $("#cpDescBox"); if(b) b.innerHTML = descBoxHTML(cdraft); }
   const pv = provPorNombre(cdraft.proveedor);
   if(campo === "seguro" && cdraft.seguro && !(+cdraft.seguroPct) && pv && +pv.seguroPct) cdraft.seguroPct = pv.seguroPct;
   if(campo === "proveedor" && pv && +pv.seguroPct) cdraft.seguroPct = pv.seguroPct;
@@ -850,7 +867,7 @@ async function saveCompra(){
   const btn = $("#cpSave"); btn.disabled = true; btn.textContent = "Guardando…";
   const backupInv = clone(inv), backupDatos = clone(datos);
   try{
-    const c = {id:uid(), fecha:d.fecha || today(), proveedor:d.proveedor.trim(), titulo:d.titulo.trim(), items:items.map(i => ({dest:i.dest, desc:i.dest === "otro|" ? (i.desc || "").trim() : "", qty:+i.qty || 0, total:+i.total || 0})), envio:+d.envio || 0, seguro:!!d.seguro && +d.seguroPct > 0, seguroPct:d.seguro ? +d.seguroPct || 0 : 0, redondear:!!d.redondear, notas:(d.notas || "").trim(), fotos:[], estado:d.estado || "pedido", sumado:false, creado:new Date().toISOString()};
+    const c = {id:uid(), fecha:d.fecha || today(), proveedor:d.proveedor.trim(), titulo:d.titulo.trim(), items:items.map(i => ({dest:i.dest, desc:i.dest === "otro|" ? (i.desc || "").trim() : "", qty:+i.qty || 0, total:+i.total || 0})), envio:+d.envio || 0, seguro:!!d.seguro && +d.seguroPct > 0, seguroPct:d.seguro ? +d.seguroPct || 0 : 0, descTipo:+d.descuento > 0 ? d.descTipo : "", descuento:d.descTipo ? +d.descuento || 0 : 0, redondear:!!d.redondear, notas:(d.notas || "").trim(), fotos:[], estado:d.estado || "pedido", sumado:false, creado:new Date().toISOString()};
     const files = [...($("#cpFo").files || [])].slice(0, 6);
     for(let k = 0; k < files.length; k++){
       btn.textContent = `Subiendo foto ${k + 1} de ${files.length}…`;
