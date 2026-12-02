@@ -196,7 +196,9 @@ details.how summary{cursor:pointer; font-weight:600; color:var(--ambar); margin:
    Inventario, pedidos y metas.
    - El inventario y los precios se guardan en /inventario.json del repo del sitio (público). El sitio lo lee al cargar.
    - Pedidos, clientes, costos y metas se guardan en datos.json de un repo PRIVADO (gouttes-datos).
-   - Todo se guarda con la API de GitHub usando un token que solo vive en este navegador. */
+   - Todo se guarda con la API de GitHub usando un token que solo vive en este navegador.
+   - El token se guarda CIFRADO con la contraseña de inicio de sesión (PBKDF2 + AES-GCM).
+     Sin la contraseña, lo guardado en el navegador no sirve para entrar a GitHub. */
 const CFG_KEY = "gouttes-admin-cfg";
 const DEMO_KEY = "gouttes-admin-demo";
 const DEFAULT_CFG = {owner:"croosHP", sitio:"gouttes", datos:"gouttes-datos", token:""};
@@ -284,8 +286,30 @@ function b64decode(b64){
 }
 
 /* ---------- almacenamiento ---------- */
-let cfg = Object.assign({}, DEFAULT_CFG, safeLS.get(CFG_KEY) || {});
+const storedCfg = safeLS.get(CFG_KEY) || {};
+let cfg = Object.assign({}, DEFAULT_CFG, storedCfg);
+let cfgEnc = storedCfg.enc || null;          // token cifrado con la contraseña
+delete cfg.enc;
 let demo = false;
+let claveNueva = null;                        // contraseña recién creada, para cifrar al conectar
+
+/* ---------- inicio de sesión: la contraseña cifra el token ---------- */
+const bytesToB64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+const b64ToBytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function claveDe(pass, salt){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:250000, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function cifrarToken(token, pass){
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:"AES-GCM", iv}, await claveDe(pass, salt), new TextEncoder().encode(token));
+  return {v:1, salt:bytesToB64(salt), iv:bytesToB64(iv), ct:bytesToB64(ct)};
+}
+async function descifrarToken(enc, pass){
+  const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64ToBytes(enc.iv)}, await claveDe(pass, b64ToBytes(enc.salt)), b64ToBytes(enc.ct));
+  return new TextDecoder().decode(pt);
+}
+function guardarCfg(){ const {token, ...rest} = cfg; safeLS.set(CFG_KEY, {...rest, enc:cfgEnc}); }
 let inv = null, invSha = null, datos = null, datosSha = null;
 let lastSync = null;
 
@@ -556,7 +580,7 @@ function viewInicio(){
       <div class="card"><h2>Lo más vendido del mes</h2>${top.length ? `<ul class="list">${top.map(([id,n]) => `<li><span>${esc(pname(id))}</span><span class="num muted">${n} pzs</span></li>`).join("")}</ul>` : `<p class="empty">Todavía no hay ventas este mes.</p>`}</div>
     </div>
   </div>
-  ${demo ? "" : `<p style="margin-top:24px; text-align:center"><button type="button" class="btn ghost small" data-act="desconectar">Cerrar sesión en este dispositivo</button></p>`}`;
+  ${demo ? "" : `<p style="margin-top:24px; text-align:center"><button type="button" class="btn ghost small" data-act="desconectar">Cerrar sesión</button></p>`}`;
 }
 
 function gananciasHTML(st){
@@ -1301,8 +1325,8 @@ document.addEventListener("click", async e => {
       toast(comoVenta ? "Venta registrada e inventario guardado" : toSite ? "Inventario guardado. El sitio se actualiza en 1 o 2 minutos." : "Piezas guardadas");
       break;
     }
-    case "salir": demo = false; showSetup(); break;
-    case "desconectar": if(confirm("¿Cerrar sesión en este dispositivo?")){ cfg.token = ""; safeLS.set(CFG_KEY, cfg); showSetup(); } break;
+    case "salir": demo = false; cfgEnc ? showLogin() : showSetup(); break;
+    case "desconectar": cerrarSesion(); break;
   }
 });
 document.addEventListener("change", async e => {
@@ -1367,16 +1391,21 @@ function showSetup(err){
       <h1>Gouttes Admin</h1>
       <p class="muted">Inventario, pedidos y metas. Lo que guardes en el inventario aparece en gouttesparfum.com.</p>
       ${err ? `<p class="card" style="background:var(--rojo-bg); border-color:#E8C4BE; color:var(--rojo); padding:10px 12px">${err}</p>` : ""}
-      <details class="how" ${cfg.token ? "" : "open"}><summary>Cómo conectarla (una sola vez por dispositivo)</summary>
+      <details class="how" open><summary>Cómo conectarla (una sola vez por dispositivo)</summary>
         <ol>
           <li>Crea un repositorio <b>privado</b> llamado <code>${esc(cfg.datos)}</code> para guardar pedidos y clientes: <a href="https://github.com/new?name=${encodeURIComponent(cfg.datos)}&visibility=private" target="_blank" rel="noopener">crear repositorio</a>. Déjalo vacío.</li>
           <li>Crea un token: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">nuevo token de GitHub</a>. En <i>Repository access</i> elige <b>Only select repositories</b> y marca <code>${esc(cfg.sitio)}</code> y <code>${esc(cfg.datos)}</code>. En <i>Permissions → Repository permissions</i> pon <b>Contents: Read and write</b>. Ponle vencimiento de 1 año.</li>
-          <li>Copia el token y pégalo aquí abajo. Se guarda solo en este navegador.</li>
+          <li>Copia el token y pégalo aquí abajo, y crea una contraseña. El token se guarda cifrado en este navegador y solo se abre con tu contraseña.</li>
         </ol>
       </details>
       <form id="fSetup">
         <label class="f" for="tk">Token de GitHub</label>
         <input class="in" id="tk" type="password" autocomplete="off" placeholder="github_pat_…" value="${esc(cfg.token)}" required>
+        <div class="row" style="margin-top:10px">
+          <div><label class="f" for="pw1">Crea una contraseña</label><input class="in" id="pw1" type="password" autocomplete="new-password" minlength="6" required></div>
+          <div><label class="f" for="pw2">Repítela</label><input class="in" id="pw2" type="password" autocomplete="new-password" minlength="6" required></div>
+        </div>
+        <p class="hint" style="margin:6px 0 0">Mínimo 6 caracteres. La vas a usar cada vez que abras la app.</p>
         <details class="how"><summary>Opciones avanzadas</summary>
           <div class="row">
             <div><label class="f" for="cOwner">Usuario</label><input class="in" id="cOwner" value="${esc(cfg.owner)}"></div>
@@ -1391,6 +1420,10 @@ function showSetup(err){
   $("#bDemo").onclick = async () => { demo = true; await start(); };
 }
 async function connect(){
+  const p1 = $("#pw1").value, p2 = $("#pw2").value;
+  if(p1.length < 6){ toast("La contraseña debe tener al menos 6 caracteres.", true); return; }
+  if(p1 !== p2){ toast("Las contraseñas no coinciden.", true); return; }
+  claveNueva = p1;
   cfg.token = $("#tk").value.trim();
   if($("#cOwner")){ cfg.owner = $("#cOwner").value.trim() || cfg.owner; cfg.sitio = $("#cSitio").value.trim() || cfg.sitio; cfg.datos = $("#cDatos").value.trim() || cfg.datos; }
   $("#bConn").disabled = true; $("#bConn").textContent = "Conectando…";
@@ -1401,7 +1434,8 @@ async function start(fromSetup){
   $("#app").innerHTML = `<div class="loading">Cargando tus datos…</div>`;
   try{
     await loadAll();
-    if(!demo) safeLS.set(CFG_KEY, cfg);
+    if(!demo && claveNueva){ cfgEnc = await cifrarToken(cfg.token, claveNueva); claveNueva = null; guardarCfg(); }
+    if(!demo) ultimaActividad = Date.now();
     $("#app").innerHTML = ""; render();
   }catch(e){
     const msg = e.code === "no-datos-repo" ? `No encuentro el repositorio privado <b>${esc(cfg.datos)}</b>, o el token no tiene permiso para verlo. Créalo (paso 1) y revisa que el token lo incluya.`
@@ -1413,7 +1447,73 @@ async function start(fromSetup){
   }
 }
 
-if(cfg.token) start(); else showSetup();
+function pantallaClave(titulo, texto, cuerpo, err){
+  $("#app").innerHTML = `<div class="setup">
+    <div class="bigdrop"><svg width="44" height="54" viewBox="0 0 100 124" aria-hidden="true"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="none" stroke="#D9984F" stroke-width="7"/><path d="M50 50 C50 50 34 72 34 84 a16 16 0 0 0 32 0 C66 72 50 50 50 50 Z" fill="#D9984F"/></svg></div>
+    <div class="card"><h1>${titulo}</h1><p class="muted">${texto}</p>
+      ${err ? `<p class="card" style="background:var(--rojo-bg); border-color:#E8C4BE; color:var(--rojo); padding:10px 12px">${err}</p>` : ""}
+      ${cuerpo}</div></div>`;
+}
+let intentos = 0, bloqueoHasta = 0;
+function showLogin(err){
+  cfg.token = ""; demo = false;
+  pantallaClave("Gouttes Admin", "Escribe tu contraseña para entrar.", `<form id="fLogin">
+      <label class="f" for="lpw">Contraseña</label>
+      <input class="in" id="lpw" type="password" autocomplete="current-password" required autofocus>
+      <p style="margin:14px 0 0"><button class="btn amber wide" type="submit" id="bLogin">Entrar</button></p>
+    </form>
+    <p style="text-align:center; margin:12px 0 0"><button type="button" class="btn ghost small" id="bOlvide">Olvidé mi contraseña</button></p>`, err);
+  $("#fLogin").onsubmit = async e => {
+    e.preventDefault();
+    const espera = Math.ceil((bloqueoHasta - Date.now()) / 1000);
+    if(espera > 0){ showLogin(`Demasiados intentos. Espera ${espera} segundos.`); return; }
+    const b = $("#bLogin"); b.disabled = true; b.textContent = "Entrando…";
+    try{ cfg.token = await descifrarToken(cfgEnc, $("#lpw").value); }
+    catch(_){
+      intentos++; if(intentos >= 5){ bloqueoHasta = Date.now() + 30000; intentos = 0; }
+      showLogin(intentos === 0 ? "Demasiados intentos. Espera 30 segundos." : "Contraseña incorrecta."); return;
+    }
+    intentos = 0; await start();
+  };
+  $("#bOlvide").onclick = () => {
+    if(!confirm("Para entrar con una contraseña nueva vas a tener que pegar tu token de GitHub otra vez (o crear uno nuevo). Tus datos no se borran. ¿Seguir?")) return;
+    cfgEnc = null; guardarCfg(); showSetup();
+  };
+}
+function showCrearClave(){
+  pantallaClave("Crea tu contraseña", "Ahora la app pide contraseña para entrar. Tu token de GitHub se va a guardar cifrado con ella.", `<form id="fClave">
+      <div class="row">
+        <div><label class="f" for="pw1">Contraseña nueva</label><input class="in" id="pw1" type="password" autocomplete="new-password" minlength="6" required></div>
+        <div><label class="f" for="pw2">Repítela</label><input class="in" id="pw2" type="password" autocomplete="new-password" minlength="6" required></div>
+      </div>
+      <p class="hint" style="margin:6px 0 0">Mínimo 6 caracteres.</p>
+      <p style="margin:14px 0 0"><button class="btn amber wide" type="submit">Guardar y entrar</button></p>
+    </form>`);
+  $("#fClave").onsubmit = async e => {
+    e.preventDefault();
+    const p1 = $("#pw1").value, p2 = $("#pw2").value;
+    if(p1.length < 6){ toast("La contraseña debe tener al menos 6 caracteres.", true); return; }
+    if(p1 !== p2){ toast("Las contraseñas no coinciden.", true); return; }
+    claveNueva = p1; await start();
+  };
+}
+function cerrarSesion(motivo){
+  closeModal(); invDraft = null; inv = datos = null; cfg.token = "";
+  if(cfgEnc) showLogin(motivo); else showSetup();
+}
+/* se cierra sola tras 30 minutos sin usarla, si no hay nada sin guardar */
+let ultimaActividad = Date.now();
+["click","keydown","touchstart"].forEach(ev => document.addEventListener(ev, () => { ultimaActividad = Date.now(); }, {passive:true, capture:true}));
+setInterval(() => {
+  if(demo || !cfg.token || !cfgEnc || saving) return;
+  if($("#savebar") && $("#savebar").classList.contains("on")) return;
+  if($("#modal") && $("#modal").classList.contains("on")) return;
+  if(Date.now() - ultimaActividad > 30 * 60 * 1000) cerrarSesion("Cerramos tu sesión porque no usaste la app en 30 minutos.");
+}, 60 * 1000);
+
+if(cfgEnc) showLogin();
+else if(cfg.token){ showCrearClave(); }   // tenía el token guardado sin contraseña: se cifra ahora
+else showSetup();
 </script>
 </body>
 </html>
