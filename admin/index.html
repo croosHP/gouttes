@@ -21,8 +21,27 @@
   --noche:#16150F; --noche-2:#211F18; --ambar-claro:#D9984F; --ambar:#A8641F;
   --arena:#F6F5F2; --blanco:#FFFFFF; --linea:#E4E1DA; --gris:#6D6A62;
   --verde:#2F7D4F; --verde-bg:#E6F2EA; --rojo:#B23A2E; --rojo-bg:#F8E6E3; --azul:#2D5F8A; --azul-bg:#E5EEF6; --amarillo-bg:#FBF0DF;
+  --amarillo:#8a5a12; --suave:#EEECE8; --texto-2:#3b3932; --azul-tag:#E8EEF8; --verde-borde:#BFDCC6; --rojo-borde:#E8C4BE;
+  /* barras de arriba y abajo: siempre oscuras, en los dos modos */
+  --barra:#16150F; --barra-fg:#F6F5F2; --boton-fg:#16150F;
+  color-scheme:light;
   --display:"Cormorant Garamond", Garamond, Georgia, serif;
   --body:"Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+/* Modo oscuro: sigue al teléfono (automático) o lo eliges con el botón de la luna. */
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --noche:#ECE8DF; --noche-2:#D9D4C8; --arena:#121109; --blanco:#1D1B15; --linea:#34312A; --gris:#A39E92;
+    --ambar:#D9984F; --verde:#6CC08E; --verde-bg:#1B2E22; --rojo:#E77B6E; --rojo-bg:#3A1F1B; --azul:#7FB0DB; --azul-bg:#1A2733; --amarillo-bg:#352A17;
+    --amarillo:#E2B56B; --suave:#2A2820; --texto-2:#CFCABE; --azul-tag:#1F2A38; --verde-borde:#2E5A3D; --rojo-borde:#5A2E28;
+    --barra:#0B0A07; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --noche:#ECE8DF; --noche-2:#D9D4C8; --arena:#121109; --blanco:#1D1B15; --linea:#34312A; --gris:#A39E92;
+  --ambar:#D9984F; --verde:#6CC08E; --verde-bg:#1B2E22; --rojo:#E77B6E; --rojo-bg:#3A1F1B; --azul:#7FB0DB; --azul-bg:#1A2733; --amarillo-bg:#352A17;
+  --amarillo:#E2B56B; --suave:#2A2820; --texto-2:#CFCABE; --azul-tag:#1F2A38; --verde-borde:#2E5A3D; --rojo-borde:#5A2E28;
+  --barra:#0B0A07; color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -31,7 +50,7 @@ button,input,select,textarea{font:inherit; color:inherit}
 h1,h2,h3{font-family:var(--display); font-weight:600; margin:0; line-height:1.1}
 .num{font-variant-numeric:tabular-nums}
 .wrap{max-width:1080px; margin:0 auto; padding:0 16px}
-header.top{background:var(--noche); color:var(--arena); position:sticky; top:0; z-index:20}
+header.top{background:var(--barra); color:var(--barra-fg); position:sticky; top:0; z-index:20}
 header.top .wrap{display:flex; align-items:center; gap:16px; min-height:58px}
 .brand{font-family:var(--display); font-size:1.5rem; letter-spacing:.02em; display:flex; align-items:center; gap:8px; margin-right:auto}
 .brand small{font-family:var(--body); font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--ambar-claro)}
@@ -41,11 +60,13 @@ nav.tabs button[aria-current="page"]{background:var(--noche-2); color:var(--amba
 nav.tabs svg{width:18px; height:18px}
 .sync{font-size:.78rem; color:#9E988A; white-space:nowrap}
 .sync b{color:var(--ambar-claro); font-weight:600}
-.salir{display:inline-flex; align-items:center; gap:6px; background:none; border:1px solid #4A453C; color:var(--arena); border-radius:999px; padding:6px 12px; font:inherit; font-size:.82rem; font-weight:600; cursor:pointer; white-space:nowrap; flex:0 0 auto}
+.salir{display:inline-flex; align-items:center; gap:6px; background:none; border:1px solid #4A453C; color:var(--barra-fg); border-radius:999px; padding:6px 12px; font:inherit; font-size:.82rem; font-weight:600; cursor:pointer; white-space:nowrap; flex:0 0 auto}
+.salir.tema{padding:6px 9px}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
 .salir:hover{border-color:var(--ambar-claro); color:var(--ambar-claro)}
 @media (max-width:1000px){ .sync{display:none} }
 @media (max-width:860px){
-  nav.tabs{position:fixed; left:0; right:0; bottom:0; background:var(--noche); justify-content:space-around; padding:6px 4px calc(6px + env(safe-area-inset-bottom)); z-index:30; border-top:1px solid #2c2a22}
+  nav.tabs{position:fixed; left:0; right:0; bottom:0; background:var(--barra); justify-content:space-around; padding:6px 4px calc(6px + env(safe-area-inset-bottom)); z-index:30; border-top:1px solid #2c2a22}
   nav.tabs button{flex-direction:column; gap:2px; font-size:.64rem; padding:6px 2px; flex:1; min-width:0}
   nav.tabs button span{overflow:hidden; text-overflow:ellipsis; max-width:100%}
   nav.tabs svg{width:22px; height:22px}
@@ -66,10 +87,10 @@ main{padding:22px 0 40px}
 @media (max-width:860px){ .two{grid-template-columns:1fr} }
 .card h2{font-size:1.35rem; margin-bottom:10px}
 .btn{display:inline-flex; align-items:center; justify-content:center; gap:6px; border:1px solid var(--noche); background:var(--noche); color:var(--arena); padding:10px 16px; border-radius:10px; font-weight:600; cursor:pointer; text-decoration:none; font-size:.92rem; min-height:42px}
-.btn.amber{background:var(--ambar-claro); border-color:var(--ambar-claro); color:var(--noche)}
+.btn.amber{background:var(--ambar-claro); border-color:var(--ambar-claro); color:var(--boton-fg)}
 .btn.ghost{background:transparent; color:var(--noche); border-color:var(--linea)}
 .btn.small{padding:6px 10px; min-height:34px; font-size:.84rem}
-.btn.danger{background:transparent; color:var(--rojo); border-color:#E8C4BE}
+.btn.danger{background:transparent; color:var(--rojo); border-color:var(--rojo-borde)}
 .btn:disabled{opacity:.45; cursor:not-allowed}
 .btn.wide{width:100%}
 label.f{display:block; font-size:.8rem; font-weight:600; color:var(--gris); margin:0 0 4px}
@@ -79,16 +100,16 @@ textarea.in{min-height:90px; resize:vertical}
 .row{display:flex; gap:10px; flex-wrap:wrap; align-items:end}
 .row > *{flex:1 1 160px}
 .pill{display:inline-block; padding:3px 9px; border-radius:99px; font-size:.75rem; font-weight:700; letter-spacing:.02em; white-space:nowrap}
-.p-pendiente{background:var(--amarillo-bg); color:#8a5a12}
+.p-pendiente{background:var(--amarillo-bg); color:var(--amarillo)}
 .p-pagado{background:var(--azul-bg); color:var(--azul)}
 .p-entregado{background:var(--verde-bg); color:var(--verde)}
-.p-cancelado{background:#EEECE8; color:var(--gris); text-decoration:line-through}
+.p-cancelado{background:var(--suave); color:var(--gris); text-decoration:line-through}
 .list{list-style:none; margin:0; padding:0}
 .list li{display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid var(--linea); align-items:center}
 .list li:last-child{border-bottom:0}
 .muted{color:var(--gris)}
 .empty{color:var(--gris); padding:12px 0; font-size:.92rem}
-.bar{height:10px; background:#EEECE8; border-radius:99px; overflow:hidden; margin:6px 0 2px}
+.bar{height:10px; background:var(--suave); border-radius:99px; overflow:hidden; margin:6px 0 2px}
 .bar > i{display:block; height:100%; background:var(--ambar-claro); border-radius:99px; transition:width .4s}
 .bar.done > i{background:var(--verde)}
 .goal{padding:10px 0; border-bottom:1px solid var(--linea)}
@@ -102,13 +123,13 @@ textarea.in{min-height:90px; resize:vertical}
 .order + .order{margin-top:10px}
 .order .who{font-weight:700}
 .order .meta{font-size:.84rem; color:var(--gris)}
-.order .items{grid-column:1/-1; font-size:.88rem; color:#3b3932}
+.order .items{grid-column:1/-1; font-size:.88rem; color:var(--texto-2)}
 .order .acts{grid-column:1/-1; display:flex; gap:6px; flex-wrap:wrap; align-items:center}
 .order .acts select{min-height:34px; padding:4px 8px; border-radius:8px; border:1px solid var(--linea); background:var(--blanco); font-weight:600; font-size:.84rem}
 .total{font-weight:700; font-size:1.1rem; text-align:right}
 .prod{display:grid; gap:10px}
 .prod .ph{display:flex; align-items:center; gap:12px}
-.prod .ph img{width:52px; height:52px; object-fit:cover; border-radius:10px; background:#eee}
+.prod .ph img{width:52px; height:52px; object-fit:cover; border-radius:10px; background:var(--suave)}
 .prod .ph h3{font-size:1.3rem}
 .prod .ph .muted{font-size:.82rem}
 .vt{width:100%; border-collapse:collapse; font-size:.9rem}
@@ -122,7 +143,7 @@ textarea.in{min-height:90px; resize:vertical}
 .money{display:inline-flex; align-items:center; border:1px solid var(--linea); border-radius:10px; background:var(--blanco); padding-left:8px; color:var(--gris)}
 .money input{width:64px; border:0; height:36px; padding:0 6px 0 2px; background:transparent; color:var(--noche)}
 .tag{font-size:.72rem; font-weight:700; padding:2px 7px; border-radius:6px; margin-left:6px}
-.tag.low{background:var(--amarillo-bg); color:#8a5a12}
+.tag.low{background:var(--amarillo-bg); color:var(--amarillo)}
 .tag.out{background:var(--rojo-bg); color:var(--rojo)}
 @media (max-width:420px){ .lines li{grid-template-columns:1fr} }
 /* Filas del inventario: cuadrícula que nunca se sale de su tarjeta */
@@ -150,7 +171,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   .vcell .ml{display:block; font-size:.68rem; text-transform:uppercase; letter-spacing:.06em; color:var(--gris); font-weight:600; margin-bottom:3px}
   .vrow .step button{width:30px}
 }
-.savebar{position:fixed; left:0; right:0; bottom:0; z-index:25; background:var(--noche); color:var(--arena); padding:12px 0 calc(12px + env(safe-area-inset-bottom)); display:none}
+.savebar{position:fixed; left:0; right:0; bottom:0; z-index:25; background:var(--barra); color:var(--barra-fg); padding:12px 0 calc(12px + env(safe-area-inset-bottom)); display:none}
 .savebar.on{display:block}
 .savebar .wrap{display:flex; align-items:center; gap:12px; justify-content:space-between; flex-wrap:wrap}
 @media (max-width:760px){ .savebar{bottom:64px; padding-bottom:12px} }
@@ -168,14 +189,14 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .lines .nav{grid-column:1/-1; display:flex; gap:6px; flex-wrap:wrap; font-size:.84rem}
 .lines .nav select{flex:1 1 140px; min-height:34px; border-radius:8px; border:1px solid var(--linea); background:var(--blanco)}
 .thumbs{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px}
-.thumbs img{width:64px; height:64px; object-fit:cover; border-radius:8px; background:#EEECE8; cursor:zoom-in}
+.thumbs img{width:64px; height:64px; object-fit:cover; border-radius:8px; background:var(--suave); cursor:zoom-in}
 .citem{background:var(--blanco); border:1px solid var(--linea); border-radius:10px; padding:10px; display:grid; gap:8px; grid-template-columns:2fr 1fr 1fr auto; align-items:end}
 .citem + .citem{margin-top:6px}
 @media (max-width:540px){ .citem{grid-template-columns:1fr 1fr} .citem .wide{grid-column:1/-1} }
 .unit{font-size:.84rem; color:var(--verde); font-weight:700; grid-column:1/-1}
 .sumline{display:flex; justify-content:space-between; padding:4px 0}
 .sumline.big{font-weight:700; font-size:1.15rem; border-top:1px solid var(--linea); margin-top:4px; padding-top:8px}
-.toast{position:fixed; left:50%; top:70px; transform:translateX(-50%) translateY(-20px); background:var(--noche); color:var(--arena); padding:10px 16px; border-radius:10px; font-weight:600; opacity:0; transition:.25s; z-index:80; pointer-events:none; max-width:calc(100% - 32px); text-align:center}
+.toast{position:fixed; left:50%; top:70px; transform:translateX(-50%) translateY(-20px); background:var(--barra); color:var(--barra-fg); border:1px solid #3a372f; padding:10px 16px; border-radius:10px; font-weight:600; opacity:0; transition:.25s; z-index:80; pointer-events:none; max-width:calc(100% - 32px); text-align:center}
 .toast.on{opacity:1; transform:translateX(-50%)}
 .toast.err{background:var(--rojo)}
 .setup{max-width:560px; margin:40px auto; padding:0 16px}
@@ -183,12 +204,12 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .setup h1{font-size:2.2rem}
 .setup ol{padding-left:20px; margin:10px 0 16px}
 .setup li{margin-bottom:8px}
-.setup code{background:#EEECE8; padding:1px 5px; border-radius:5px; font-size:.86em}
+.setup code{background:var(--suave); padding:1px 5px; border-radius:5px; font-size:.86em}
 .setup a{color:var(--ambar)}
 .hint{font-size:.84rem; color:var(--gris); margin-top:6px}
 .bigdrop{display:flex; justify-content:center; margin-bottom:8px}
 details.how summary{cursor:pointer; font-weight:600; color:var(--ambar); margin:6px 0}
-.demo-banner{background:var(--amarillo-bg); color:#6d470e; font-size:.85rem; padding:8px 0; text-align:center}
+.demo-banner{background:var(--amarillo-bg); color:var(--amarillo); font-size:.85rem; padding:8px 0; text-align:center}
 .demo-banner button{background:none; border:0; text-decoration:underline; cursor:pointer; color:inherit; font-weight:700}
 .loading{padding:60px 0; text-align:center; color:var(--gris)}
 .searchrow{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
@@ -522,15 +543,41 @@ let invSub = "decants";    // "decants" o "piezas"
 let pedFiltro = "todas", pedBusca = "";
 let metaMes = curMonth();
 
+/* Tema: "auto" sigue al teléfono; "light" o "dark" lo fija. Se recuerda en este dispositivo. */
+const TEMA_KEY = "gouttes-admin-tema";
+const TEMAS = {auto:"Automático (como tu teléfono)", light:"Claro", dark:"Oscuro"};
+function temaActual(){ try{ const t = localStorage.getItem(TEMA_KEY); return TEMAS[t] ? t : "auto"; }catch(e){ return "auto"; } }
+function aplicarTema(t){
+  if(t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  const oscuro = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const mc = document.querySelector('meta[name="theme-color"]'); if(mc) mc.content = oscuro ? "#0B0A07" : "#16150F";
+}
+function temaIcono(){
+  const t = temaActual();
+  const sol = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+  const luna = '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+  const auto = '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>';
+  return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${t === "dark" ? luna : t === "light" ? sol : auto}</svg><span class="sr">${TEMAS[t]}</span>`;
+}
+function cambiarTema(){
+  const orden = ["auto", "dark", "light"], t = orden[(orden.indexOf(temaActual()) + 1) % 3];
+  try{ localStorage.setItem(TEMA_KEY, t); }catch(e){}
+  aplicarTema(t);
+  const b = $("#btnTema"); if(b) b.innerHTML = temaIcono();
+  toast("Modo: " + TEMAS[t]);
+}
+aplicarTema(temaActual());
+try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => aplicarTema(temaActual())); }catch(e){}
 function shell(){
   return `<header class="top"><div class="wrap">
     <div class="brand">Gouttes <small>Admin</small></div>
     <nav class="tabs" aria-label="Secciones">${TABS.map(([k,l]) => `<button type="button" data-tab="${k}" ${tab===k?'aria-current="page"':""}>${ICON[k]}<span>${l}</span></button>`).join("")}</nav>
     <div class="sync" id="sync"></div>
+    <button type="button" class="salir tema" data-act="tema" id="btnTema" title="Modo claro u oscuro">${temaIcono()}</button>
     <button type="button" class="salir" data-act="desconectar" title="Cerrar sesión"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 17l5-5-5-5M19 12H9"/></svg><span>Cerrar sesión</span></button>
   </div></header>
   <main><div class="wrap" id="view"></div></main>
-  <div class="savebar" id="savebar"><div class="wrap"><span id="saveMsg">Tienes cambios sin guardar en el inventario.</span><span class="row" style="flex:0 0 auto; gap:8px"><button type="button" class="btn ghost small" style="color:var(--arena)" data-act="descartar">Descartar</button><button type="button" class="btn amber" data-act="guardar-inv">Guardar y publicar en el sitio</button></span></div></div>`;
+  <div class="savebar" id="savebar"><div class="wrap"><span id="saveMsg">Tienes cambios sin guardar en el inventario.</span><span class="row" style="flex:0 0 auto; gap:8px"><button type="button" class="btn ghost small" style="color:var(--barra-fg)" data-act="descartar">Descartar</button><button type="button" class="btn amber" data-act="guardar-inv">Guardar y publicar en el sitio</button></span></div></div>`;
 }
 function renderSync(txt){
   const el = $("#sync"); if(!el) return;
@@ -787,12 +834,12 @@ function viewProveedores(){
     <div class="grid" style="align-content:start">
       ${cs.length ? cs.map(c => { const uc = unitCosts(c); return `<div class="card" style="padding:14px">
         <div style="display:flex; justify-content:space-between; gap:10px; align-items:start"><div style="min-width:0"><div style="font-weight:700">${esc(c.titulo || "Compra")}</div><div class="muted" style="font-size:.84rem">${fmtDate(c.fecha)} · ${esc(c.proveedor || "Sin proveedor")}</div></div><div class="total num">${money(compraTotal(c))}</div></div>
-        <ul class="list" style="margin-top:6px">${c.items.map((i, k) => `<li style="padding:6px 0"><span style="min-width:0"><span class="tag" style="margin:0 6px 0 0; background:#EEECE8">${esc(categoriaDe(i.dest))}</span>${esc(destLabel(i.dest, i.desc))} · ${+i.qty || 0}${i.dest.startsWith("granel") ? " ml" : ""}</span><span class="num muted" style="font-size:.84rem; white-space:nowrap">${money2(uc[k])} ${unidadDe(i.dest) === "ml" ? "por ml" : "c/u"}</span></li>`).join("")}</ul>
+        <ul class="list" style="margin-top:6px">${c.items.map((i, k) => `<li style="padding:6px 0"><span style="min-width:0"><span class="tag" style="margin:0 6px 0 0; background:var(--suave)">${esc(categoriaDe(i.dest))}</span>${esc(destLabel(i.dest, i.desc))} · ${+i.qty || 0}${i.dest.startsWith("granel") ? " ml" : ""}</span><span class="num muted" style="font-size:.84rem; white-space:nowrap">${money2(uc[k])} ${unidadDe(i.dest) === "ml" ? "por ml" : "c/u"}</span></li>`).join("")}</ul>
         ${compraDescuento(c) ? `<div class="muted" style="font-size:.82rem">Descuento de ${money2(compraDescuento(c))}${c.descTipo === "pct" ? ` (${+c.descuento}%)` : ""}, restado del costo de cada producto.</div>` : ""}
         ${+c.envio || c.seguro || compraRedondeo(c) ? `<div class="muted" style="font-size:.82rem">Incluye ${[+c.envio ? `envío de ${money2(c.envio)}` : "", c.seguro ? `seguro de ${money2(compraSeguro(c))} (${+c.seguroPct}%)` : "", compraRedondeo(c) ? `redondeo de ${money2(compraRedondeo(c))}` : ""].filter(Boolean).join(" y ")}, repartido en el costo por pieza.</div>` : ""}
         <div class="row" style="margin-top:8px; gap:8px; align-items:center; flex-wrap:wrap">
           <select class="in cest-${estadoC(c)}" data-cestado="${c.id}" aria-label="Estatus de la compra" style="flex:0 0 auto; width:auto; padding:6px 10px">${ESTADOS_C.map(([k,l]) => `<option value="${k}"${estadoC(c)===k?" selected":""}>${l}</option>`).join("")}</select>
-          ${c.sumado ? `<span class="tag" style="margin:0; background:#E3F1E6; color:var(--verde)">Ya está en tu inventario</span>` : estadoC(c) === "entregado" ? `<button type="button" class="btn amber small" data-csumar="${c.id}">Agregar a inventario</button>` : `<span class="muted" style="font-size:.82rem">Se agrega al inventario cuando la marques como entregada</span>`}
+          ${c.sumado ? `<span class="tag" style="margin:0; background:var(--verde-bg); color:var(--verde)">Ya está en tu inventario</span>` : estadoC(c) === "entregado" ? `<button type="button" class="btn amber small" data-csumar="${c.id}">Agregar a inventario</button>` : `<span class="muted" style="font-size:.82rem">Se agrega al inventario cuando la marques como entregada</span>`}
         </div>
         ${(c.fotos || []).length ? `<div class="thumbs">${c.fotos.map(f => `<img data-foto="${esc(f)}" alt="Evidencia de ${esc(c.titulo || "compra")}">`).join("")}</div>` : ""}
         ${c.notas ? `<p class="muted" style="font-size:.86rem; margin:6px 0 0">${esc(c.notas)}</p>` : ""}
@@ -800,7 +847,7 @@ function viewProveedores(){
       </div>`; }).join("") : `<div class="card"><p class="empty">Aún no registras compras. Toca “Registrar compra” la próxima vez que pidas frascos, etiquetas o perfume.</p></div>`}
     </div>
     <div class="card" style="align-self:start"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px"><h2 style="margin:0">Tus proveedores</h2><button type="button" class="btn ghost small" data-act="nuevo-proveedor">+ Agregar</button></div>
-      ${provs.length ? `<ul class="list">${provs.map(([x,p]) => `<li><span style="min-width:0"><b>${esc(x.nombre)}</b>${+x.seguroPct ? ` <span class="tag" style="margin:0 0 0 4px; background:#E8EEF8">Seguro ${+x.seguroPct}%</span>` : ""}<br><span class="muted" style="font-size:.82rem">${p.n ? `${p.n} pedido${p.n===1?"":"s"} · último ${fmtDate(p.ult)}` : "Sin compras todavía"}${x.tel ? ` · ${waLink(x.tel) ? `<a href="${esc(waLink(x.tel))}" target="_blank" rel="noopener">${esc(x.tel)}</a>` : esc(x.tel)}` : ""}</span>${x.notas ? `<br><span class="muted" style="font-size:.8rem">${esc(x.notas)}</span>` : ""}</span><span style="text-align:right"><span class="num" style="font-weight:700">${money(p.total)}</span><br><button type="button" class="btn ghost small" style="margin-top:4px" data-provedit="${x.id}">Editar</button></span></li>`).join("")}</ul>` : `<p class="empty">Agrega a tus proveedores para elegirlos al registrar una compra. Si alguno te ofrece asegurar el pedido, pon aquí el %.</p>`}</div>
+      ${provs.length ? `<ul class="list">${provs.map(([x,p]) => `<li><span style="min-width:0"><b>${esc(x.nombre)}</b>${+x.seguroPct ? ` <span class="tag" style="margin:0 0 0 4px; background:var(--azul-tag)">Seguro ${+x.seguroPct}%</span>` : ""}<br><span class="muted" style="font-size:.82rem">${p.n ? `${p.n} pedido${p.n===1?"":"s"} · último ${fmtDate(p.ult)}` : "Sin compras todavía"}${x.tel ? ` · ${waLink(x.tel) ? `<a href="${esc(waLink(x.tel))}" target="_blank" rel="noopener">${esc(x.tel)}</a>` : esc(x.tel)}` : ""}</span>${x.notas ? `<br><span class="muted" style="font-size:.8rem">${esc(x.notas)}</span>` : ""}</span><span style="text-align:right"><span class="num" style="font-weight:700">${money(p.total)}</span><br><button type="button" class="btn ghost small" style="margin-top:4px" data-provedit="${x.id}">Editar</button></span></li>`).join("")}</ul>` : `<p class="empty">Agrega a tus proveedores para elegirlos al registrar una compra. Si alguno te ofrece asegurar el pedido, pon aquí el %.</p>`}</div>
   </div>`;
 }
 let cdraft = null;
@@ -997,7 +1044,7 @@ function waLink(tel){
 function orderCard(o, conGanancia){
   const wa = waLink(o.tel), r = conGanancia ? costOf(o) : null, g = r ? subtotal(o) - r.c : 0;
   return `<div class="card order" style="padding:12px">
-    <div><div class="who">#${o.num} · ${esc(o.cliente || (isVenta(o) ? "Venta directa" : "Sin nombre"))}${isVenta(o) && o.cliente ? ' <span class="tag" style="background:#EEECE8">Venta directa</span>' : ""}</div>
+    <div><div class="who">#${o.num} · ${esc(o.cliente || (isVenta(o) ? "Venta directa" : "Sin nombre"))}${isVenta(o) && o.cliente ? ' <span class="tag" style="background:var(--suave)">Venta directa</span>' : ""}</div>
       <div class="meta">${fmtDate(o.fecha)} · ${o.entrega === "domicilio" ? "A domicilio" : "Punto de encuentro"} · ${esc((PAGOS.find(p=>p[0]===o.pago)||["",""])[1])}</div></div>
     <div class="total num">${money(totalOf(o))}${r && r.c && o.estado !== "cancelado" ? `<div style="font-size:.8rem;font-weight:600;color:${g >= 0 ? "var(--verde)" : "var(--rojo)"}">ganas ${money(g)}</div>` : ""}</div>
     <div class="items">${itemsText(o)}${o.notas ? `<br><span class="muted">${esc(o.notas)}</span>` : ""}</div>
@@ -1139,7 +1186,7 @@ function viewPerfumes(d){
   <div class="invgrid">
   ${ps.map(([id,p]) => { const c = catOf(id), n = +p.stock.frasco || 0; return `<div class="card prod">
     <div class="ph"><img src="${esc(imgSrc(c.img))}" alt="" onerror="this.style.visibility='hidden'"><div style="flex:1; min-width:0"><h3>${esc(p.nombre)}</h3><div class="muted">${esc(p.casa || "")}${c.tag ? " · " + esc(c.tag) : ""}</div>
-      <div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap">${c.oculto ? '<span class="tag low" style="margin:0">Sin publicar</span>' : '<span class="tag" style="margin:0; background:#E3F1E6; color:var(--verde)">Publicado</span>'}${c.decants === false ? '<span class="tag" style="margin:0; background:#EEECE8">Solo frasco</span>' : ""}${c.frasco === false ? '<span class="tag" style="margin:0; background:#EEECE8">Solo decants</span>' : ""}</div></div>
+      <div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap">${c.oculto ? '<span class="tag low" style="margin:0">Sin publicar</span>' : '<span class="tag" style="margin:0; background:var(--verde-bg); color:var(--verde)">Publicado</span>'}${c.decants === false ? '<span class="tag" style="margin:0; background:var(--suave)">Solo frasco</span>' : ""}${c.frasco === false ? '<span class="tag" style="margin:0; background:var(--suave)">Solo decants</span>' : ""}</div></div>
       <div style="display:flex; flex-direction:column; gap:6px; flex:0 0 auto">
         <button type="button" class="btn ghost small" data-perfume="${esc(id)}">Editar</button>
         <button type="button" class="btn small ${c.oculto ? "amber" : "ghost"}" data-publicar="${esc(id)}">${c.oculto ? "Publicar" : "Quitar de publicar"}</button></div></div>
@@ -1655,6 +1702,7 @@ document.addEventListener("click", async e => {
     }
     case "salir": demo = false; showLogin(); break;
     case "desconectar": cerrarSesion(); break;
+    case "tema": cambiarTema(); break;
   }
 });
 document.addEventListener("change", async e => {
@@ -1728,7 +1776,7 @@ function pantalla(titulo, texto, cuerpo, err, ok){
     <div class="bigdrop"><svg width="44" height="54" viewBox="0 0 100 124" aria-hidden="true"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="none" stroke="#D9984F" stroke-width="7"/><path d="M50 50 C50 50 34 72 34 84 a16 16 0 0 0 32 0 C66 72 50 50 50 50 Z" fill="#D9984F"/></svg></div>
     <div class="card"><h1>${titulo}</h1><p class="muted">${texto}</p>
       ${err ? `<p class="card" style="background:var(--rojo-bg); border-color:#E8C4BE; color:var(--rojo); padding:10px 12px">${err}</p>` : ""}
-      ${ok ? `<p class="card" style="background:#E3F1E6; border-color:#BFDCC6; color:var(--verde); padding:10px 12px">${ok}</p>` : ""}
+      ${ok ? `<p class="card" style="background:var(--verde-bg); border-color:var(--verde-borde); color:var(--verde); padding:10px 12px">${ok}</p>` : ""}
       ${cuerpo}</div></div>`;
 }
 let intentos = 0, bloqueoHasta = 0;
