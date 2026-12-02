@@ -193,6 +193,13 @@ const CFG_KEY = "gouttes-admin-cfg";
 const DEMO_KEY = "gouttes-admin-demo";
 const DEFAULT_CFG = {owner:"croosHP", sitio:"gouttes", datos:"gouttes-datos", token:""};
 const KINDS = [["5","5 ml"],["10","10 ml"],["frasco","Frasco 100 ml"]];
+const DKINDS = KINDS.filter(([k]) => k !== "frasco");
+/* Ficha de los perfumes que ya estaban en el sitio. Los nuevos guardan su ficha en inventario.json → productos[id].catalogo */
+const DEFAULT_CAT = {"yara":{"tag":"Mujer","style":"Dulces","liq":"#e0907e","fam":"Frutal y dulce","occ":["el día a día","citas","clima templado"],"insp":"Poison Girl de Dior","pyr":["Orquídea, heliotropo, mandarina","Acorde gourmand, frutas tropicales","Vainilla, almizcle, sándalo"],"img":"img/yara.jpg","img2":"img/yara-decant.jpg"},"khamrah":{"tag":"Hombre y Mujer","style":"Dulces","liq":"#b5652b","fam":"Especiado y dulce","occ":["la noche","invierno","eventos"],"insp":"Angels' Share de Kilian","pyr":["Canela, nuez moscada, bergamota","Dátil, praliné, nardo","Vainilla, haba tonka, ámbar"],"img":"img/khamrah.jpg","img2":"img/khamrah-decant.jpg"},"odyssey":{"tag":"Hombre","style":"Frescos","liq":"#c9b98a","fam":"Cítrico y marino","occ":["la oficina","el día a día","todo el año"],"insp":"Stronger With You de Emporio Armani","pyr":["Toronja, yuzu, pimienta rosa","Notas marinas, hoja de violeta","Ámbar, madera de guayaco"],"img":"img/odyssey.jpg","img2":"img/odyssey-decant.jpg"},"nebras":{"tag":"Hombre y Mujer","style":"Dulces","liq":"#7a4a3a","fam":"Dulce y avainillado","occ":["la noche","otoño e invierno","citas"],"insp":"Eilish de Billie Eilish","pyr":["Frutos rojos, mandarina","Vainilla, cacao, rosa","Haba tonka, ámbar, almizcle, azúcar"],"img":"img/nebras.jpg","img2":"img/nebras-decant.jpg"},"hawas":{"tag":"Hombre","style":"Frescos","liq":"#5fa4cc","fam":"Fresco","occ":["el día a día","el calor","después del gym"],"insp":"Invictus Aqua de Rabanne","pyr":["Manzana, limón, bergamota, anís estrellado","Ciruela, azahar, cardamomo","Musgo, madera flotante, ámbar, almizcle"],"img":"img/hawas.jpg","img2":"img/hawas-decant.jpg"}};
+const catOf = id => Object.assign({}, DEFAULT_CAT[id] || {}, (inv.productos[id] || {}).catalogo || {});
+const vendeDecants = id => catOf(id).decants !== false;
+const vendeFrasco = id => catOf(id).frasco !== false;
+const imgSrc = path => !path ? "" : /^data:/.test(path) ? path : "../" + path;
 const ESTADOS = [["pendiente","Pendiente"],["pagado","Pagado"],["entregado","Entregado"],["cancelado","Cancelado"]];
 const PAGOS = [["transferencia","Transferencia"],["deposito","Depósito"],["efectivo","Efectivo"]];
 const POCOS = 3;
@@ -293,6 +300,23 @@ async function ghPutFile(repo, file, obj, sha, message){
   return r.json.content.sha;
 }
 
+async function ghPutImage(repo, file, b64){
+  const r = await gh("PUT", `/repos/${cfg.owner}/${repo}/contents/${file}`, {message:"Foto: " + file, content:b64});
+  return r.json.content.sha;
+}
+function resizeImage(file, max = 1000){
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onerror = () => rej(new Error("No pude leer la foto"));
+    fr.onload = () => { const im = new Image(); im.onerror = () => rej(new Error("Ese archivo no es una foto válida"));
+      im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement("canvas");
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        res(c.toDataURL("image/jpeg", .85)); };
+      im.src = fr.result; };
+    fr.readAsDataURL(file);
+  });
+}
 async function loadAll(){
   if(demo){
     const d = safeLS.get(DEMO_KEY);
@@ -464,6 +488,7 @@ function viewInicio(){
   const abiertos = datos.pedidos.filter(o => o.estado === "pendiente" || o.estado === "pagado").sort((a,b) => a.fecha.localeCompare(b.fecha));
   const alertas = [];
   for(const [id, p] of prods()) for(const [k, l] of KINDS){
+    if(catOf(id).oculto || (k === "frasco" ? !vendeFrasco(id) : !vendeDecants(id))) continue;
     const n = stockOf(id, k);
     if(k === "5" && n <= 0) alertas.push(`<li><span>${esc(p.nombre)} ${l}</span><span class="tag out">Agotado</span></li>`);
     else if(n > 0 && n <= POCOS) alertas.push(`<li><span>${esc(p.nombre)} ${l}</span><span class="tag low">Quedan ${n}</span></li>`);
@@ -540,21 +565,23 @@ function viewPedidos(){
 function viewInventario(){
   if(!invDraft) invDraft = {inv: clone(inv), costos: clone(datos.costos), piezas: clone(datos.piezas)};
   const d = invDraft;
-  const subtabs = `<div class="chips" role="tablist">${[["decants","Decants"],["piezas","Piezas"]].map(([k,l]) => `<button type="button" class="chip" data-sub="${k}" aria-pressed="${invSub===k}">${l}</button>`).join("")}</div>`;
+  const subtabs = `<div class="chips" role="tablist">${[["decants","Decants"],["perfumes","Perfumes"],["piezas","Piezas"]].map(([k,l]) => `<button type="button" class="chip" data-sub="${k}" aria-pressed="${invSub===k}">${l}</button>`).join("")}</div>`;
   if(invSub === "piezas") return subtabs + viewPiezas(d);
+  if(invSub === "perfumes") return subtabs + viewPerfumes(d);
   const upd = inv.actualizado ? new Date(inv.actualizado).toLocaleString("es-MX",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "nunca desde la app";
-  const total = Object.values(d.inv.productos).reduce((s,p) => s + KINDS.reduce((t,[k]) => t + (+p.stock[k]||0), 0), 0);
-  const valor = Object.entries(d.inv.productos).reduce((s,[id,p]) => s + KINDS.reduce((t,[k]) => t + (+p.stock[k]||0) * (+(d.costos[id]?.[k])||0), 0), 0);
+  const dec = Object.entries(d.inv.productos).filter(([id]) => vendeDecants(id));
+  const total = dec.reduce((s,[,p]) => s + DKINDS.reduce((t,[k]) => t + (+p.stock[k]||0), 0), 0);
+  const valor = dec.reduce((s,[id,p]) => s + DKINDS.reduce((t,[k]) => t + (+p.stock[k]||0) * (+(d.costos[id]?.[k])||0), 0), 0);
   return subtabs + `<div class="head"><div><h1>Decants</h1><p>Lo que guardes aquí es lo que ve el sitio. Cuando subes decants de 5 o 10 ml se descuentan sus piezas (frasco, etiqueta, bolsa y tarjeta). Última publicación: ${esc(upd)}</p></div><a class="btn ghost" href="../" target="_blank" rel="noopener">Ver el sitio</a></div>
   <div class="grid kpis" style="margin-bottom:12px">
-    <div class="card kpi"><div class="l">Piezas en existencia</div><div class="v num">${total}</div></div>
+    <div class="card kpi"><div class="l">Decants en existencia</div><div class="v num">${total}</div></div>
     <div class="card kpi"><div class="l">Valor a costo</div><div class="v num">${valor ? money(valor) : "—"}</div><div class="s">${valor ? "" : "pon tus costos para verlo"}</div></div>
   </div>
   <div class="invgrid">
-  ${Object.entries(d.inv.productos).map(([id,p]) => `<div class="card prod">
-    <div class="ph"><img src="../img/${esc(id)}-decant.jpg" alt="" onerror="this.style.visibility='hidden'"><div><h3>${esc(p.nombre)}</h3><div class="muted">${esc(p.casa || "")}</div></div></div>
+  ${dec.map(([id,p]) => `<div class="card prod">
+    <div class="ph"><img src="${esc(imgSrc(catOf(id).img2 || catOf(id).img))}" alt="" onerror="this.style.visibility='hidden'"><div><h3>${esc(p.nombre)}${catOf(id).oculto ? ' <span class="tag low">Oculto</span>' : ""}</h3><div class="muted">${esc(p.casa || "")}</div></div></div>
     <div><div class="vhead" aria-hidden="true"><span></span><span>Existencia</span><span>Precio</span><span>Costo</span></div>
-    ${KINDS.map(([k,l]) => { const n = +p.stock[k] || 0; return `<div class="vrow"><div class="vname">${l}${n <= 0 ? '<span class="tag out">Agotado</span>' : n <= POCOS ? '<span class="tag low">Pocos</span>' : ""}</div>
+    ${DKINDS.map(([k,l]) => { const n = +p.stock[k] || 0; return `<div class="vrow"><div class="vname">${l}${n <= 0 ? '<span class="tag out">Agotado</span>' : n <= POCOS ? '<span class="tag low">Pocos</span>' : ""}</div>
       <div class="vcell"><span class="ml">Existencia</span><span class="step"><button type="button" data-step="${id}|${k}|-1" aria-label="Quitar uno de ${esc(p.nombre)} ${l}">−</button><input type="number" inputmode="numeric" data-stock="${id}|${k}" value="${n}" aria-label="Existencia ${esc(p.nombre)} ${l}"><button type="button" data-step="${id}|${k}|1" aria-label="Agregar uno de ${esc(p.nombre)} ${l}">+</button></span></div>
       <div class="vcell"><span class="ml">Precio</span><span class="money">$<input type="number" inputmode="numeric" data-precio="${id}|${k}" value="${+p.precio[k] || ""}" aria-label="Precio ${esc(p.nombre)} ${l}"></span></div>
       <div class="vcell"><span class="ml">Costo</span><span class="money">$<input type="number" inputmode="numeric" data-costo="${id}|${k}" value="${+(d.costos[id]?.[k]) || ""}" placeholder="—" aria-label="Costo ${esc(p.nombre)} ${l}"></span></div></div>`; }).join("")}
@@ -563,6 +590,147 @@ function viewInventario(){
   <p class="hint">El costo es privado: solo se guarda en tus datos, nunca en el sitio. Sirve para calcular tu ganancia.</p>
   <div class="card" style="margin-top:12px"><h2>Movimientos recientes</h2>${movList()}</div>`;
 }
+function viewPerfumes(d){
+  const ps = Object.entries(d.inv.productos);
+  const fr = ps.filter(([id]) => vendeFrasco(id));
+  const total = fr.reduce((s,[,p]) => s + (+p.stock.frasco || 0), 0);
+  const valor = fr.reduce((s,[id,p]) => s + (+p.stock.frasco || 0) * (+(d.costos[id]?.frasco) || 0), 0);
+  return `<div class="head"><div><h1>Perfumes</h1><p>Frascos completos de 100 ml que vendes en el sitio. Aquí también das de alta perfumes nuevos.</p></div><button type="button" class="btn amber" data-act="nuevo-perfume">+ Agregar perfume</button></div>
+  <div class="grid kpis" style="margin-bottom:12px">
+    <div class="card kpi"><div class="l">Frascos en existencia</div><div class="v num">${total}</div></div>
+    <div class="card kpi"><div class="l">Valor a costo</div><div class="v num">${valor ? money(valor) : "—"}</div><div class="s">${valor ? "" : "pon el costo de cada frasco"}</div></div>
+  </div>
+  <div class="invgrid">
+  ${ps.map(([id,p]) => { const c = catOf(id), n = +p.stock.frasco || 0; return `<div class="card prod">
+    <div class="ph"><img src="${esc(imgSrc(c.img))}" alt="" onerror="this.style.visibility='hidden'"><div style="flex:1; min-width:0"><h3>${esc(p.nombre)}</h3><div class="muted">${esc(p.casa || "")}${c.tag ? " · " + esc(c.tag) : ""}</div>
+      <div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap">${c.oculto ? '<span class="tag low" style="margin:0">Oculto en el sitio</span>' : ""}${c.decants === false ? '<span class="tag" style="margin:0; background:#EEECE8">Solo frasco</span>' : ""}${c.frasco === false ? '<span class="tag" style="margin:0; background:#EEECE8">Solo decants</span>' : ""}</div></div>
+      <button type="button" class="btn ghost small" data-perfume="${esc(id)}">Editar</button></div>
+    ${c.frasco === false ? `<p class="muted" style="margin:0; font-size:.88rem">No vendes el frasco completo de este perfume.</p>` : `<div><div class="vhead" aria-hidden="true"><span></span><span>Existencia</span><span>Precio</span><span>Costo</span></div>
+      <div class="vrow"><div class="vname">Frasco 100 ml${n <= 0 ? '<span class="tag out">Agotado</span>' : n <= POCOS ? '<span class="tag low">Pocos</span>' : ""}</div>
+      <div class="vcell"><span class="ml">Existencia</span><span class="step"><button type="button" data-step="${id}|frasco|-1" aria-label="Quitar un frasco de ${esc(p.nombre)}">−</button><input type="number" inputmode="numeric" data-stock="${id}|frasco" value="${n}" aria-label="Frascos de ${esc(p.nombre)}"><button type="button" data-step="${id}|frasco|1" aria-label="Agregar un frasco de ${esc(p.nombre)}">+</button></span></div>
+      <div class="vcell"><span class="ml">Precio</span><span class="money">$<input type="number" inputmode="numeric" data-precio="${id}|frasco" value="${+p.precio.frasco || ""}" aria-label="Precio frasco ${esc(p.nombre)}"></span></div>
+      <div class="vcell"><span class="ml">Costo</span><span class="money">$<input type="number" inputmode="numeric" data-costo="${id}|frasco" value="${+(d.costos[id]?.frasco) || ""}" placeholder="—" aria-label="Costo frasco ${esc(p.nombre)}"></span></div></div></div>`}
+  </div>`; }).join("")}
+  </div>
+  <p class="hint">Los cambios de existencia y precio se publican con el botón de abajo. Para cambiar fotos, notas o esconder un perfume usa Editar.</p>`;
+}
+
+/* ---------- alta y edición de perfumes ---------- */
+let pdraft = null;
+const slug = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "perfume";
+function openPerfume(id){
+  if(isDirty() && !confirm("Tienes cambios de inventario sin guardar. Si sigues se descartan. ¿Seguir?")) return;
+  invDraft = null;
+  const p = id ? inv.productos[id] : null, c = id ? catOf(id) : {};
+  pdraft = {id, nombre:p?.nombre || "", casa:p?.casa || "", tag:c.tag || "Hombre y Mujer", style:c.style || "Dulces", liq:c.liq || "#c9a06a", fam:c.fam || "", occ:(c.occ || []).join(", "), insp:c.insp || "", pyr:c.pyr || ["","",""],
+    img:c.img || "", img2:c.img2 || "", decants:c.decants !== false, frasco:c.frasco !== false, oculto:!!c.oculto,
+    precio:{5:+p?.precio?.[5] || "", 10:+p?.precio?.[10] || "", frasco:+p?.precio?.frasco || ""}, stock:{5:0, 10:0, frasco:0}, tarjetas:0};
+  renderPerfumeSheet();
+  $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false"); document.body.style.overflow = "hidden";
+}
+function renderPerfumeSheet(){
+  const d = pdraft, nuevo = !d.id;
+  const sel = (id, opts, v) => `<select class="in" id="${id}">${opts.map(o => `<option${o===v?" selected":""}>${esc(o)}</option>`).join("")}${opts.includes(v) ? "" : `<option selected>${esc(v)}</option>`}</select>`;
+  $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">${nuevo ? "Agregar perfume" : esc(d.nombre)}</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
+  <form id="fPerfume">
+  <div class="sec"><h3>Datos</h3><div class="row">
+    <div><label class="f" for="pfN">Nombre</label><input class="in" id="pfN" required value="${esc(d.nombre)}" placeholder="Ej. Asad"></div>
+    <div><label class="f" for="pfC">Casa</label><input class="in" id="pfC" value="${esc(d.casa)}" placeholder="Ej. Lattafa"></div>
+  </div><div class="row" style="margin-top:10px">
+    <div><label class="f" for="pfT">Para</label>${sel("pfT", ["Mujer","Hombre","Hombre y Mujer"], d.tag)}</div>
+    <div><label class="f" for="pfS">Estilo (filtro del sitio)</label>${sel("pfS", ["Dulces","Frescos"], d.style)}</div>
+    <div style="flex:0 0 90px"><label class="f" for="pfL">Color</label><input class="in" id="pfL" type="color" value="${esc(d.liq)}" style="padding:4px"></div>
+  </div></div>
+  <div class="sec"><h3>Ficha</h3><div class="row">
+    <div><label class="f" for="pfF">Familia olfativa</label><input class="in" id="pfF" value="${esc(d.fam)}" placeholder="Ej. Especiado y dulce"></div>
+    <div><label class="f" for="pfI">Inspirado en</label><input class="in" id="pfI" value="${esc(d.insp)}" placeholder="Ej. Sauvage de Dior"></div>
+  </div>
+  <div style="margin-top:10px"><label class="f" for="pfO">Ideal para (separa con comas)</label><input class="in" id="pfO" value="${esc(d.occ)}" placeholder="la noche, invierno, eventos"></div>
+  <div class="row" style="margin-top:10px">
+    <div><label class="f" for="pfP0">Notas de salida</label><input class="in" id="pfP0" value="${esc(d.pyr[0])}"></div>
+    <div><label class="f" for="pfP1">Notas de corazón</label><input class="in" id="pfP1" value="${esc(d.pyr[1])}"></div>
+    <div><label class="f" for="pfP2">Notas de fondo</label><input class="in" id="pfP2" value="${esc(d.pyr[2])}"></div>
+  </div></div>
+  <div class="sec"><h3>Fotos</h3><div class="row">
+    <div><label class="f" for="pfImg">Foto del frasco o caja${d.img ? " (déjala vacía para no cambiarla)" : ""}</label>${d.img ? `<img src="${esc(imgSrc(d.img))}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;display:block;margin-bottom:6px">` : ""}<input class="in" id="pfImg" type="file" accept="image/*"></div>
+    <div><label class="f" for="pfImg2">Foto del decant (opcional)</label>${d.img2 ? `<img src="${esc(imgSrc(d.img2))}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;display:block;margin-bottom:6px">` : ""}<input class="in" id="pfImg2" type="file" accept="image/*"></div>
+  </div></div>
+  <div class="sec"><h3>Cómo lo vendes</h3>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="pfD"${d.decants?" checked":""}> Decants de 5 y 10 ml</label>
+    <div class="row" style="margin-top:8px">
+      <div><label class="f" for="pfP5">Precio 5 ml</label><input class="in" id="pfP5" type="number" inputmode="numeric" value="${d.precio[5]}"></div>
+      <div><label class="f" for="pfP10">Precio 10 ml</label><input class="in" id="pfP10" type="number" inputmode="numeric" value="${d.precio[10]}"></div>
+      ${nuevo ? `<div><label class="f" for="pfS5">Decants de 5 ml que ya tienes</label><input class="in" id="pfS5" type="number" inputmode="numeric" min="0" value="0"></div>
+      <div><label class="f" for="pfS10">Decants de 10 ml que ya tienes</label><input class="in" id="pfS10" type="number" inputmode="numeric" min="0" value="0"></div>
+      <div><label class="f" for="pfTj">Tarjetas de este perfume que tienes</label><input class="in" id="pfTj" type="number" inputmode="numeric" min="0" value="0"></div>` : ""}
+    </div>
+    ${nuevo ? `<p class="hint">Los decants que pongas aquí descuentan frasco, etiqueta, bolsa y tarjeta del inventario de piezas, igual que en la pestaña Decants.</p>` : ""}
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-top:12px"><input type="checkbox" id="pfFr"${d.frasco?" checked":""}> Frasco completo de 100 ml</label>
+    <div class="row" style="margin-top:8px">
+      <div><label class="f" for="pfPF">Precio frasco</label><input class="in" id="pfPF" type="number" inputmode="numeric" value="${d.precio.frasco}"></div>
+      ${nuevo ? `<div><label class="f" for="pfSF">Frascos que tienes</label><input class="in" id="pfSF" type="number" inputmode="numeric" min="0" value="0"></div>` : ""}
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-top:14px"><input type="checkbox" id="pfV"${d.oculto?"":" checked"}> Mostrar en el sitio</label>
+  </div>
+  <div class="row" style="margin-top:16px"><div><button type="submit" class="btn amber wide" id="pfSave">${nuevo ? "Agregar y publicar en el sitio" : "Guardar y publicar"}</button></div></div>
+  </form>`;
+}
+async function savePerfume(){
+  const d = pdraft, nuevo = !d.id, v = id => $("#" + id).value.trim(), num = id => $("#" + id) ? (+$("#" + id).value || 0) : 0;
+  const nombre = v("pfN"); if(!nombre){ toast("Ponle nombre al perfume.", true); return; }
+  const decants = $("#pfD").checked, frasco = $("#pfFr").checked;
+  if(!decants && !frasco){ toast("Elige si lo vendes en decants, en frasco o en los dos.", true); return; }
+  let id = d.id;
+  if(nuevo){
+    if(Object.values(inv.productos).some(p => p.nombre.toLowerCase() === nombre.toLowerCase())){ toast("Ya tienes un perfume con ese nombre.", true); return; }
+    id = slug(nombre); let i = 2; while(inv.productos[id]) id = slug(nombre) + "-" + i++;
+  }
+  const f1 = $("#pfImg").files[0], f2 = $("#pfImg2").files[0];
+  if(nuevo && !f1){ toast("Agrega la foto del frasco o la caja.", true); return; }
+  const btn = $("#pfSave"); btn.disabled = true; btn.textContent = "Subiendo…";
+  const backupInv = clone(inv), backupDatos = clone(datos);
+  try{
+    const up = async (file, sufijo) => {
+      const data = await resizeImage(file);
+      if(demo) return data;
+      const path = `img/${id}${sufijo}-${Date.now().toString(36)}.jpg`;
+      await ghPutImage(cfg.sitio, path, data.split(",")[1]);
+      return path;
+    };
+    const img = f1 ? await up(f1, "") : d.img;
+    const img2 = f2 ? await up(f2, "-decant") : d.img2;
+    const cat = {nombre, casa:v("pfC"), tag:v("pfT"), style:v("pfS"), liq:$("#pfL").value, fam:v("pfF"), insp:v("pfI"),
+      occ:v("pfO").split(",").map(x => x.trim()).filter(Boolean), pyr:[v("pfP0"), v("pfP1"), v("pfP2")], img, img2:img2 || "", decants, frasco, oculto:!$("#pfV").checked};
+    if(nuevo){
+      inv.productos[id] = {nombre, casa:cat.casa, stock:{5:num("pfS5"), 10:num("pfS10"), frasco:num("pfSF")}, precio:{5:num("pfP5"), 10:num("pfP10"), frasco:num("pfPF")}, catalogo:cat};
+      ensurePiezas();
+      const tj = datos.piezas.find(x => x.id === "tarjeta-" + id); tj.stock = (+tj.stock || 0) + num("pfTj");
+      const consumo = {};
+      for(const k of ["5","10"]){ const q = +inv.productos[id].stock[k] || 0; if(q > 0) for(const pz of recetaDe(id, k)) consumo[pz] = (consumo[pz] || 0) + q; }
+      const falta = Object.entries(consumo).filter(([pz, q]) => (+(datos.piezas.find(x => x.id === pz)?.stock) || 0) < q);
+      if(falta.length && !confirm("No alcanzan estas piezas:\n• " + falta.map(([pz,q]) => `${piezaNombre(pz)} (hay ${+(datos.piezas.find(x => x.id === pz)?.stock) || 0}, se necesitan ${q})`).join("\n• ") + "\n\n¿Agregar de todos modos?")){ throw new Error("cancelado"); }
+      for(const [pz, q] of Object.entries(consumo)){ const x = datos.piezas.find(z => z.id === pz); x.stock = (+x.stock || 0) - q; }
+      const cambios = [...KINDS.map(([k]) => ({id, kind:k, qty:+inv.productos[id].stock[k] || 0})).filter(c => c.qty), ...Object.entries(consumo).map(([pz,q]) => ({id:pz, kind:"pieza", qty:-q}))];
+      if(num("pfTj")) cambios.push({id:"tarjeta-" + id, kind:"pieza", qty:num("pfTj")});
+      logMov("alta", "Perfume nuevo: " + nombre, cambios);
+    } else {
+      const p = inv.productos[id];
+      p.nombre = nombre; p.casa = cat.casa;
+      p.precio[5] = num("pfP5"); p.precio[10] = num("pfP10"); p.precio.frasco = num("pfPF");
+      p.catalogo = cat;
+      const tj = datos.piezas.find(x => x.id === "tarjeta-" + id); if(tj) tj.nombre = "Tarjeta " + nombre;
+    }
+    const ok = await save({inventario:true, mensaje:(nuevo ? "Agregar perfume " : "Editar perfume ") + nombre});
+    if(!ok) throw new Error("no-guardado");
+    invDraft = null; closeModal(); invSub = "perfumes"; render();
+    toast(nuevo ? `${nombre} agregado. Aparece en el sitio en 1 o 2 minutos.` : "Perfume actualizado");
+  }catch(e){
+    inv = backupInv; datos = backupDatos;
+    if(e.message !== "cancelado" && e.message !== "no-guardado") toast("No se pudo guardar: " + e.message, true);
+    btn.disabled = false; btn.textContent = nuevo ? "Agregar y publicar en el sitio" : "Guardar y publicar";
+  }
+}
+
 function viewPiezas(d){
   const G = [["frascos","Frascos vacíos"],["empaque","Empaque"],["tarjetas","Tarjetas por perfume"],["otros","Otros"]];
   const tot = d.piezas.reduce((s,x) => s + (+x.stock || 0), 0);
@@ -603,7 +771,7 @@ function viewPiezas(d){
 function movList(){
   const ms = datos.movimientos.slice(0, 15);
   if(!ms.length) return `<p class="empty">Aquí verás cada entrada, venta y ajuste.</p>`;
-  const T = {venta:"Venta", cancelacion:"Devuelto", entrada:"Entrada", ajuste:"Ajuste", edicion:"Pedido editado", armado:"Decants armados", piezas:"Piezas"};
+  const T = {venta:"Venta", cancelacion:"Devuelto", entrada:"Entrada", ajuste:"Ajuste", edicion:"Pedido editado", armado:"Decants armados", piezas:"Piezas", alta:"Alta"};
   return `<ul class="list">${ms.map(m => `<li><span><b>${T[m.tipo] || m.tipo}</b>${m.ref ? ` · ${esc(m.ref)}` : ""}<br><span class="muted" style="font-size:.84rem">${m.cambios.map(c => `${c.kind === "pieza" ? esc(piezaNombre(c.id)) : esc(pname(c.id)) + " " + kindLabel(c.kind)} ${c.qty > 0 ? "+" : ""}${c.qty}`).join(", ")}</span></span><span class="muted num" style="font-size:.8rem">${new Date(m.fecha).toLocaleDateString("es-MX",{day:"numeric",month:"short"})}</span></li>`).join("")}</ul>`;
 }
 
@@ -647,9 +815,8 @@ let draft = null;
 function catalogOptions(){
   const o = [];
   for(const [id,p] of prods()){
-    o.push([`d|${id}|5`, `Decant ${p.nombre} 5 ml`]);
-    o.push([`d|${id}|10`, `Decant ${p.nombre} 10 ml`]);
-    o.push([`f|${id}|frasco`, `Perfume ${p.nombre} 100 ml`]);
+    if(vendeDecants(id)){ o.push([`d|${id}|5`, `Decant ${p.nombre} 5 ml`]); o.push([`d|${id}|10`, `Decant ${p.nombre} 10 ml`]); }
+    if(vendeFrasco(id)) o.push([`f|${id}|frasco`, `Perfume ${p.nombre} 100 ml`]);
   }
   for(const k of KITS) o.push([`k|${k.id}`, k.nombre]);
   return o;
@@ -707,7 +874,7 @@ function openOrder(id){
   $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false");
   document.body.style.overflow = "hidden";
 }
-function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; }
+function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; pdraft = null; }
 function renderSheet(){
   const d = draft, opts = catalogOptions(), sub = subtotal(d);
   const prodOpts = (sel) => prods().map(([id,p]) => `<option value="${id}"${sel===id?" selected":""}>${esc(p.nombre)}</option>`).join("");
@@ -818,6 +985,7 @@ document.addEventListener("click", async e => {
     p.stock[k] = (+p.stock[k] || 0) + +dd; render(); return;
   }
   if(a.sub){ invSub = a.sub; render(); return; }
+  if(a.perfume){ openPerfume(a.perfume); return; }
   if(a.pstep){ const [id, dd] = a.pstep.split("|"); const x = invDraft.piezas.find(z => z.id === id); x.stock = (+x.stock || 0) + +dd; render(); return; }
   if(a.pdel){ if(!confirm("¿Quitar esta pieza?")) return; invDraft.piezas = invDraft.piezas.filter(z => z.id !== a.pdel); render(); return; }
   if(a.gstep){ const [id, dd] = a.gstep.split("|"); const g = datos.metas.otras.find(x => x.id === id); g.actual = (+g.actual || 0) + +dd; render(); queueGoalSave(); return; }
@@ -826,6 +994,7 @@ document.addEventListener("click", async e => {
   if(a.idel){ syncDraftFields(); draft.items.splice(+a.idel, 1); renderSheet(); return; }
   switch(a.act){
     case "nuevo-pedido": openOrder(null); break;
+    case "nuevo-perfume": openPerfume(null); break;
     case "cerrar": closeModal(); break;
     case "add-item": syncDraftFields(); draft.items.push(makeItem($("#addSel").value)); renderSheet(); break;
     case "leer-wa": {
@@ -908,6 +1077,8 @@ document.addEventListener("submit", async e => {
   } else if(e.target.id === "fOtra"){
     datos.metas.otras.push({id:uid(), nombre:$("#on").value.trim(), meta:+$("#om").value || 0, actual:0, fecha:$("#of").value || ""});
     if(await save({mensaje:"Nueva meta"})){ render(); toast("Meta agregada"); }
+  } else if(e.target.id === "fPerfume"){
+    await savePerfume();
   } else if(e.target.id === "fPieza"){
     const nombre = $("#pzN").value.trim(); if(!nombre) return;
     invDraft.piezas.push({id:"pz-" + uid(), nombre, grupo:"otros", stock:+$("#pzS").value || 0, costo:0, min:PIEZA_MIN});
