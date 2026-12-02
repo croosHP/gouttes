@@ -93,6 +93,12 @@ main{padding:22px 0 40px}
 .btn.danger{background:transparent; color:var(--rojo); border-color:var(--rojo-borde)}
 .btn:disabled{opacity:.45; cursor:not-allowed}
 .btn.wide{width:100%}
+.gr-cards{display:flex; gap:8px; overflow-x:auto; padding-bottom:4px}
+.gr-cards img{height:170px; width:auto; border-radius:10px; flex:0 0 auto; border:1px solid var(--linea)}
+.gr-paso{display:flex; gap:10px; align-items:flex-start; margin-top:12px}
+.gr-paso .n{flex:0 0 26px; height:26px; border-radius:50%; background:var(--ambar-claro); color:var(--boton-fg); font-weight:800; display:grid; place-items:center; font-size:.85rem}
+.gr-paso > div{flex:1; min-width:0}
+textarea.in{min-height:170px; resize:vertical; font:inherit; line-height:1.4}
 label.f{display:block; font-size:.8rem; font-weight:600; color:var(--gris); margin:0 0 4px}
 .in{width:100%; border:1px solid var(--linea); background:var(--blanco); border-radius:10px; padding:9px 11px; min-height:42px}
 .in:focus{outline:2px solid var(--ambar-claro); outline-offset:0; border-color:transparent}
@@ -1052,7 +1058,76 @@ function orderCard(o, conGanancia){
       <select data-estado="${o.id}" aria-label="Estado de la venta ${o.num}" class="p-${o.estado}">${ESTADOS.map(([k,l]) => `<option value="${k}"${o.estado===k?" selected":""}>${l}</option>`).join("")}</select>
       <button type="button" class="btn ghost small" data-edit="${o.id}">Editar</button>
       ${wa ? `<a class="btn ghost small" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+      ${wa && o.estado !== "cancelado" && perfumesDe(o).length ? `<button type="button" class="btn ghost small" data-gracias="${o.id}">${o.agradecido ? "Gracias ✓" : "Agradecer"}</button>` : ""}
     </div></div>`;
+}
+
+/* ---------- agradecimiento: tarjeta del perfume + mensaje por WhatsApp ----------
+   WhatsApp no deja mandar imágenes solas desde una página, así que son dos toques:
+   1) abre el chat del cliente con el mensaje ya escrito; 2) comparte la tarjeta y eliges ese chat (sale hasta arriba). */
+const TARJETAS = {yara:"gracias/yara.jpg", khamrah:"gracias/khamrah.jpg", nebras:"gracias/nebras.jpg", hawas:"gracias/hawas.jpg", odyssey:"gracias/odyssey.jpg"};
+function perfumesDe(o){
+  const ids = [];
+  for(const it of o.items || []) for(const c of (it.comps || compsOf(it))) if(inv.productos[c.id] && !ids.includes(c.id)) ids.push(c.id);
+  return ids;
+}
+function listaY(xs){ return xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " y " + xs[xs.length - 1]; }
+function mensajeGracias(o){
+  const nombre = (o.cliente || "").trim(), perf = listaY(perfumesDe(o).map(id => "tu " + pname(id)));
+  return `¡Hola${nombre ? ", " + nombre : ""}! 🤍
+
+Muchas gracias por tu compra en Gouttes. Esperamos que disfrutes mucho ${perf}, gota a gota.
+
+Cuando quieras probar otro aroma o reponer el tuyo, aquí te esperamos para tu siguiente compra. ✨
+
+Gouttes · Chihuahua
+@gouttescuu · gouttesparfum.com`;
+}
+let gdraft = null;
+function openGracias(id){
+  const o = datos.pedidos.find(x => x.id === id); if(!o) return;
+  const ids = perfumesDe(o);
+  gdraft = {id, texto:mensajeGracias(o), tarjetas:ids.filter(x => TARJETAS[x]), sin:ids.filter(x => !TARJETAS[x]), files:null};
+  renderGraciasSheet();
+  $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false"); document.body.style.overflow = "hidden";
+  /* Se cargan antes para que "Mandar la tarjeta" abra al instante (el iPhone lo pide). */
+  const g = gdraft;
+  Promise.all(g.tarjetas.map(x => fetch(TARJETAS[x]).then(r => r.blob()).then(b => new File([b], `Gouttes-gracias-${x}.jpg`, {type:"image/jpeg"}))))
+    .then(fs => { g.files = fs; }).catch(() => { g.files = []; });
+}
+function renderGraciasSheet(){
+  const g = gdraft, o = datos.pedidos.find(x => x.id === g.id);
+  const n = g.tarjetas.length, wa = waLink(o.tel);
+  $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">Agradecer a ${esc(o.cliente || "tu cliente")}</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
+  ${n ? `<div class="gr-cards">${g.tarjetas.map(x => `<img src="${TARJETAS[x]}" alt="Tarjeta de ${esc(pname(x))}">`).join("")}</div>` : ""}
+  ${g.sin.length ? `<p class="muted" style="font-size:.84rem">${esc(listaY(g.sin.map(pname)))} todavía no ${g.sin.length > 1 ? "tienen" : "tiene"} tarjeta; solo va el mensaje.</p>` : ""}
+  <label class="f" for="grTxt" style="margin-top:10px">Mensaje</label>
+  <textarea class="in" id="grTxt">${esc(g.texto)}</textarea>
+  <div class="gr-paso"><span class="n">1</span><div>
+    <a class="btn amber wide" id="grChat" href="${wa}?text=${encodeURIComponent(g.texto)}" target="_blank" rel="noopener">Abrir chat de ${esc(o.cliente || o.tel)} con el mensaje</a>
+    <p class="muted" style="font-size:.8rem; margin:4px 0 0">Se abre WhatsApp con el mensaje escrito. Solo dale enviar.</p></div></div>
+  ${n ? `<div class="gr-paso"><span class="n">2</span><div>
+    <button type="button" class="btn wide" data-act="gr-tarjeta">Mandar ${n > 1 ? `las ${n} tarjetas` : "la tarjeta"}</button>
+    <p class="muted" style="font-size:.8rem; margin:4px 0 0">Elige WhatsApp y luego el chat de ${esc(o.cliente || "tu cliente")}; sale hasta arriba porque le acabas de escribir.</p></div></div>` : ""}`;
+  $("#grTxt").addEventListener("input", e => { g.texto = e.target.value; $("#grChat").href = `${wa}?text=${encodeURIComponent(g.texto)}`; });
+  $("#grChat").addEventListener("click", () => marcarAgradecido(g.id));
+}
+async function mandarTarjetas(){
+  const g = gdraft; if(!g) return;
+  const files = g.files || [];
+  if(files.length && navigator.canShare && navigator.canShare({files})){
+    try{ await navigator.share({files}); marcarAgradecido(g.id); }
+    catch(e){ if(e.name !== "AbortError") toast("No se pudo compartir. Intenta de nuevo.", true); }
+    return;
+  }
+  /* En compu o navegadores sin compartir: se descargan para mandarlas a mano. */
+  for(const x of g.tarjetas){ const a = document.createElement("a"); a.href = TARJETAS[x]; a.download = `Gouttes-gracias-${x}.jpg`; document.body.appendChild(a); a.click(); a.remove(); }
+  toast("Tarjetas descargadas. Mándalas en el chat del cliente.");
+}
+async function marcarAgradecido(id){
+  const o = datos.pedidos.find(x => x.id === id); if(!o || o.agradecido) return;
+  o.agradecido = today();
+  if(!await save({mensaje:`Agradecimiento venta #${o.num}`})) delete o.agradecido;
 }
 
 /* ---------- merma: lo que se pierde (se rompe, se derrama, se evapora, muestras) ---------- */
@@ -1491,7 +1566,7 @@ function openOrder(id, tipo){
   $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false");
   document.body.style.overflow = "hidden";
 }
-function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; pdraft = null; cdraft = null; mdraft = null; }
+function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; pdraft = null; cdraft = null; mdraft = null; gdraft = null; }
 function renderSheet(){
   const d = draft, opts = catalogOptions(), sub = subtotal(d);
   const prodOpts = (sel) => prods().map(([id,p]) => `<option value="${id}"${sel===id?" selected":""}>${esc(p.nombre)}</option>`).join("");
@@ -1559,6 +1634,7 @@ async function saveOrder(){
   invDraft = null;
   closeModal(); render();
   toast(orig ? "Guardado" : `Venta #${o.num} registrada${cambios.length ? " y descontada del inventario" : ""}`);
+  if(!orig && o.estado !== "cancelado" && waLink(o.tel) && perfumesDe(o).length) openGracias(o.id);
 }
 async function setEstado(id, estado){
   const o = datos.pedidos.find(x => x.id === id); if(!o || o.estado === estado) return;
@@ -1622,6 +1698,7 @@ document.addEventListener("click", async e => {
   if(a.cdel){ await deleteCompra(a.cdel); return; }
   if(a.csumar){ await sumarCompraManual(a.csumar); return; }
   if(a.provedit){ openProveedor(a.provedit); return; }
+  if(a.gracias){ openGracias(a.gracias); return; }
   if(a.mdel){ await deleteMerma(a.mdel); return; }
   if(a.provdel){ await deleteProveedor(a.provdel); return; }
   if(a.pstep){ const [id, dd] = a.pstep.split("|"); const x = invDraft.piezas.find(z => z.id === id); x.stock = (+x.stock || 0) + +dd; render(); return; }
@@ -1702,6 +1779,7 @@ document.addEventListener("click", async e => {
     }
     case "salir": demo = false; showLogin(); break;
     case "desconectar": cerrarSesion(); break;
+    case "gr-tarjeta": await mandarTarjetas(); break;
     case "tema": cambiarTema(); break;
   }
 });
