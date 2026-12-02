@@ -241,15 +241,19 @@ function ensurePiezas(){
   const base = [["frasco-5","Frasco vacío 5 ml","frascos"],["frasco-10","Frasco vacío 10 ml","frascos"],["etiqueta","Etiqueta","empaque"],["bolsa","Bolsa de terciopelo","empaque"]];
   for(const [id, nombre, grupo] of base) if(!has(id)) datos.piezas.push({id, nombre, grupo, stock:0, costo:0, min:PIEZA_MIN});
   for(const [pid, p] of Object.entries(inv.productos)) if(!has("tarjeta-" + pid)) datos.piezas.push({id:"tarjeta-" + pid, nombre:"Tarjeta " + p.nombre, grupo:"tarjetas", stock:0, costo:0, min:PIEZA_MIN});
+  // perfume para decantar, en ml (el costo es por ml)
+  for(const [pid, p] of Object.entries(inv.productos)) if(!has("granel-" + pid)) datos.piezas.push({id:"granel-" + pid, nombre:"Perfume " + p.nombre + " (ml)", grupo:"granel", stock:0, costo:+(datos.costoMl[pid]) || 0, min:30});
 }
-const recetaDe = (pid, k) => (k === "5" || k === "10") ? ["frasco-" + k, "etiqueta", "bolsa", "tarjeta-" + pid] : [];
+/* Lo que se usa para armar un decant: frasco, etiqueta, bolsa, tarjeta y los ml de perfume. */
+const recetaDe = (pid, k) => (k === "5" || k === "10") ? ["frasco-" + k, "etiqueta", "bolsa", "tarjeta-" + pid, "granel-" + pid] : [];
+const cantDe = (pz, k) => pz.startsWith("granel-") ? +k : 1;   // un decant de 5 ml usa 5 ml de perfume
 /* Cuántas piezas consume pasar del inventario guardado al borrador: solo cuenta los decants que SUBEN. */
 function consumoDraft(){
   const m = {};
   if(!invDraft) return m;
   for(const [pid, p] of Object.entries(invDraft.inv.productos)) for(const k of ["5","10"]){
     const up = (+p.stock[k] || 0) - (+inv.productos[pid]?.stock?.[k] || 0);
-    if(up > 0) for(const pz of recetaDe(pid, k)) m[pz] = (m[pz] || 0) + up;
+    if(up > 0) for(const pz of recetaDe(pid, k)) m[pz] = (m[pz] || 0) + up * cantDe(pz, k);
   }
   return m;
 }
@@ -457,7 +461,7 @@ function unitCost(id, kind){
   if(manual) return {v:manual, known:true, auto:false};
   if(kind === "5" || kind === "10"){
     const ml = +(datos.costoMl?.[id]) || 0;
-    const pz = recetaDe(id, kind).map(pid => +(datos.piezas.find(x => x.id === pid)?.costo) || 0);
+    const pz = recetaDe(id, kind).filter(pid => !pid.startsWith("granel-")).map(pid => +(datos.piezas.find(x => x.id === pid)?.costo) || 0);
     const v = ml * +kind + pz.reduce((a, b) => a + b, 0);
     return {v, known: !!ml && pz.every(Boolean), auto:true};
   }
@@ -561,6 +565,7 @@ function viewInicio(){
     else if(n > 0 && n <= POCOS) alertas.push(`<li><span>${esc(p.nombre)} ${l}</span><span class="tag low">Quedan ${n}</span></li>`);
   }
   for(const x of datos.piezas){ const n = +x.stock || 0, min = x.min ?? PIEZA_MIN;
+    if(x.grupo === "granel"){ if(n > 0 && n <= min) alertas.push(`<li><span>${esc(x.nombre)}</span><span class="tag low">Quedan ${n} ml</span></li>`); continue; }
     if(n <= 0) alertas.push(`<li><span>${esc(x.nombre)}</span><span class="tag out">Sin piezas</span></li>`);
     else if(n <= min) alertas.push(`<li><span>${esc(x.nombre)}</span><span class="tag low">Quedan ${n}</span></li>`); }
   const ganancia = st.ventas - st.costo;
@@ -663,6 +668,49 @@ function destLabel(dest, desc){
   if(t === "granel") return `${pname(id)} para decantar`;
   return desc || "Otro gasto";
 }
+const ESTADOS_C = [["pedido","Pedido"],["pagado","Pagado"],["camino","En camino"],["entregado","Entregado"]];
+const estadoC = c => c.estado || "entregado";   // las compras de antes ya estaban recibidas
+/* Suma lo comprado al inventario (piezas, frascos completos y perfume para decantar) y guarda el costo con envío. */
+function sumarCompra(c){
+  const uc = unitCosts(c), cambios = [];
+  let tocaSitio = false;
+  c.items.forEach((i, k) => {
+    const [t, id] = i.dest.split("|");
+    const pzId = t === "pieza" ? id : t === "granel" ? "granel-" + id : null;
+    if(pzId){ const x = datos.piezas.find(z => z.id === pzId); if(x){ x.stock = (+x.stock || 0) + i.qty; x.costo = Math.round(uc[k] * (t === "granel" ? 1000 : 100)) / (t === "granel" ? 1000 : 100); cambios.push({id:pzId, kind:"pieza", qty:i.qty}); }
+      if(t === "granel") datos.costoMl[id] = Math.round(uc[k] * 1000) / 1000; }
+    else if(t === "frasco" && inv.productos[id]){ inv.productos[id].stock.frasco = (+inv.productos[id].stock.frasco || 0) + i.qty; (datos.costos[id] ||= {}).frasco = Math.round(uc[k] * 100) / 100; cambios.push({id, kind:"frasco", qty:i.qty}); tocaSitio = true; }
+  });
+  c.sumado = true;
+  logMov("compra", `${c.titulo || "Compra"} · ${c.proveedor || "sin proveedor"}`, cambios);
+  return {cambios, tocaSitio};
+}
+const resumenCompra = c => c.items.filter(i => !i.dest.startsWith("otro")).map(i => `${i.qty}${i.dest.startsWith("granel") ? " ml de" : " ×"} ${destLabel(i.dest, i.desc)}`).join(", ");
+async function preguntarSumar(c){
+  if(!c.items.some(i => !i.dest.startsWith("otro"))) return false;
+  return (await preguntar("Agregar a inventario", `Llegó tu compra. ¿Agrego al inventario ${resumenCompra(c)}?`, [["si","Sí, agregar al inventario"],["no","Todavía no"]])) === "si";
+}
+async function setEstadoCompra(id, estado){
+  const c = datos.compras.find(x => x.id === id); if(!c || estadoC(c) === estado) return;
+  const backupInv = clone(inv), backupDatos = clone(datos);
+  c.estado = estado;
+  let r = {cambios:[], tocaSitio:false};
+  if(estado === "entregado" && !c.sumado && await preguntarSumar(c)) r = sumarCompra(c);
+  const ok = await save({inventario:r.tocaSitio, mensaje:`Compra ${c.titulo || c.proveedor}: ${estado}`});
+  if(!ok){ inv = backupInv; datos = backupDatos; }
+  invDraft = null; render();
+  if(ok) toast(r.cambios.length ? "Compra entregada y agregada al inventario" : "Estatus actualizado");
+}
+async function sumarCompraManual(id){
+  const c = datos.compras.find(x => x.id === id); if(!c || c.sumado) return;
+  if(!(await preguntarSumar(c))) return;
+  const backupInv = clone(inv), backupDatos = clone(datos);
+  c.estado = "entregado";
+  const r = sumarCompra(c);
+  const ok = await save({inventario:r.tocaSitio, mensaje:`Compra ${c.titulo || c.proveedor}: agregada al inventario`});
+  if(!ok){ inv = backupInv; datos = backupDatos; }
+  invDraft = null; render(); if(ok) toast("Agregado al inventario");
+}
 /* Costo por unidad de cada renglón, repartiendo el envío según lo que costó cada cosa. */
 function unitParts(c){
   const sub = compraSub(c), env = +c.envio || 0;
@@ -695,9 +743,13 @@ function viewProveedores(){
         <div style="display:flex; justify-content:space-between; gap:10px; align-items:start"><div style="min-width:0"><div style="font-weight:700">${esc(c.titulo || "Compra")}</div><div class="muted" style="font-size:.84rem">${fmtDate(c.fecha)} · ${esc(c.proveedor || "Sin proveedor")}</div></div><div class="total num">${money(compraTotal(c))}</div></div>
         <ul class="list" style="margin-top:6px">${c.items.map((i, k) => `<li style="padding:6px 0"><span style="min-width:0"><span class="tag" style="margin:0 6px 0 0; background:#EEECE8">${esc(categoriaDe(i.dest))}</span>${esc(destLabel(i.dest, i.desc))} · ${+i.qty || 0}${i.dest.startsWith("granel") ? " ml" : ""}</span><span class="num muted" style="font-size:.84rem; white-space:nowrap">${money2(uc[k])} ${unidadDe(i.dest) === "ml" ? "por ml" : "c/u"}</span></li>`).join("")}</ul>
         ${+c.envio ? `<div class="muted" style="font-size:.82rem">Incluye envío de ${money(c.envio)}, repartido en el costo por pieza.</div>` : ""}
+        <div class="row" style="margin-top:8px; gap:8px; align-items:center; flex-wrap:wrap">
+          <select class="in cest-${estadoC(c)}" data-cestado="${c.id}" aria-label="Estatus de la compra" style="flex:0 0 auto; width:auto; padding:6px 10px">${ESTADOS_C.map(([k,l]) => `<option value="${k}"${estadoC(c)===k?" selected":""}>${l}</option>`).join("")}</select>
+          ${c.sumado ? `<span class="tag" style="margin:0; background:#E3F1E6; color:var(--verde)">Ya está en tu inventario</span>` : estadoC(c) === "entregado" ? `<button type="button" class="btn amber small" data-csumar="${c.id}">Agregar a inventario</button>` : `<span class="muted" style="font-size:.82rem">Se agrega al inventario cuando la marques como entregada</span>`}
+        </div>
         ${(c.fotos || []).length ? `<div class="thumbs">${c.fotos.map(f => `<img data-foto="${esc(f)}" alt="Evidencia de ${esc(c.titulo || "compra")}">`).join("")}</div>` : ""}
         ${c.notas ? `<p class="muted" style="font-size:.86rem; margin:6px 0 0">${esc(c.notas)}</p>` : ""}
-        <div style="margin-top:8px"><button type="button" class="btn danger small" data-cdel="${c.id}">Borrar</button></div>
+        <div style="margin-top:8px"><button type="button" class="btn ghost small" data-cdel="${c.id}">Borrar</button></div>
       </div>`; }).join("") : `<div class="card"><p class="empty">Aún no registras compras. Toca “Registrar compra” la próxima vez que pidas frascos, etiquetas o perfume.</p></div>`}
     </div>
     <div class="card" style="align-self:start"><h2>Por proveedor</h2>${provs.length ? `<ul class="list">${provs.map(([n,p]) => `<li><span><b>${esc(n)}</b><br><span class="muted" style="font-size:.82rem">${p.n} pedido${p.n===1?"":"s"} · último ${fmtDate(p.ult)}</span></span><span class="num" style="font-weight:700">${money(p.total)}</span></li>`).join("")}</ul>` : `<p class="empty">Aquí verás cuánto le has comprado a cada proveedor.</p>`}</div>
@@ -707,7 +759,7 @@ let cdraft = null;
 function openCompra(){
   if(isDirty && isDirty() && !confirm("Tienes cambios de inventario sin guardar. Si sigues se descartan. ¿Seguir?")) return;
   invDraft = null;
-  cdraft = {fecha:today(), proveedor:"", titulo:"", items:[{dest:"pieza|frasco-5", desc:"", qty:"", total:""}], envio:"", notas:"", sumar:true};
+  cdraft = {fecha:today(), proveedor:"", titulo:"", items:[{dest:"pieza|frasco-5", desc:"", qty:"", total:""}], envio:"", notas:"", estado:"pedido"};
   renderCompraSheet();
   $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false"); document.body.style.overflow = "hidden";
 }
@@ -739,7 +791,8 @@ function renderCompraSheet(){
     <div><label class="f" for="cpFo">Fotos de evidencia (ticket, paquete, producto)</label><input class="in" id="cpFo" type="file" accept="image/*" multiple></div>
   </div>
   <div style="margin-top:10px"><label class="f" for="cpN">Notas</label><input class="in" id="cpN" data-cf="notas" value="${esc(d.notas)}" placeholder="Ej. llegó en 5 días, pedir más tarjetas"></div>
-  <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-top:12px"><input type="checkbox" id="cpS"${d.sumar?" checked":""}> Sumar al inventario y actualizar el costo de cada pieza</label></div>
+  <div style="margin-top:10px; max-width:260px"><label class="f" for="cpEs">Estatus</label><select class="in" id="cpEs" data-cf="estado">${ESTADOS_C.map(([k,l]) => `<option value="${k}"${d.estado===k?" selected":""}>${l}</option>`).join("")}</select></div>
+  <p class="hint" style="margin:6px 0 0">Cuando la compra esté <b>Entregada</b> te pregunto si la agrego al inventario.</p></div>
   <div class="sec card" style="padding:12px">
     <div class="sumline"><span>Productos</span><span class="num" id="cpSub">${money2(compraSub(d))}</span></div>
     <div class="sumline"><span>Envío</span><span class="num" id="cpEnv">${money2(d.envio)}</span></div>
@@ -761,7 +814,7 @@ async function saveCompra(){
   const btn = $("#cpSave"); btn.disabled = true; btn.textContent = "Guardando…";
   const backupInv = clone(inv), backupDatos = clone(datos);
   try{
-    const c = {id:uid(), fecha:d.fecha || today(), proveedor:d.proveedor.trim(), titulo:d.titulo.trim(), items:items.map(i => ({dest:i.dest, desc:i.dest === "otro|" ? (i.desc || "").trim() : "", qty:+i.qty || 0, total:+i.total || 0})), envio:+d.envio || 0, notas:(d.notas || "").trim(), fotos:[], sumado:$("#cpS").checked, creado:new Date().toISOString()};
+    const c = {id:uid(), fecha:d.fecha || today(), proveedor:d.proveedor.trim(), titulo:d.titulo.trim(), items:items.map(i => ({dest:i.dest, desc:i.dest === "otro|" ? (i.desc || "").trim() : "", qty:+i.qty || 0, total:+i.total || 0})), envio:+d.envio || 0, notas:(d.notas || "").trim(), fotos:[], estado:d.estado || "pedido", sumado:false, creado:new Date().toISOString()};
     const files = [...($("#cpFo").files || [])].slice(0, 6);
     for(let k = 0; k < files.length; k++){
       btn.textContent = `Subiendo foto ${k + 1} de ${files.length}…`;
@@ -769,23 +822,16 @@ async function saveCompra(){
       if(demo) c.fotos.push(data);
       else c.fotos.push(await subirFoto("evidencias", `${c.fecha}-${c.id}-${k + 1}.jpg`, data));
     }
-    const uc = unitCosts(c), cambios = [];
-    let tocaSitio = false;
-    if(c.sumado) c.items.forEach((i, k) => {
-      const [t, id] = i.dest.split("|");
-      if(t === "pieza"){ const x = datos.piezas.find(z => z.id === id); if(x){ x.stock = (+x.stock || 0) + i.qty; x.costo = Math.round(uc[k] * 100) / 100; cambios.push({id, kind:"pieza", qty:i.qty}); } }
-      else if(t === "frasco" && inv.productos[id]){ inv.productos[id].stock.frasco = (+inv.productos[id].stock.frasco || 0) + i.qty; (datos.costos[id] ||= {}).frasco = Math.round(uc[k] * 100) / 100; cambios.push({id, kind:"frasco", qty:i.qty}); tocaSitio = true; }
-      else if(t === "granel"){ datos.costoMl[id] = Math.round(uc[k] * 1000) / 1000; }
-    });
+    let r = {cambios:[], tocaSitio:false};
+    if(c.estado === "entregado" && await preguntarSumar(c)) r = sumarCompra(c);
     datos.compras.push(c);
-    logMov("compra", `${c.titulo || "Compra"} · ${c.proveedor || "sin proveedor"}`, cambios);
-    const ok = await save({inventario:tocaSitio, mensaje:`Compra: ${c.titulo || c.proveedor}`});
+    const ok = await save({inventario:r.tocaSitio, mensaje:`Compra: ${c.titulo || c.proveedor}`});
     if(!ok) throw new Error("no-guardado");
-    closeModal(); render(); toast(c.sumado && cambios.length ? "Compra guardada y sumada al inventario" : "Compra guardada");
+    closeModal(); render(); toast(r.cambios.length ? "Compra guardada y agregada al inventario" : "Compra guardada");
   }catch(e){
     inv = backupInv; datos = backupDatos;
     if(e.message !== "no-guardado") toast("No se pudo guardar: " + e.message, true);
-    btn.disabled = false; btn.textContent = "Guardar compra";
+    if(document.body.contains(btn)){ btn.disabled = false; btn.textContent = "Guardar compra"; } else closeModal();
   }
 }
 async function deleteCompra(id){
@@ -794,7 +840,8 @@ async function deleteCompra(id){
   const backupInv = clone(inv), backupDatos = clone(datos), cambios = [];
   let tocaSitio = false;
   if(c.sumado) for(const i of c.items){ const [t, pid] = i.dest.split("|");
-    if(t === "pieza"){ const x = datos.piezas.find(z => z.id === pid); if(x){ x.stock = (+x.stock || 0) - i.qty; cambios.push({id:pid, kind:"pieza", qty:-i.qty}); } }
+    const pzId = t === "pieza" ? pid : t === "granel" ? "granel-" + pid : null;
+    if(pzId){ const x = datos.piezas.find(z => z.id === pzId); if(x){ x.stock = (+x.stock || 0) - i.qty; cambios.push({id:pzId, kind:"pieza", qty:-i.qty}); } }
     else if(t === "frasco" && inv.productos[pid]){ inv.productos[pid].stock.frasco = (+inv.productos[pid].stock.frasco || 0) - i.qty; cambios.push({id:pid, kind:"frasco", qty:-i.qty}); tocaSitio = true; } }
   datos.compras = datos.compras.filter(x => x.id !== id);
   logMov("ajuste", `Compra borrada: ${c.titulo || c.proveedor}`, cambios);
@@ -980,7 +1027,7 @@ async function savePerfume(){
       ensurePiezas();
       const tj = datos.piezas.find(x => x.id === "tarjeta-" + id); tj.stock = (+tj.stock || 0) + num("pfTj");
       const consumo = {};
-      for(const k of ["5","10"]){ const q = +inv.productos[id].stock[k] || 0; if(q > 0) for(const pz of recetaDe(id, k)) consumo[pz] = (consumo[pz] || 0) + q; }
+      for(const k of ["5","10"]){ const q = +inv.productos[id].stock[k] || 0; if(q > 0) for(const pz of recetaDe(id, k)) consumo[pz] = (consumo[pz] || 0) + q * cantDe(pz, k); }
       const falta = Object.entries(consumo).filter(([pz, q]) => (+(datos.piezas.find(x => x.id === pz)?.stock) || 0) < q);
       if(falta.length && !confirm("No alcanzan estas piezas:\n• " + falta.map(([pz,q]) => `${piezaNombre(pz)} (hay ${+(datos.piezas.find(x => x.id === pz)?.stock) || 0}, se necesitan ${q})`).join("\n• ") + "\n\n¿Agregar de todos modos?")){ throw new Error("cancelado"); }
       for(const [pz, q] of Object.entries(consumo)){ const x = datos.piezas.find(z => z.id === pz); x.stock = (+x.stock || 0) - q; }
@@ -1019,30 +1066,34 @@ async function togglePublicar(id, btn){
 }
 
 function viewPiezas(d){
-  const G = [["frascos","Frascos vacíos"],["empaque","Empaque"],["tarjetas","Tarjetas por perfume"],["otros","Otros"]];
-  const tot = d.piezas.reduce((s,x) => s + (+x.stock || 0), 0);
+  const G = [["granel","Perfume para decantar"],["frascos","Frascos vacíos"],["empaque","Empaque"],["tarjetas","Tarjetas por perfume"],["otros","Otros"]];
+  const tot = d.piezas.filter(x => x.grupo !== "granel").reduce((s,x) => s + (+x.stock || 0), 0);
+  const ml = d.piezas.filter(x => x.grupo === "granel").reduce((s,x) => s + (+x.stock || 0), 0);
   const valor = d.piezas.reduce((s,x) => s + (+x.stock || 0) * (+x.costo || 0), 0);
-  const posibles = Object.entries(d.inv.productos).map(([pid,p]) => {
-    const n = k => Math.max(0, Math.min(...recetaDe(pid, k).map(id => +(d.piezas.find(x => x.id === id)?.stock) || 0)));
-    return `<li><span>${esc(p.nombre)}</span><span class="num muted">${n("5")} de 5 ml · ${n("10")} de 10 ml</span></li>`;
+  const posibles = Object.entries(d.inv.productos).filter(([pid]) => vendeDecants(pid)).map(([pid,p]) => {
+    const n = k => Math.max(0, Math.min(...recetaDe(pid, k).map(id => Math.floor((+(d.piezas.find(x => x.id === id)?.stock) || 0) / cantDe(id, k)))));
+    const falta = k => recetaDe(pid, k).filter(id => Math.floor((+(d.piezas.find(x => x.id === id)?.stock) || 0) / cantDe(id, k)) === n(k)).map(id => id.startsWith("granel-") ? "perfume" : piezaNombre(id).toLowerCase().replace(/^tarjeta .*/, "tarjeta"));
+    return `<li><span>${esc(p.nombre)}${n("5") === 0 && n("10") === 0 ? `<br><span class="muted" style="font-size:.8rem">Falta: ${esc([...new Set(falta("5"))].join(", "))}</span>` : ""}</span><span class="num muted">${n("5")} de 5 ml · ${n("10")} de 10 ml</span></li>`;
   }).join("");
-  return `<div class="head"><div><h1>Piezas</h1><p>Frascos vacíos, etiquetas, bolsas y tarjetas. Se descuentan solas cuando agregas decants.</p></div></div>
+  return `<div class="head"><div><h1>Piezas</h1><p>Perfume para decantar (en ml), frascos vacíos, etiquetas, bolsas y tarjetas. Se descuentan solos cuando agregas decants.</p></div></div>
   <div class="grid kpis" style="margin-bottom:12px">
     <div class="card kpi"><div class="l">Piezas en total</div><div class="v num">${tot}</div></div>
+    <div class="card kpi"><div class="l">Perfume para decantar</div><div class="v num">${ml} ml</div></div>
     <div class="card kpi"><div class="l">Valor a costo</div><div class="v num">${valor ? money(valor) : "—"}</div><div class="s">${valor ? "" : "pon el costo de cada pieza"}</div></div>
   </div>
   <div class="grid two" style="margin-top:0">
     <div class="grid" style="align-content:start">
     ${G.map(([g, titulo]) => { const xs = d.piezas.filter(x => (x.grupo || "otros") === g); if(!xs.length) return "";
-      return `<div class="card"><h2>${titulo}</h2><div class="vhead pz" aria-hidden="true"><span></span><span>Existencia</span><span>Costo c/u</span><span></span></div>
-      ${xs.map(x => { const n = +x.stock || 0, min = x.min ?? PIEZA_MIN; return `<div class="vrow pz"><div class="vname">${esc(x.nombre)}${n <= 0 ? '<span class="tag out">Sin piezas</span>' : n <= min ? '<span class="tag low">Pocas</span>' : ""}</div>
-        <div class="vcell"><span class="ml">Existencia</span><span class="step"><button type="button" data-pstep="${esc(x.id)}|-1" aria-label="Quitar uno de ${esc(x.nombre)}">−</button><input type="number" inputmode="numeric" data-pstock="${esc(x.id)}" value="${n}" aria-label="Existencia ${esc(x.nombre)}"><button type="button" data-pstep="${esc(x.id)}|1" aria-label="Agregar uno de ${esc(x.nombre)}">+</button></span></div>
-        <div class="vcell"><span class="ml">Costo c/u</span><span class="money">$<input type="number" inputmode="decimal" step="0.01" data-pcosto="${esc(x.id)}" value="${+x.costo || ""}" placeholder="—" aria-label="Costo ${esc(x.nombre)}"></span></div>
-        <div class="vcell">${x.id.startsWith("tarjeta-") || ["frasco-5","frasco-10","etiqueta","bolsa"].includes(x.id) ? "" : `<button type="button" class="x" style="font-size:1.2rem" data-pdel="${esc(x.id)}" aria-label="Quitar ${esc(x.nombre)}">×</button>`}</div></div>`; }).join("")}
+      const gr = g === "granel";
+      return `<div class="card"><h2>${titulo}</h2>${gr ? `<p class="hint" style="margin:-4px 0 8px">Mililitros de cada perfume que tienes para hacer decants. Un decant de 5 ml usa 5 ml.</p>` : ""}<div class="vhead pz" aria-hidden="true"><span></span><span>${gr ? "Mililitros" : "Existencia"}</span><span>${gr ? "Costo por ml" : "Costo c/u"}</span><span></span></div>
+      ${xs.map(x => { const n = +x.stock || 0, min = x.min ?? PIEZA_MIN; return `<div class="vrow pz"><div class="vname">${esc(gr ? x.nombre.replace(/^Perfume /, "").replace(/ \(ml\)$/, "") : x.nombre)}${n <= 0 ? `<span class="tag out">${gr ? "Sin perfume" : "Sin piezas"}</span>` : n <= min ? '<span class="tag low">Pocas</span>' : ""}</div>
+        <div class="vcell"><span class="ml">${gr ? "Mililitros" : "Existencia"}</span><span class="step"><button type="button" data-pstep="${esc(x.id)}|-1" aria-label="Quitar uno de ${esc(x.nombre)}">−</button><input type="number" inputmode="numeric" data-pstock="${esc(x.id)}" value="${n}" aria-label="Existencia ${esc(x.nombre)}"><button type="button" data-pstep="${esc(x.id)}|1" aria-label="Agregar uno de ${esc(x.nombre)}">+</button></span></div>
+        <div class="vcell"><span class="ml">${gr ? "Costo por ml" : "Costo c/u"}</span><span class="money">$<input type="number" inputmode="decimal" step="0.01" data-pcosto="${esc(x.id)}" value="${+x.costo || ""}" placeholder="—" aria-label="Costo ${esc(x.nombre)}"></span></div>
+        <div class="vcell">${x.id.startsWith("tarjeta-") || x.id.startsWith("granel-") || ["frasco-5","frasco-10","etiqueta","bolsa"].includes(x.id) ? "" : `<button type="button" class="x" style="font-size:1.2rem" data-pdel="${esc(x.id)}" aria-label="Quitar ${esc(x.nombre)}">×</button>`}</div></div>`; }).join("")}
       </div>`; }).join("")}
     </div>
     <div class="grid" style="align-content:start">
-      <div class="card"><h2>Te alcanza para armar</h2><ul class="list">${posibles}</ul><p class="hint">Según tus frascos, etiquetas, bolsas y tarjetas. No cuenta el perfume que tengas.</p></div>
+      <div class="card"><h2>Te alcanza para armar</h2><ul class="list">${posibles}</ul><p class="hint">Según el perfume que tienes para decantar y tus frascos, etiquetas, bolsas y tarjetas.</p></div>
       <div class="card"><h2>Agregar otra pieza</h2>
         <form id="fPieza" class="row">
           <div style="flex-basis:100%"><label class="f" for="pzN">Nombre</label><input class="in" id="pzN" required placeholder="Ej. Caja de regalo"></div>
@@ -1290,6 +1341,7 @@ document.addEventListener("click", async e => {
   if(a.publicar){ await togglePublicar(a.publicar, t); return; }
   if(a.cirm){ cdraft.items.splice(+a.cirm, 1); renderCompraSheet(); return; }
   if(a.cdel){ await deleteCompra(a.cdel); return; }
+  if(a.csumar){ await sumarCompraManual(a.csumar); return; }
   if(a.pstep){ const [id, dd] = a.pstep.split("|"); const x = invDraft.piezas.find(z => z.id === id); x.stock = (+x.stock || 0) + +dd; render(); return; }
   if(a.pdel){ if(!confirm("¿Quitar esta pieza?")) return; invDraft.piezas = invDraft.piezas.filter(z => z.id !== a.pdel); render(); return; }
   if(a.gstep){ const [id, dd] = a.gstep.split("|"); const g = datos.metas.otras.find(x => x.id === id); g.actual = (+g.actual || 0) + +dd; render(); queueGoalSave(); return; }
@@ -1371,6 +1423,7 @@ document.addEventListener("click", async e => {
 document.addEventListener("change", async e => {
   const t = e.target, a = t.dataset;
   if(a.estado){ await setEstado(a.estado, t.value); return; }
+  if(a.cestado){ await setEstadoCompra(a.cestado, t.value); return; }
   if(a.nav){ syncDraftFields(); const [i, f] = a.nav.split("|"); const it = draft.items[i];
     if(f === "descontarFrasco") it.nav.descontarFrasco = t.checked; else it.nav[f] = t.value;
     if(f === "frasco"){ const k = KITS.find(x => x.navidad); it.precio = k.precios[t.value] || it.precio; it.label = `Kit Navidad con frasco ${pname(t.value)}`; }
