@@ -289,6 +289,16 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
 footer .logo{margin:0;color:var(--arena)}
 
 /* ---------- Responsivo ---------- */
+/* Botón flotante de WhatsApp para dudas */
+.wa-float{position:fixed;right:20px;bottom:24px;z-index:31;width:58px;height:58px;border-radius:50%;background:#25D366;color:#fff;display:grid;place-items:center;box-shadow:0 10px 26px rgba(0,0,0,.28);text-decoration:none;transition:transform .2s}
+.wa-float:hover{transform:scale(1.07)}
+.wa-float svg{width:32px;height:32px}
+.wa-float .wa-tip{position:absolute;right:68px;white-space:nowrap;background:var(--noche);color:var(--arena);font-size:.82rem;font-weight:600;border-radius:999px;padding:7px 14px;box-shadow:0 8px 20px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s}
+.wa-float:hover .wa-tip,.wa-float:focus-visible .wa-tip{opacity:1}
+@media (max-width:1000px){
+  .wa-float{right:16px;bottom:92px;width:54px;height:54px}
+  body:has(.order.open) .wa-float{display:none}
+}
 @media (max-width:1000px){
   .hero .wrap{grid-template-columns:1fr;padding-top:52px}
   .facts{margin-bottom:36px}
@@ -486,6 +496,10 @@ footer .logo{margin:0;color:var(--arena)}
     <span>Somos revendedores independientes. Las marcas mencionadas pertenecen a sus dueños.</span>
   </div>
 </footer>
+<a class="wa-float" id="waFloat" href="#" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
+  <span class="wa-tip">¿Dudas? Escríbenos</span>
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C8.8 3 3 8.7 3 15.8c0 2.5.7 4.9 2 7L3 29l6.4-2c2 1.1 4.3 1.7 6.6 1.7 7.2 0 13-5.7 13-12.8S23.2 3 16 3zm0 23.4c-2.1 0-4.1-.6-5.8-1.6l-.4-.2-3.8 1.2 1.2-3.7-.3-.4c-1.2-1.8-1.8-3.8-1.8-5.9C5.1 9.9 10 5.2 16 5.2s10.9 4.7 10.9 10.6S22 26.4 16 26.4zm6-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.8 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>
+</a>
 
 <script>
 /* ==== CONFIGURA AQUÍ ==== */
@@ -946,6 +960,13 @@ renderBottles();
 renderKits();
 renderOrder();
 loadInventory(true);
+/* Botón flotante de WhatsApp */
+(() => {
+  const a = document.getElementById("waFloat");
+  if (!a) return;
+  if (WHATSAPP.includes("X")) { a.hidden = true; return; }
+  a.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hola Gouttes, tengo una duda sobre sus perfumes.")}`;
+})();
 </script>
 </body>
 </html>
