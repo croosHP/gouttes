@@ -235,6 +235,8 @@ section{padding:88px 0}
 .total span:last-child{font-family:var(--display);font-size:2.2rem;font-variant-numeric:lining-nums tabular-nums}
 .order .btn{width:100%}
 .empty{color:#9E988A;font-size:.92rem;margin:4px 0 0}
+.aviso-pedido{background:#3A1F1B;color:#F2C9C2;border:1px solid #6b3a32;border-radius:10px;padding:10px 12px;font-size:.88rem;margin:0 0 10px}
+.aviso-pedido[hidden]{display:none}
 .note{font-size:.8rem;color:#9E988A;margin:12px 0 0}
 
 /* ---------- Kits ---------- */
@@ -420,6 +422,7 @@ footer .logo{margin:0;color:var(--arena)}
           </button>
           <div class="order-body" id="orderBody">
             <button type="button" class="order-close" id="orderClose" aria-label="Cerrar tu pedido">Cerrar <span aria-hidden="true">✕</span></button>
+            <p class="aviso-pedido" id="avisoPedido" role="status" hidden></p>
             <ul id="orderList"></ul>
             <p class="empty" id="emptyMsg">Aún no agregas nada. Elige un perfume del catálogo.</p>
             <div class="total"><span>Total</span><span id="total">$0</span></div>
@@ -558,20 +561,55 @@ function fetchInventario(){
     .then(rows => rows && rows[0] && rows[0].data ? rows[0].data : local())
     .catch(() => local());
 }
-function loadInventory(){
-  fetchInventario()
-    .then(data => {
-      if(!data) return;
-      applyInventory(data);
-      for(const id of Object.keys(chosen)) delete chosen[id];
-      for(const [k, v] of order){
-        const [id, kind] = k.split("-");
-        if(v.kind !== "kit" && STOCK[id]) v.max = stockOf(id, kind === "frasco" ? "frasco" : Number(kind));
-      }
-      heroIdx = Math.min(heroIdx, DECANTS().length - 1); renderPicker(); showHero(heroIdx); renderGrid(); renderBottles(); renderKits(); renderOrder();
-    })
-    .catch(e => console.error("inventario.json", e));
+/* Revisa el pedido contra las existencias: quita lo que se agotó y baja cantidades si ya no alcanzan.
+   Devuelve la lista de cambios para avisarle al cliente. */
+function revisarPedido(){
+  const cambios = [];
+  for(const [k, v] of [...order]){
+    if(v.kind === "kit"){
+      const kit = KITS.find(x => x.id === k);
+      if(!kit || kit.options) continue;
+      const prods = kit.items.map(i => PRODUCTS.find(x => i.startsWith(x.name))).filter(Boolean);
+      if(!prods.every(pr => stockOf(pr.id, 5) > 0)){ order.delete(k); cambios.push(`${v.label} se agotó y lo quitamos de tu pedido`); }
+      continue;
+    }
+    const [id, kind] = k.split("-");
+    if(!STOCK[id]) continue;
+    const max = stockOf(id, kind === "frasco" ? "frasco" : Number(kind));
+    v.max = max;
+    if(max <= 0){ order.delete(k); cambios.push(`${v.label} se agotó y lo quitamos de tu pedido`); }
+    else if(v.qty > max){ v.qty = max; cambios.push(`De ${v.label} solo quedan ${max}, ajustamos tu pedido`); }
+  }
+  return cambios;
 }
+function avisarPedido(cambios){
+  const el = document.getElementById("avisoPedido"); if(!el) return;
+  el.hidden = !cambios.length;
+  el.innerHTML = cambios.length ? "<b>Se actualizó tu pedido:</b> " + cambios.map(clean).join(". ") + "." : "";
+  if(cambios.length && mobile()){ document.getElementById("pedido").classList.add("open"); document.getElementById("orderHead").setAttribute("aria-expanded", "true"); }
+}
+let ultimoInventario = "";
+/* Carga las existencias. La primera vez al abrir; después cada vez que regresas a la página
+   y cada 2 minutos mientras está abierta, para que un producto agotado no se quede en el pedido. */
+function loadInventory(primera){
+  return fetchInventario()
+    .then(data => {
+      if(!data) return [];
+      const firma = JSON.stringify(data.productos || {});
+      if(!primera && firma === ultimoInventario) return [];
+      ultimoInventario = firma;
+      applyInventory(data);
+      if(primera) for(const id of Object.keys(chosen)) delete chosen[id];
+      const cambios = revisarPedido();
+      heroIdx = Math.max(0, Math.min(heroIdx, DECANTS().length - 1)); renderPicker(); showHero(heroIdx); renderGrid(); renderBottles(); renderKits(); renderOrder();
+      if(cambios.length) avisarPedido(cambios);
+      return cambios;
+    })
+    .catch(e => { console.error("inventario", e); return []; });
+}
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") loadInventory(); });
+window.addEventListener("pageshow", e => { if(e.persisted) loadInventory(); });
+setInterval(() => { if(document.visibilityState === "visible") loadInventory(); }, 120000);
 const KITS = [
   {id:"kit-descubre", name:"Kit Descubre", price:299, items:["Yara 5 ml","Khamrah 5 ml","Odyssey Homme White 5 ml"]},
   {id:"kit-completo", name:"Kit Completo", price:499, items:["Yara 5 ml","Khamrah 5 ml","Odyssey Homme White 5 ml","Nebras 5 ml","Hawas Ice 5 ml"]},
@@ -807,6 +845,22 @@ function renderOrder(){
 }
 
 const mobile = () => window.matchMedia("(max-width:1000px)").matches;
+/* Antes de abrir WhatsApp revisa otra vez las existencias. Si algo se agotó, no envía y avisa. */
+document.getElementById("waBtn").addEventListener("click", async e => {
+  const btn = e.currentTarget;
+  if(!order.size || btn.getAttribute("href") === "#catalogo") return;
+  e.preventDefault();
+  if(btn.dataset.revisando) return;
+  btn.dataset.revisando = "1";
+  const txt = btn.textContent; btn.textContent = "Revisando existencias…";
+  const w = window.open("", "_blank");
+  const tiempo = new Promise(r => setTimeout(() => r(null), 4000));
+  const cambios = await Promise.race([loadInventory(), tiempo]) || [];
+  btn.textContent = txt; delete btn.dataset.revisando;
+  if(cambios.length || !order.size){ if(w) w.close(); return; }
+  avisarPedido([]);
+  if(w) w.location.href = btn.href; else location.href = btn.href;
+});
 document.getElementById("orderHead").addEventListener("click", () => {
   if(!mobile()) return;
   const o = document.getElementById("pedido");
@@ -891,7 +945,7 @@ renderGrid();
 renderBottles();
 renderKits();
 renderOrder();
-loadInventory();
+loadInventory(true);
 </script>
 </body>
 </html>
