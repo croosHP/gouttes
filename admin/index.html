@@ -1200,6 +1200,20 @@ async function deleteOrder(){
   invDraft = null; closeModal(); render(); toast("Pedido borrado");
 }
 
+/* Pregunta con botones propios (en lugar de Aceptar/Cancelar). Devuelve la clave elegida o null. */
+function preguntar(titulo, texto, opciones){
+  return new Promise(res => {
+    $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">${esc(titulo)}</h2><button type="button" class="x" data-q="" aria-label="Cerrar">×</button></div>
+      <p style="margin:0 0 14px">${esc(texto)}</p>
+      <div class="grid" style="gap:8px">${opciones.map(([k,l], i) => `<button type="button" class="btn ${i === 0 ? "amber" : "ghost"} wide" data-q="${esc(k)}">${esc(l)}</button>`).join("")}</div>`;
+    $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false");
+    const h = e => { const b = e.target.closest("[data-q]"); if(!b && e.target.id !== "modal") return;
+      e.stopPropagation(); $("#modal").removeEventListener("click", h, true);
+      $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); res(b ? (b.dataset.q || null) : null); };
+    $("#modal").addEventListener("click", h, true);
+  });
+}
+
 /* ---------- eventos ---------- */
 document.addEventListener("click", async e => {
   const t = e.target.closest("button, [data-act]");
@@ -1251,6 +1265,14 @@ document.addEventListener("click", async e => {
         const dlt = (+p.stock[k] || 0) - (+before.productos[id]?.stock?.[k] || 0);
         if(dlt) cambios.push({id, kind:k, qty:dlt});
       }
+      /* Si bajaste existencias, pregunta si fue una venta para que cuente en Ventas, Inicio y ganancias. */
+      const bajas = cambios.filter(c => c.qty < 0);
+      let comoVenta = false;
+      if(bajas.length){
+        const r = await preguntar("¿Fue una venta?", `Bajaste ${bajas.map(c => `${-c.qty} × ${pname(c.id)} ${kindLabel(c.kind)}`).join(", ")}. Si fue una venta, la registro para que cuente en Ventas, en Inicio y en tus ganancias.`, [["venta","Sí, fue una venta"],["ajuste","No, solo corrijo el número"]]);
+        if(!r) return;
+        comoVenta = r === "venta";
+      }
       const consumo = consumoDraft();
       const falta = Object.entries(consumo).filter(([id, q]) => (+(invDraft.piezas.find(x => x.id === id)?.stock) || 0) < q);
       if(falta.length && !confirm("No alcanzan estas piezas:\n• " + falta.map(([id,q]) => `${piezaNombre(id)} (hay ${+(invDraft.piezas.find(x => x.id === id)?.stock) || 0}, se necesitan ${q})`).join("\n• ") + "\n\n¿Guardar de todos modos? Quedarán en negativo.")) return;
@@ -1263,7 +1285,15 @@ document.addEventListener("click", async e => {
       inv = clone(nuevo); datos.costos = clone(invDraft.costos); datos.piezas = piezasNuevas;
       const armados = cambios.filter(c => c.qty > 0 && (c.kind === "5" || c.kind === "10"));
       if(armados.length) logMov("armado", "Desde inventario", [...armados, ...Object.entries(consumo).map(([id,q]) => ({id, kind:"pieza", qty:-q}))]);
-      const resto = cambios.filter(c => !armados.includes(c));
+      let resto = cambios.filter(c => !armados.includes(c));
+      if(comoVenta){
+        /* El inventario ya bajó con el cambio, así que la venta se guarda sin volver a descontar. */
+        const o = {id:uid(), num:datos.pedidos.reduce((m, x) => Math.max(m, x.num || 0), 0) + 1, tipo:"venta", fecha:today(), cliente:"", tel:"", entrega:"punto", envio:0, pago:"efectivo", estado:"entregado", notas:"Registrada desde Inventario", creado:new Date().toISOString(),
+          items:bajas.map(c => { const pr = +(inv.productos[c.id]?.precio?.[c.kind]) || 0; return {code:(c.kind === "frasco" ? "f" : "d") + `|${c.id}|${c.kind}`, label:c.kind === "frasco" ? `Perfume ${pname(c.id)} 100 ml` : `Decant ${pname(c.id)} ${c.kind} ml`, qty:-c.qty, precio:pr, comps:[{id:c.id, kind:c.kind, qty:1}]}; })};
+        datos.pedidos.push(o);
+        logMov("venta", `Venta #${o.num} · desde inventario`, bajas);
+        resto = resto.filter(c => c.qty > 0);
+      }
       if(resto.length) logMov(resto.every(c => c.qty > 0) ? "entrada" : "ajuste", "Desde inventario", resto);
       const pzManual = cambiosPz.map(c => ({...c, qty: c.qty + (consumo[c.id] || 0)})).filter(c => c.qty);
       if(pzManual.length) logMov("piezas", "Ajuste de piezas", pzManual);
@@ -1273,7 +1303,7 @@ document.addEventListener("click", async e => {
       t.disabled = false;
       if(!ok){ inv = backupInv; datos = backupDatos; return; }
       invDraft = null; render();
-      toast(toSite ? "Inventario guardado. El sitio se actualiza en 1 o 2 minutos." : "Piezas guardadas");
+      toast(comoVenta ? "Venta registrada e inventario guardado" : toSite ? "Inventario guardado. El sitio se actualiza en 1 o 2 minutos." : "Piezas guardadas");
       break;
     }
     case "salir": demo = false; showSetup(); break;
