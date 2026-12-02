@@ -509,8 +509,33 @@ const stockOf = (id, kind) => (STOCK[id] && STOCK[id][kind]) || 0;
 const AGOTADO = {frascos: !Object.keys(STOCK).some(id => stockOf(id, "frasco") > 0)};
 /* El inventario y los precios vivos vienen de inventario.json, que actualiza la app de administración (/admin).
    Los valores de arriba solo se usan si ese archivo no carga. */
+/* Catálogo vivo: los perfumes que agregas o editas en la app (/admin) llegan en inventario.json → productos[id].catalogo */
+const clean = v => String(v ?? "").replace(/[<>]/g, "");
+const VISIBLES = () => PRODUCTS.filter(p => !p.oculto);
+const DECANTS = () => VISIBLES().filter(p => p.decants !== false);
+function applyCatalog(id, v){
+  const c = v.catalogo; if(!c) return;
+  let p = PRODUCTS.find(x => x.id === id);
+  if(!p){ p = {id, p:{5:0, 10:0}}; PRODUCTS.push(p); }
+  p.name = clean(c.nombre || v.nombre || p.name || id);
+  p.house = clean(c.casa || v.casa || p.house || "");
+  if(c.tag) p.tag = clean(c.tag);
+  if(c.style) p.style = clean(c.style);
+  if(c.liq && /^#[0-9a-f]{6}$/i.test(c.liq)) p.liq = c.liq;
+  if(c.fam) p.fam = clean(c.fam);
+  if(Array.isArray(c.occ) && c.occ.length) p.occ = c.occ.map(clean);
+  if(c.insp !== undefined) p.insp = clean(c.insp);
+  if(Array.isArray(c.pyr) && c.pyr.length === 3) p.pyr = c.pyr.map(clean);
+  if(c.img) p.img = clean(c.img);
+  if(c.img2 !== undefined) p.img2 = clean(c.img2) || null;
+  p.decants = c.decants !== false;
+  p.oculto = !!c.oculto;
+  p.tag ||= "Hombre y Mujer"; p.style ||= ""; p.liq ||= "#c9a06a"; p.fam ||= ""; p.occ ||= ["el día a día"]; p.insp ||= ""; p.pyr ||= ["","",""];
+  if(c.frasco === false) delete FRASCO[id]; else if(c.frasco) FRASCO[id] = +(v.precio && v.precio.frasco) || FRASCO[id] || 0;
+}
 function applyInventory(data){
   if(!data || !data.productos) return;
+  for(const [id, v] of Object.entries(data.productos)) applyCatalog(id, v);
   for(const [id, v] of Object.entries(data.productos)){
     if(v.stock) STOCK[id] = {5: +v.stock["5"] || 0, 10: +v.stock["10"] || 0, frasco: +v.stock.frasco || 0};
     const p = PRODUCTS.find(x => x.id === id);
@@ -520,7 +545,7 @@ function applyInventory(data){
       if(+v.precio.frasco && FRASCO[id]) FRASCO[id] = +v.precio.frasco;
     }
   }
-  AGOTADO.frascos = !Object.keys(STOCK).some(id => stockOf(id, "frasco") > 0);
+  AGOTADO.frascos = !Object.keys(FRASCO).some(id => stockOf(id, "frasco") > 0 && !(PRODUCTS.find(x => x.id === id) || {}).oculto);
 }
 function loadInventory(){
   fetch("inventario.json?t=" + Date.now(), {cache: "no-store"})
@@ -533,9 +558,9 @@ function loadInventory(){
         const [id, kind] = k.split("-");
         if(v.kind !== "kit" && STOCK[id]) v.max = stockOf(id, kind === "frasco" ? "frasco" : Number(kind));
       }
-      showHero(heroIdx); renderGrid(); renderBottles(); renderKits(); renderOrder();
+      heroIdx = Math.min(heroIdx, DECANTS().length - 1); renderPicker(); showHero(heroIdx); renderGrid(); renderBottles(); renderKits(); renderOrder();
     })
-    .catch(() => {});
+    .catch(e => console.error("inventario.json", e));
 }
 const KITS = [
   {id:"kit-descubre", name:"Kit Descubre", price:299, items:["Yara 5 ml","Khamrah 5 ml","Odyssey Homme White 5 ml"]},
@@ -586,10 +611,10 @@ function pyrHTML(p){
 }
 let heroIdx = 0, heroTimer = null;
 function renderPicker(){
-  document.getElementById("picker").innerHTML = PRODUCTS.map((p,i) => `<button type="button" data-hero="${i}" aria-pressed="${i===heroIdx}"><i style="background:${p.liq}"></i>${p.name}</button>`).join("");
+  document.getElementById("picker").innerHTML = DECANTS().map((p,i) => `<button type="button" data-hero="${i}" aria-pressed="${i===heroIdx}"><i style="background:${p.liq}"></i>${p.name}</button>`).join("");
 }
 function showHero(i){
-  heroIdx = i; const p = PRODUCTS[i];
+  heroIdx = i; const p = DECANTS()[i]; if(!p) return;
   document.getElementById("waveA").setAttribute("fill", p.liq);
   document.getElementById("waveB").setAttribute("fill", p.liq);
   document.querySelectorAll("#picker button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.hero) === i));
@@ -599,11 +624,13 @@ function showHero(i){
 }
 function startHero(){
   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  heroTimer = setInterval(() => showHero((heroIdx + 1) % PRODUCTS.length), 4200);
+  heroTimer = setInterval(() => showHero((heroIdx + 1) % DECANTS().length), 4200);
 }
 
 function renderShelf(){
-  const order5 = ["hawas","odyssey","khamrah","nebras","yara"], heights = [150,190,230,190,150];
+  const pref = ["hawas","odyssey","khamrah","nebras","yara"], heights = [150,190,230,190,150];
+  const vis = DECANTS(), order5 = pref.filter(id => vis.some(p => p.id === id));
+  for(const p of vis) if(order5.length < 5 && !order5.includes(p.id)) order5.push(p.id);
   document.getElementById("shelf").innerHTML = order5.map((id,i) => {
     const p = PRODUCTS.find(x => x.id === id);
     return `<figure>${vialSVG(p.liq, LEVEL[10], heights[i], true, .15*i)}<figcaption>${p.name.replace(" Homme White","")}</figcaption></figure>`;
@@ -625,7 +652,7 @@ function stockNote(id){
 
 function renderGrid(){
   const g = document.getElementById("grid");
-  g.innerHTML = PRODUCTS.filter(match).map(p => {
+  g.innerHTML = DECANTS().filter(match).map(p => {
     if(!chosen[p.id]) chosen[p.id] = (stockOf(p.id, 5) > 0 || stockOf(p.id, 10) <= 0) ? 5 : 10;
     const ml = chosen[p.id];
     return `<article class="card" id="card-${p.id}">
@@ -660,7 +687,7 @@ function renderBottles(){
   document.getElementById("bottlesNote").textContent = AGOTADO.frascos
     ? "Por ahora los frascos completos están agotados. Escríbenos por WhatsApp y te avisamos cuando vuelvan."
     : "Frascos sujetos a existencia. Te confirmamos disponibilidad por WhatsApp antes de pagar.";
-  document.getElementById("bottles").innerHTML = PRODUCTS.filter(p => FRASCO[p.id] && match(p)).map(p => `<article class="card bottle${stockOf(p.id, "frasco") > 0 ? "" : " sold"}">
+  document.getElementById("bottles").innerHTML = VISIBLES().filter(p => FRASCO[p.id] && match(p)).map(p => `<article class="card bottle${stockOf(p.id, "frasco") > 0 ? "" : " sold"}">
       <div class="top-part">
         ${p.img
           ? `<div class="stage has-img"><span class="who">${p.tag}</span><img class="photo" src="${p.img}" alt="Frasco completo de ${p.name} de ${p.house}"></div>`
