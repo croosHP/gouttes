@@ -649,8 +649,8 @@ function viewVentas(){
 
 /* ---------- proveedores ---------- */
 const compraSub = c => c.items.reduce((s, i) => s + (+i.total || 0), 0);
-/* Seguro del pedido: un % de lo que costaron los productos (ej. Framora cobra 2%). */
-const compraSeguro = c => c.seguro ? Math.round(compraSub(c) * (+c.seguroPct || 0)) / 100 : 0;
+/* Seguro del pedido: un % de los productos más el envío (ej. Framora cobra 2% sobre todo). */
+const compraSeguro = c => c.seguro ? Math.round((compraSub(c) + (+c.envio || 0)) * (+c.seguroPct || 0)) / 100 : 0;
 const compraTotal = c => compraSub(c) + (+c.envio || 0) + compraSeguro(c);
 function destinos(){
   const g = [["Piezas", datos.piezas.map(x => [`pieza|${x.id}`, x.nombre])],
@@ -825,7 +825,7 @@ function refreshCompraCalc(){
 function segBoxHTML(d){
   const pv = provPorNombre(d.proveedor), pct = +d.seguroPct || 0;
   return `<label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-top:10px"><input type="checkbox" id="cpSeg" data-cf="seguro"${d.seguro ? " checked" : ""}> Pedido asegurado${pct ? ` (+${pct}%)` : ""}</label>
-    ${d.seguro ? `<div class="row" style="margin-top:6px"><div style="flex:0 1 220px"><label class="f" for="cpSegP">% del seguro sobre los productos</label><input class="in" id="cpSegP" type="number" inputmode="decimal" step="0.1" min="0" data-cf="seguroPct" value="${esc(d.seguroPct)}" placeholder="Ej. 2"></div></div>` : ""}
+    ${d.seguro ? `<div class="row" style="margin-top:6px"><div style="flex:0 1 220px"><label class="f" for="cpSegP">% del seguro sobre productos y envío</label><input class="in" id="cpSegP" type="number" inputmode="decimal" step="0.1" min="0" data-cf="seguroPct" value="${esc(d.seguroPct)}" placeholder="Ej. 2"></div></div>` : ""}
     ${pv && +pv.seguroPct && !d.seguro ? `<p class="hint" style="margin:4px 0 0">${esc(pv.nombre)} te ofrece asegurar el pedido por ${+pv.seguroPct}%.</p>` : ""}`;
 }
 /* Al escribir el proveedor o marcar el seguro, se toma el % que tienes guardado para ese proveedor. */
