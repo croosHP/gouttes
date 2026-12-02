@@ -113,15 +113,31 @@ textarea.in{min-height:90px; resize:vertical}
 .tag{font-size:.72rem; font-weight:700; padding:2px 7px; border-radius:6px; margin-left:6px}
 .tag.low{background:var(--amarillo-bg); color:#8a5a12}
 .tag.out{background:var(--rojo-bg); color:var(--rojo)}
-@media (max-width:420px){
-  .vt th,.vt td{padding-left:2px; padding-right:2px}
-  .vt td:first-child{white-space:normal; font-size:.84rem}
-  .step button{width:28px}
-  .step input{width:34px}
-  .money{padding-left:5px}
-  .money input{width:44px; padding-right:2px}
-  .lines li{grid-template-columns:1fr}
-  .prod{padding:14px 10px}
+@media (max-width:420px){ .lines li{grid-template-columns:1fr} }
+/* Filas del inventario: cuadrícula que nunca se sale de su tarjeta */
+input[type=number]{-moz-appearance:textfield; appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+.invgrid{display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(min(100%,470px),1fr))}
+.card{min-width:0}
+.vhead,.vrow{display:grid; grid-template-columns:minmax(0,1fr) 120px 96px 96px; gap:10px; align-items:center}
+.vrow.pz,.vhead.pz{grid-template-columns:minmax(0,1fr) 120px 96px 32px}
+.vhead{font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; color:var(--gris); font-weight:600; padding:2px 0 6px}
+.vrow{padding:8px 0; border-top:1px solid var(--linea)}
+.vname{font-weight:600; display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; min-width:0; overflow-wrap:anywhere}
+.vname .tag{margin-left:0}
+.vcell{min-width:0}
+.vcell .ml{display:none}
+.vrow .step{display:flex; width:100%}
+.vrow .step input{flex:1; min-width:0; width:auto}
+.vrow .money{display:flex; width:100%}
+.vrow .money input{flex:1; min-width:0; width:auto}
+@media (max-width:540px){
+  .vhead{display:none}
+  .vrow,.vrow.pz{grid-template-columns:1fr 1fr 1fr; gap:6px 8px; padding:10px 0}
+  .vrow.pz{grid-template-columns:1.3fr 1fr 32px}
+  .vname{grid-column:1/-1}
+  .vcell .ml{display:block; font-size:.68rem; text-transform:uppercase; letter-spacing:.06em; color:var(--gris); font-weight:600; margin-bottom:3px}
+  .vrow .step button{width:30px}
 }
 .savebar{position:fixed; left:0; right:0; bottom:0; z-index:25; background:var(--noche); color:var(--arena); padding:12px 0 calc(12px + env(safe-area-inset-bottom)); display:none}
 .savebar.on{display:block}
@@ -529,20 +545,20 @@ function viewInventario(){
   const upd = inv.actualizado ? new Date(inv.actualizado).toLocaleString("es-MX",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "nunca desde la app";
   const total = Object.values(d.inv.productos).reduce((s,p) => s + KINDS.reduce((t,[k]) => t + (+p.stock[k]||0), 0), 0);
   const valor = Object.entries(d.inv.productos).reduce((s,[id,p]) => s + KINDS.reduce((t,[k]) => t + (+p.stock[k]||0) * (+(d.costos[id]?.[k])||0), 0), 0);
-  return subtabs + `<div class="head"><div><h1>Decants</h1><p>Lo que guardes aquí es lo que ve el sitio. Cuando subes decants de 5 o 10 ml se descuentan sus piezas (frasco, etiqueta, bolsa y tarjeta). Última publicación: ${esc(upd)}.</p></div><a class="btn ghost" href="../" target="_blank" rel="noopener">Ver el sitio</a></div>
+  return subtabs + `<div class="head"><div><h1>Decants</h1><p>Lo que guardes aquí es lo que ve el sitio. Cuando subes decants de 5 o 10 ml se descuentan sus piezas (frasco, etiqueta, bolsa y tarjeta). Última publicación: ${esc(upd)}</p></div><a class="btn ghost" href="../" target="_blank" rel="noopener">Ver el sitio</a></div>
   <div class="grid kpis" style="margin-bottom:12px">
     <div class="card kpi"><div class="l">Piezas en existencia</div><div class="v num">${total}</div></div>
     <div class="card kpi"><div class="l">Valor a costo</div><div class="v num">${valor ? money(valor) : "—"}</div><div class="s">${valor ? "" : "pon tus costos para verlo"}</div></div>
   </div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))">
+  <div class="invgrid">
   ${Object.entries(d.inv.productos).map(([id,p]) => `<div class="card prod">
     <div class="ph"><img src="../img/${esc(id)}-decant.jpg" alt="" onerror="this.style.visibility='hidden'"><div><h3>${esc(p.nombre)}</h3><div class="muted">${esc(p.casa || "")}</div></div></div>
-    <table class="vt"><thead><tr><th></th><th>Existencia</th><th>Precio</th><th>Costo</th></tr></thead><tbody>
-    ${KINDS.map(([k,l]) => { const n = +p.stock[k] || 0; return `<tr><td>${l}${n <= 0 ? '<span class="tag out">0</span>' : n <= POCOS ? '<span class="tag low">pocos</span>' : ""}</td>
-      <td><span class="step"><button type="button" data-step="${id}|${k}|-1" aria-label="Quitar uno de ${esc(p.nombre)} ${l}">−</button><input type="number" inputmode="numeric" data-stock="${id}|${k}" value="${n}" aria-label="Existencia ${esc(p.nombre)} ${l}"><button type="button" data-step="${id}|${k}|1" aria-label="Agregar uno de ${esc(p.nombre)} ${l}">+</button></span></td>
-      <td><span class="money">$<input type="number" inputmode="numeric" data-precio="${id}|${k}" value="${+p.precio[k] || ""}" aria-label="Precio ${esc(p.nombre)} ${l}"></span></td>
-      <td><span class="money">$<input type="number" inputmode="numeric" data-costo="${id}|${k}" value="${+(d.costos[id]?.[k]) || ""}" placeholder="—" aria-label="Costo ${esc(p.nombre)} ${l}"></span></td></tr>`; }).join("")}
-    </tbody></table></div>`).join("")}
+    <div><div class="vhead" aria-hidden="true"><span></span><span>Existencia</span><span>Precio</span><span>Costo</span></div>
+    ${KINDS.map(([k,l]) => { const n = +p.stock[k] || 0; return `<div class="vrow"><div class="vname">${l}${n <= 0 ? '<span class="tag out">Agotado</span>' : n <= POCOS ? '<span class="tag low">Pocos</span>' : ""}</div>
+      <div class="vcell"><span class="ml">Existencia</span><span class="step"><button type="button" data-step="${id}|${k}|-1" aria-label="Quitar uno de ${esc(p.nombre)} ${l}">−</button><input type="number" inputmode="numeric" data-stock="${id}|${k}" value="${n}" aria-label="Existencia ${esc(p.nombre)} ${l}"><button type="button" data-step="${id}|${k}|1" aria-label="Agregar uno de ${esc(p.nombre)} ${l}">+</button></span></div>
+      <div class="vcell"><span class="ml">Precio</span><span class="money">$<input type="number" inputmode="numeric" data-precio="${id}|${k}" value="${+p.precio[k] || ""}" aria-label="Precio ${esc(p.nombre)} ${l}"></span></div>
+      <div class="vcell"><span class="ml">Costo</span><span class="money">$<input type="number" inputmode="numeric" data-costo="${id}|${k}" value="${+(d.costos[id]?.[k]) || ""}" placeholder="—" aria-label="Costo ${esc(p.nombre)} ${l}"></span></div></div>`; }).join("")}
+    </div></div>`).join("")}
   </div>
   <p class="hint">El costo es privado: solo se guarda en tus datos, nunca en el sitio. Sirve para calcular tu ganancia.</p>
   <div class="card" style="margin-top:12px"><h2>Movimientos recientes</h2>${movList()}</div>`;
@@ -563,12 +579,12 @@ function viewPiezas(d){
   <div class="grid two" style="margin-top:0">
     <div class="grid" style="align-content:start">
     ${G.map(([g, titulo]) => { const xs = d.piezas.filter(x => (x.grupo || "otros") === g); if(!xs.length) return "";
-      return `<div class="card"><h2>${titulo}</h2><table class="vt"><thead><tr><th></th><th>Existencia</th><th>Costo c/u</th><th></th></tr></thead><tbody>
-      ${xs.map(x => { const n = +x.stock || 0, min = x.min ?? PIEZA_MIN; return `<tr><td>${esc(x.nombre)}${n <= 0 ? '<span class="tag out">0</span>' : n <= min ? '<span class="tag low">pocas</span>' : ""}</td>
-        <td><span class="step"><button type="button" data-pstep="${esc(x.id)}|-1" aria-label="Quitar uno de ${esc(x.nombre)}">−</button><input type="number" inputmode="numeric" data-pstock="${esc(x.id)}" value="${n}" aria-label="Existencia ${esc(x.nombre)}"><button type="button" data-pstep="${esc(x.id)}|1" aria-label="Agregar uno de ${esc(x.nombre)}">+</button></span></td>
-        <td><span class="money">$<input type="number" inputmode="decimal" step="0.01" data-pcosto="${esc(x.id)}" value="${+x.costo || ""}" placeholder="—" aria-label="Costo ${esc(x.nombre)}"></span></td>
-        <td>${x.id.startsWith("tarjeta-") || ["frasco-5","frasco-10","etiqueta","bolsa"].includes(x.id) ? "" : `<button type="button" class="x" style="font-size:1.2rem" data-pdel="${esc(x.id)}" aria-label="Quitar ${esc(x.nombre)}">×</button>`}</td></tr>`; }).join("")}
-      </tbody></table></div>`; }).join("")}
+      return `<div class="card"><h2>${titulo}</h2><div class="vhead pz" aria-hidden="true"><span></span><span>Existencia</span><span>Costo c/u</span><span></span></div>
+      ${xs.map(x => { const n = +x.stock || 0, min = x.min ?? PIEZA_MIN; return `<div class="vrow pz"><div class="vname">${esc(x.nombre)}${n <= 0 ? '<span class="tag out">Sin piezas</span>' : n <= min ? '<span class="tag low">Pocas</span>' : ""}</div>
+        <div class="vcell"><span class="ml">Existencia</span><span class="step"><button type="button" data-pstep="${esc(x.id)}|-1" aria-label="Quitar uno de ${esc(x.nombre)}">−</button><input type="number" inputmode="numeric" data-pstock="${esc(x.id)}" value="${n}" aria-label="Existencia ${esc(x.nombre)}"><button type="button" data-pstep="${esc(x.id)}|1" aria-label="Agregar uno de ${esc(x.nombre)}">+</button></span></div>
+        <div class="vcell"><span class="ml">Costo c/u</span><span class="money">$<input type="number" inputmode="decimal" step="0.01" data-pcosto="${esc(x.id)}" value="${+x.costo || ""}" placeholder="—" aria-label="Costo ${esc(x.nombre)}"></span></div>
+        <div class="vcell">${x.id.startsWith("tarjeta-") || ["frasco-5","frasco-10","etiqueta","bolsa"].includes(x.id) ? "" : `<button type="button" class="x" style="font-size:1.2rem" data-pdel="${esc(x.id)}" aria-label="Quitar ${esc(x.nombre)}">×</button>`}</div></div>`; }).join("")}
+      </div>`; }).join("")}
     </div>
     <div class="grid" style="align-content:start">
       <div class="card"><h2>Te alcanza para armar</h2><ul class="list">${posibles}</ul><p class="hint">Según tus frascos, etiquetas, bolsas y tarjetas. No cuenta el perfume que tengas.</p></div>
