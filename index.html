@@ -507,6 +507,36 @@ const STOCK = {
 const POCOS = 3; // muestra "¡Últimas N!" cuando quedan esto o menos
 const stockOf = (id, kind) => (STOCK[id] && STOCK[id][kind]) || 0;
 const AGOTADO = {frascos: !Object.keys(STOCK).some(id => stockOf(id, "frasco") > 0)};
+/* El inventario y los precios vivos vienen de inventario.json, que actualiza la app de administración (/admin).
+   Los valores de arriba solo se usan si ese archivo no carga. */
+function applyInventory(data){
+  if(!data || !data.productos) return;
+  for(const [id, v] of Object.entries(data.productos)){
+    if(v.stock) STOCK[id] = {5: +v.stock["5"] || 0, 10: +v.stock["10"] || 0, frasco: +v.stock.frasco || 0};
+    const p = PRODUCTS.find(x => x.id === id);
+    if(p && v.precio){
+      if(+v.precio["5"]) p.p[5] = +v.precio["5"];
+      if(+v.precio["10"]) p.p[10] = +v.precio["10"];
+      if(+v.precio.frasco && FRASCO[id]) FRASCO[id] = +v.precio.frasco;
+    }
+  }
+  AGOTADO.frascos = !Object.keys(STOCK).some(id => stockOf(id, "frasco") > 0);
+}
+function loadInventory(){
+  fetch("inventario.json?t=" + Date.now(), {cache: "no-store"})
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if(!data) return;
+      applyInventory(data);
+      for(const id of Object.keys(chosen)) delete chosen[id];
+      for(const [k, v] of order){
+        const [id, kind] = k.split("-");
+        if(v.kind !== "kit" && STOCK[id]) v.max = stockOf(id, kind === "frasco" ? "frasco" : Number(kind));
+      }
+      showHero(heroIdx); renderGrid(); renderBottles(); renderKits(); renderOrder();
+    })
+    .catch(() => {});
+}
 const KITS = [
   {id:"kit-descubre", name:"Kit Descubre", price:299, items:["Yara 5 ml","Khamrah 5 ml","Odyssey Homme White 5 ml"]},
   {id:"kit-completo", name:"Kit Completo", price:499, items:["Yara 5 ml","Khamrah 5 ml","Odyssey Homme White 5 ml","Nebras 5 ml","Hawas Ice 5 ml"]},
@@ -679,7 +709,9 @@ function renderKits(){
       <ul>${x.items.map(i => { const p = priceOf(i); return `<li><i style="background:${p ? p.liq : "#D9984F"}"></i>${i}</li>`; }).join("")}</ul>
       ${x.options ? `<label class="pick" for="sel-${x.id}">Elige tu frasco</label>
       <select id="sel-${x.id}" class="select" data-sel="${x.id}">${x.options.map((o,i) => `<option value="${i}">${o.frasco} · ${money(o.price)}</option>`).join("")}</select>` : ""}
-      <button type="button" class="btn amber" data-kit="${x.id}">Agregar kit</button>
+      ${!x.options && !prods.every(p => stockOf(p.id, 5) > 0)
+        ? `<button type="button" class="btn amber" disabled>Agotado</button>`
+        : `<button type="button" class="btn amber" data-kit="${x.id}">Agregar kit</button>`}
       ${x.special ? `<p class="note">Lo pedimos para ti al confirmar tu pago y te avisamos la fecha de entrega por WhatsApp.</p>` : ""}
     </article>`;
   }).join("");
@@ -822,6 +854,7 @@ renderGrid();
 renderBottles();
 renderKits();
 renderOrder();
+loadInventory();
 </script>
 </body>
 </html>
