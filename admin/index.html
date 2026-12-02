@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#16150F">
+<title>Gouttes Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --noche:#16150F; --noche-2:#211F18; --ambar-claro:#D9984F; --ambar:#A8641F;
+  --arena:#F6F5F2; --blanco:#FFFFFF; --linea:#E4E1DA; --gris:#6D6A62;
+  --verde:#2F7D4F; --verde-bg:#E6F2EA; --rojo:#B23A2E; --rojo-bg:#F8E6E3; --azul:#2D5F8A; --azul-bg:#E5EEF6; --amarillo-bg:#FBF0DF;
+  --display:"Cormorant Garamond", Garamond, Georgia, serif;
+  --body:"Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--arena); color:var(--noche); font:15px/1.45 var(--body); -webkit-font-smoothing:antialiased; padding-bottom:84px}
+button,input,select,textarea{font:inherit; color:inherit}
+h1,h2,h3{font-family:var(--display); font-weight:600; margin:0; line-height:1.1}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1080px; margin:0 auto; padding:0 16px}
+header.top{background:var(--noche); color:var(--arena); position:sticky; top:0; z-index:20}
+header.top .wrap{display:flex; align-items:center; gap:16px; min-height:58px}
+.brand{font-family:var(--display); font-size:1.5rem; letter-spacing:.02em; display:flex; align-items:center; gap:8px; margin-right:auto}
+.brand small{font-family:var(--body); font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--ambar-claro)}
+nav.tabs{display:flex; gap:4px}
+nav.tabs button{background:none; border:0; color:#C9C4B6; padding:8px 12px; border-radius:8px; cursor:pointer; font-weight:600; font-size:.9rem; display:flex; gap:6px; align-items:center}
+nav.tabs button[aria-current="page"]{background:var(--noche-2); color:var(--ambar-claro)}
+nav.tabs svg{width:18px; height:18px}
+.sync{font-size:.78rem; color:#9E988A; white-space:nowrap}
+.sync b{color:var(--ambar-claro); font-weight:600}
+@media (max-width:760px){
+  nav.tabs{position:fixed; left:0; right:0; bottom:0; background:var(--noche); justify-content:space-around; padding:6px 4px calc(6px + env(safe-area-inset-bottom)); z-index:30; border-top:1px solid #2c2a22}
+  nav.tabs button{flex-direction:column; gap:2px; font-size:.72rem; padding:6px 8px; flex:1}
+  nav.tabs svg{width:22px; height:22px}
+  .sync{display:none}
+}
+main{padding:22px 0 40px}
+.head{display:flex; align-items:end; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px}
+.head h1{font-size:2rem}
+.head p{margin:4px 0 0; color:var(--gris)}
+.card{background:var(--blanco); border:1px solid var(--linea); border-radius:14px; padding:16px}
+.grid{display:grid; gap:12px}
+.kpis{grid-template-columns:repeat(4,1fr)}
+@media (max-width:860px){ .kpis{grid-template-columns:repeat(2,1fr)} }
+.kpi .l{font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--gris); font-weight:600}
+.kpi .v{font-size:1.7rem; font-weight:700; margin-top:4px; letter-spacing:-.01em}
+.kpi .s{font-size:.82rem; color:var(--gris)}
+.two{grid-template-columns:1.2fr 1fr; margin-top:12px}
+@media (max-width:860px){ .two{grid-template-columns:1fr} }
+.card h2{font-size:1.35rem; margin-bottom:10px}
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:6px; border:1px solid var(--noche); background:var(--noche); color:var(--arena); padding:10px 16px; border-radius:10px; font-weight:600; cursor:pointer; text-decoration:none; font-size:.92rem; min-height:42px}
+.btn.amber{background:var(--ambar-claro); border-color:var(--ambar-claro); color:var(--noche)}
+.btn.ghost{background:transparent; color:var(--noche); border-color:var(--linea)}
+.btn.small{padding:6px 10px; min-height:34px; font-size:.84rem}
+.btn.danger{background:transparent; color:var(--rojo); border-color:#E8C4BE}
+.btn:disabled{opacity:.45; cursor:not-allowed}
+.btn.wide{width:100%}
+label.f{display:block; font-size:.8rem; font-weight:600; color:var(--gris); margin:0 0 4px}
+.in{width:100%; border:1px solid var(--linea); background:var(--blanco); border-radius:10px; padding:9px 11px; min-height:42px}
+.in:focus{outline:2px solid var(--ambar-claro); outline-offset:0; border-color:transparent}
+textarea.in{min-height:90px; resize:vertical}
+.row{display:flex; gap:10px; flex-wrap:wrap; align-items:end}
+.row > *{flex:1 1 160px}
+.pill{display:inline-block; padding:3px 9px; border-radius:99px; font-size:.75rem; font-weight:700; letter-spacing:.02em; white-space:nowrap}
+.p-pendiente{background:var(--amarillo-bg); color:#8a5a12}
+.p-pagado{background:var(--azul-bg); color:var(--azul)}
+.p-entregado{background:var(--verde-bg); color:var(--verde)}
+.p-cancelado{background:#EEECE8; color:var(--gris); text-decoration:line-through}
+.list{list-style:none; margin:0; padding:0}
+.list li{display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid var(--linea); align-items:center}
+.list li:last-child{border-bottom:0}
+.muted{color:var(--gris)}
+.empty{color:var(--gris); padding:12px 0; font-size:.92rem}
+.bar{height:10px; background:#EEECE8; border-radius:99px; overflow:hidden; margin:6px 0 2px}
+.bar > i{display:block; height:100%; background:var(--ambar-claro); border-radius:99px; transition:width .4s}
+.bar.done > i{background:var(--verde)}
+.goal{padding:10px 0; border-bottom:1px solid var(--linea)}
+.goal:last-child{border-bottom:0}
+.goal .t{display:flex; justify-content:space-between; gap:8px; font-weight:600}
+.goal .t span{font-weight:500; color:var(--gris); font-size:.88rem}
+.chips{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px}
+.chip{border:1px solid var(--linea); background:var(--blanco); border-radius:99px; padding:6px 12px; font-weight:600; font-size:.85rem; cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--noche); color:var(--arena); border-color:var(--noche)}
+.order{display:grid; grid-template-columns:1fr auto; gap:6px 12px}
+.order + .order{margin-top:10px}
+.order .who{font-weight:700}
+.order .meta{font-size:.84rem; color:var(--gris)}
+.order .items{grid-column:1/-1; font-size:.88rem; color:#3b3932}
+.order .acts{grid-column:1/-1; display:flex; gap:6px; flex-wrap:wrap; align-items:center}
+.order .acts select{min-height:34px; padding:4px 8px; border-radius:8px; border:1px solid var(--linea); background:var(--blanco); font-weight:600; font-size:.84rem}
+.total{font-weight:700; font-size:1.1rem; text-align:right}
+.prod{display:grid; gap:10px}
+.prod .ph{display:flex; align-items:center; gap:12px}
+.prod .ph img{width:52px; height:52px; object-fit:cover; border-radius:10px; background:#eee}
+.prod .ph h3{font-size:1.3rem}
+.prod .ph .muted{font-size:.82rem}
+.vt{width:100%; border-collapse:collapse; font-size:.9rem}
+.vt th{text-align:left; font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; color:var(--gris); font-weight:600; padding:4px 4px 6px}
+.vt td{padding:6px 4px; border-top:1px solid var(--linea); vertical-align:middle}
+.vt td:first-child{font-weight:600; white-space:nowrap}
+.step{display:inline-flex; align-items:center; border:1px solid var(--linea); border-radius:10px; overflow:hidden; background:var(--blanco)}
+.step button{border:0; background:var(--arena); width:34px; height:36px; cursor:pointer; font-size:1.1rem; font-weight:700}
+.step input{width:46px; border:0; text-align:center; height:36px; font-weight:700; -moz-appearance:textfield}
+.step input::-webkit-outer-spin-button,.step input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+.money{display:inline-flex; align-items:center; border:1px solid var(--linea); border-radius:10px; background:var(--blanco); padding-left:8px; color:var(--gris)}
+.money input{width:64px; border:0; height:36px; padding:0 6px 0 2px; background:transparent; color:var(--noche)}
+.tag{font-size:.72rem; font-weight:700; padding:2px 7px; border-radius:6px; margin-left:6px}
+.tag.low{background:var(--amarillo-bg); color:#8a5a12}
+.tag.out{background:var(--rojo-bg); color:var(--rojo)}
+@media (max-width:420px){
+  .vt th,.vt td{padding-left:2px; padding-right:2px}
+  .vt td:first-child{white-space:normal; font-size:.84rem}
+  .step button{width:28px}
+  .step input{width:34px}
+  .money{padding-left:5px}
+  .money input{width:44px; padding-right:2px}
+  .lines li{grid-template-columns:1fr}
+  .prod{padding:14px 10px}
+}
+.savebar{position:fixed; left:0; right:0; bottom:0; z-index:25; background:var(--noche); color:var(--arena); padding:12px 0 calc(12px + env(safe-area-inset-bottom)); display:none}
+.savebar.on{display:block}
+.savebar .wrap{display:flex; align-items:center; gap:12px; justify-content:space-between; flex-wrap:wrap}
+@media (max-width:760px){ .savebar{bottom:64px; padding-bottom:12px} }
+.modal{position:fixed; inset:0; background:rgba(22,21,15,.55); z-index:50; display:none; align-items:flex-start; justify-content:center; overflow:auto; padding:24px 12px}
+.modal.on{display:flex}
+.sheet{background:var(--arena); border-radius:16px; width:100%; max-width:680px; padding:18px 16px 20px; box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.sheet .sh{display:flex; justify-content:space-between; align-items:center; margin-bottom:12px}
+.sheet h2{font-size:1.6rem}
+.x{border:0; background:none; font-size:1.6rem; cursor:pointer; line-height:1; padding:4px 8px}
+.sec{margin-top:14px}
+.sec > h3{font-family:var(--body); font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--gris); margin-bottom:8px}
+.lines{list-style:none; margin:0; padding:0}
+.lines li{background:var(--blanco); border:1px solid var(--linea); border-radius:10px; padding:10px; display:grid; grid-template-columns:1fr auto; gap:6px 10px; align-items:center}
+.lines li + li{margin-top:6px}
+.lines .nav{grid-column:1/-1; display:flex; gap:6px; flex-wrap:wrap; font-size:.84rem}
+.lines .nav select{flex:1 1 140px; min-height:34px; border-radius:8px; border:1px solid var(--linea); background:var(--blanco)}
+.sumline{display:flex; justify-content:space-between; padding:4px 0}
+.sumline.big{font-weight:700; font-size:1.15rem; border-top:1px solid var(--linea); margin-top:4px; padding-top:8px}
+.toast{position:fixed; left:50%; top:70px; transform:translateX(-50%) translateY(-20px); background:var(--noche); color:var(--arena); padding:10px 16px; border-radius:10px; font-weight:600; opacity:0; transition:.25s; z-index:80; pointer-events:none; max-width:calc(100% - 32px); text-align:center}
+.toast.on{opacity:1; transform:translateX(-50%)}
+.toast.err{background:var(--rojo)}
+.setup{max-width:560px; margin:40px auto; padding:0 16px}
+.setup .card{padding:22px}
+.setup h1{font-size:2.2rem}
+.setup ol{padding-left:20px; margin:10px 0 16px}
+.setup li{margin-bottom:8px}
+.setup code{background:#EEECE8; padding:1px 5px; border-radius:5px; font-size:.86em}
+.setup a{color:var(--ambar)}
+.hint{font-size:.84rem; color:var(--gris); margin-top:6px}
+.bigdrop{display:flex; justify-content:center; margin-bottom:8px}
+details.how summary{cursor:pointer; font-weight:600; color:var(--ambar); margin:6px 0}
+.demo-banner{background:var(--amarillo-bg); color:#6d470e; font-size:.85rem; padding:8px 0; text-align:center}
+.demo-banner button{background:none; border:0; text-decoration:underline; cursor:pointer; color:inherit; font-weight:700}
+.loading{padding:60px 0; text-align:center; color:var(--gris)}
+.searchrow{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+.searchrow .in{flex:1 1 220px}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading">Cargando…</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal" id="modal" aria-hidden="true"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="sheet"></div></div>
+
+<script>
+/* ============ Gouttes Admin ============
+   Inventario, pedidos y metas.
+   - El inventario y los precios se guardan en /inventario.json del repo del sitio (público). El sitio lo lee al cargar.
+   - Pedidos, clientes, costos y metas se guardan en datos.json de un repo PRIVADO (gouttes-datos).
+   - Todo se guarda con la API de GitHub usando un token que solo vive en este navegador. */
+const CFG_KEY = "gouttes-admin-cfg";
+const DEMO_KEY = "gouttes-admin-demo";
+const DEFAULT_CFG = {owner:"croosHP", sitio:"gouttes", datos:"gouttes-datos", token:""};
+const KINDS = [["5","5 ml"],["10","10 ml"],["frasco","Frasco 100 ml"]];
+const ESTADOS = [["pendiente","Pendiente"],["pagado","Pagado"],["entregado","Entregado"],["cancelado","Cancelado"]];
+const PAGOS = [["transferencia","Transferencia"],["deposito","Depósito"],["efectivo","Efectivo"]];
+const POCOS = 3;
+const KITS = [
+  {id:"kit-descubre", nombre:"Kit Descubre", precio:299, comps:["yara","khamrah","odyssey"]},
+  {id:"kit-completo", nombre:"Kit Completo", precio:499, comps:["yara","khamrah","odyssey","nebras","hawas"]},
+  {id:"kit-navidad", nombre:"Kit Navidad", navidad:true, precios:{yara:899, khamrah:949, odyssey:949, nebras:1149, hawas:1199}}
+];
+const FALLBACK_INV = {actualizado:null, productos:{
+  yara:{nombre:"Yara",casa:"Lattafa",stock:{5:12,10:0,frasco:0},precio:{5:75,10:160,frasco:660}},
+  khamrah:{nombre:"Khamrah",casa:"Lattafa",stock:{5:12,10:0,frasco:0},precio:{5:80,10:195,frasco:730}},
+  odyssey:{nombre:"Odyssey Homme White",casa:"Armaf",stock:{5:12,10:0,frasco:0},precio:{5:80,10:180,frasco:740}},
+  nebras:{nombre:"Nebras",casa:"Lattafa",stock:{5:12,10:0,frasco:0},precio:{5:95,10:210,frasco:910}},
+  hawas:{nombre:"Hawas Ice",casa:"Rasasi",stock:{5:12,10:0,frasco:0},precio:{5:95,10:210,frasco:940}}
+}};
+const emptyDatos = () => ({version:1, pedidos:[], movimientos:[], costos:{}, metas:{mensual:{}, otras:[]}});
+
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "$" + Math.round(Number(n) || 0).toLocaleString("es-MX");
+const today = () => new Date().toLocaleDateString("en-CA");
+const monthOf = d => String(d || "").slice(0, 7);
+const curMonth = () => today().slice(0, 7);
+const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const monthName = m => { const [y, mm] = m.split("-"); return `${MESES[+mm - 1]} ${y}`; };
+const fmtDate = d => { if(!d) return ""; const [y,m,dd] = d.split("-"); return `${+dd} ${MESES[+m-1].slice(0,3)}`; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clone = o => JSON.parse(JSON.stringify(o));
+const kindLabel = k => k === "frasco" ? "Frasco 100 ml" : `${k} ml`;
+const safeLS = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+let toastT;
+function toast(msg, err){
+  const t = $("#toast"); t.textContent = msg; t.className = "toast on" + (err ? " err" : "");
+  clearTimeout(toastT); toastT = setTimeout(() => t.className = "toast" + (err ? " err" : ""), err ? 5000 : 2400);
+}
+function b64encode(str){
+  const bytes = new TextEncoder().encode(str); let bin = "";
+  for(let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function b64decode(b64){
+  const bin = atob(b64.replace(/\s/g, "")); const bytes = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+/* ---------- almacenamiento ---------- */
+let cfg = Object.assign({}, DEFAULT_CFG, safeLS.get(CFG_KEY) || {});
+let demo = false;
+let inv = null, invSha = null, datos = null, datosSha = null;
+let lastSync = null;
+
+async function gh(method, path, body){
+  const r = await fetch("https://api.github.com" + path, {
+    method, cache:"no-store",
+    headers:{"Accept":"application/vnd.github+json", "Authorization":"Bearer " + cfg.token, "X-GitHub-Api-Version":"2022-11-28", ...(body ? {"Content-Type":"application/json"} : {})},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if(r.status === 404) return {status:404};
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok){ const e = new Error(j.message || ("Error " + r.status)); e.status = r.status; throw e; }
+  return {status:r.status, json:j};
+}
+async function ghGetFile(repo, file){
+  const r = await gh("GET", `/repos/${cfg.owner}/${repo}/contents/${file}?t=${Date.now()}`);
+  if(r.status === 404) return null;
+  return {data: JSON.parse(b64decode(r.json.content)), sha: r.json.sha};
+}
+async function ghPutFile(repo, file, obj, sha, message){
+  const r = await gh("PUT", `/repos/${cfg.owner}/${repo}/contents/${file}`, {message, content:b64encode(JSON.stringify(obj, null, 2) + "\n"), ...(sha ? {sha} : {})});
+  return r.json.content.sha;
+}
+
+async function loadAll(){
+  if(demo){
+    const d = safeLS.get(DEMO_KEY);
+    if(d){ inv = d.inv; datos = d.datos; }
+    else{
+      inv = await fetch("../inventario.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null) || clone(FALLBACK_INV);
+      datos = emptyDatos();
+    }
+    lastSync = new Date(); return;
+  }
+  const repoCheck = await gh("GET", `/repos/${cfg.owner}/${cfg.datos}`);
+  if(repoCheck.status === 404){ const e = new Error("no-datos-repo"); e.code = "no-datos-repo"; throw e; }
+  if(repoCheck.json && repoCheck.json.private === false){ const e = new Error("datos-publico"); e.code = "datos-publico"; throw e; }
+  const [a, b] = await Promise.all([ghGetFile(cfg.sitio, "inventario.json"), ghGetFile(cfg.datos, "datos.json")]);
+  if(a){ inv = a.data; invSha = a.sha; } else { inv = clone(FALLBACK_INV); invSha = null; }
+  if(b){ datos = Object.assign(emptyDatos(), b.data); datosSha = b.sha; }
+  else { datos = emptyDatos(); datosSha = await ghPutFile(cfg.datos, "datos.json", datos, null, "Crear datos de Gouttes Admin"); }
+  lastSync = new Date();
+}
+
+let saving = false;
+async function save({inventario = false, mensaje = "Actualizar datos"} = {}){
+  if(saving){ toast("Espera, se está guardando…"); return false; }
+  saving = true; renderSync("Guardando…");
+  try{
+    if(inventario) inv.actualizado = new Date().toISOString();
+    if(demo){ safeLS.set(DEMO_KEY, {inv, datos}); }
+    else{
+      if(inventario) invSha = await ghPutFile(cfg.sitio, "inventario.json", inv, invSha, "Inventario: " + mensaje);
+      datosSha = await ghPutFile(cfg.datos, "datos.json", datos, datosSha, mensaje);
+    }
+    lastSync = new Date(); renderSync();
+    return true;
+  }catch(e){
+    if(e.status === 409 || e.status === 422){
+      toast("Hubo cambios desde otro dispositivo. Recargué los datos, revisa y vuelve a intentarlo.", true);
+      await loadAll().catch(() => {}); render();
+    } else toast("No se pudo guardar: " + e.message, true);
+    renderSync();
+    return false;
+  }finally{ saving = false; }
+}
+
+/* ---------- lógica de negocio ---------- */
+const prods = () => Object.entries(inv.productos);
+const pname = id => inv.productos[id]?.nombre || id;
+const stockOf = (id, k) => +(inv.productos[id]?.stock?.[k]) || 0;
+const subtotal = o => o.items.reduce((s, i) => s + (+i.precio || 0) * (+i.qty || 0), 0);
+const totalOf = o => subtotal(o) + (+o.envio || 0);
+const piezas = o => o.items.reduce((s, i) => s + (+i.qty || 0), 0);
+function effect(o){
+  const m = {};
+  if(!o || o.estado === "cancelado") return m;
+  for(const it of o.items) for(const c of (it.comps || [])){
+    const k = c.id + "|" + c.kind; m[k] = (m[k] || 0) + c.qty * (+it.qty || 0);
+  }
+  return m;
+}
+/* Devuelve el inventario a lo que el pedido viejo tomó y descuenta lo que toma el nuevo. */
+function applyStock(oldO, newO){
+  const a = effect(oldO), b = effect(newO), cambios = [];
+  for(const k of new Set([...Object.keys(a), ...Object.keys(b)])){
+    const d = (a[k] || 0) - (b[k] || 0);
+    if(!d) continue;
+    const [id, kind] = k.split("|");
+    const p = inv.productos[id]; if(!p) continue;
+    p.stock[kind] = (+p.stock[kind] || 0) + d;
+    cambios.push({id, kind, qty:d});
+  }
+  return cambios;
+}
+function shortages(oldO, newO){
+  const a = effect(oldO), b = effect(newO), out = [];
+  for(const [k, q] of Object.entries(b)){
+    const [id, kind] = k.split("|");
+    const disponible = stockOf(id, kind) + (a[k] || 0);
+    if(q > disponible) out.push(`${pname(id)} ${kindLabel(kind)} (hay ${disponible}, pides ${q})`);
+  }
+  return out;
+}
+function logMov(tipo, ref, cambios){
+  if(!cambios.length) return;
+  datos.movimientos.unshift({fecha:new Date().toISOString(), tipo, ref, cambios});
+  datos.movimientos = datos.movimientos.slice(0, 400);
+}
+function costOf(o){
+  let c = 0, known = true;
+  for(const it of o.items) for(const comp of (it.comps || [])){
+    const v = +(datos.costos[comp.id]?.[comp.kind]);
+    if(v) c += v * comp.qty * (+it.qty || 0); else known = false;
+  }
+  return {c, known};
+}
+function monthStats(m){
+  const os = datos.pedidos.filter(o => o.estado !== "cancelado" && monthOf(o.fecha) === m);
+  const ventas = os.reduce((s, o) => s + subtotal(o), 0);
+  const pzs = os.reduce((s, o) => s + piezas(o), 0);
+  let costo = 0, completo = true;
+  for(const o of os){ const r = costOf(o); costo += r.c; if(!r.known) completo = false; }
+  const byProd = {};
+  for(const o of os) for(const it of o.items) for(const c of (it.comps || [])) byProd[c.id] = (byProd[c.id] || 0) + c.qty * it.qty;
+  return {os, ventas, pedidos:os.length, piezas:pzs, envios:os.reduce((s,o)=>s+(+o.envio||0),0), costo, completo, byProd};
+}
+
+/* ---------- interfaz ---------- */
+const ICON = {
+  inicio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+  pedidos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>',
+  inventario:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3s-6 7.5-6 11.5a6 6 0 0 0 12 0C18 10.5 12 3 12 3z"/></svg>',
+  metas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></svg>'
+};
+const TABS = [["inicio","Inicio"],["pedidos","Pedidos"],["inventario","Inventario"],["metas","Metas"]];
+let tab = (location.hash.slice(1) in ICON) ? location.hash.slice(1) : "inicio";
+let invDraft = null;       // cambios de inventario sin guardar
+let pedFiltro = "abiertos", pedBusca = "";
+let metaMes = curMonth();
+
+function shell(){
+  return `${demo ? `<div class="demo-banner">Modo prueba: los cambios se quedan en este navegador y no tocan el sitio. <button type="button" data-act="salir">Conectar de verdad</button></div>` : ""}
+  <header class="top"><div class="wrap">
+    <div class="brand">Gouttes <small>Admin</small></div>
+    <nav class="tabs" aria-label="Secciones">${TABS.map(([k,l]) => `<button type="button" data-tab="${k}" ${tab===k?'aria-current="page"':""}>${ICON[k]}<span>${l}</span></button>`).join("")}</nav>
+    <div class="sync" id="sync"></div>
+  </div></header>
+  <main><div class="wrap" id="view"></div></main>
+  <div class="savebar" id="savebar"><div class="wrap"><span id="saveMsg">Tienes cambios sin guardar en el inventario.</span><span class="row" style="flex:0 0 auto; gap:8px"><button type="button" class="btn ghost small" style="color:var(--arena)" data-act="descartar">Descartar</button><button type="button" class="btn amber" data-act="guardar-inv">Guardar y publicar en el sitio</button></span></div></div>`;
+}
+function renderSync(txt){
+  const el = $("#sync"); if(!el) return;
+  el.innerHTML = txt ? `<b>${esc(txt)}</b>` : (lastSync ? `Guardado ${lastSync.toLocaleTimeString("es-MX",{hour:"numeric",minute:"2-digit"})}` : "");
+}
+function render(){
+  if(!$("#view")) $("#app").innerHTML = shell();
+  document.querySelectorAll("nav.tabs button").forEach(b => b.dataset.tab === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  const v = $("#view");
+  v.innerHTML = tab === "inicio" ? viewInicio() : tab === "pedidos" ? viewPedidos() : tab === "inventario" ? viewInventario() : viewMetas();
+  const dirty = tab === "inventario" && !!invDraft && (JSON.stringify(invDraft.inv) !== JSON.stringify(inv) || JSON.stringify(invDraft.costos) !== JSON.stringify(datos.costos));
+  $("#savebar").classList.toggle("on", dirty);
+  renderSync();
+}
+
+function goalRow(nombre, actual, meta, fmt = x => x){
+  const pct = meta > 0 ? Math.min(100, Math.round(actual / meta * 100)) : 0;
+  return `<div class="goal"><div class="t">${esc(nombre)} <span class="num">${fmt(actual)} de ${fmt(meta)} · ${pct}%</span></div>
+    <div class="bar${pct >= 100 ? " done" : ""}"><i style="width:${pct}%"></i></div></div>`;
+}
+
+function viewInicio(){
+  const m = curMonth(), st = monthStats(m), metas = datos.metas.mensual[m] || {};
+  const abiertos = datos.pedidos.filter(o => o.estado === "pendiente" || o.estado === "pagado").sort((a,b) => a.fecha.localeCompare(b.fecha));
+  const alertas = [];
+  for(const [id, p] of prods()) for(const [k, l] of KINDS){
+    const n = stockOf(id, k);
+    if(k === "5" && n <= 0) alertas.push(`<li><span>${esc(p.nombre)} ${l}</span><span class="tag out">Agotado</span></li>`);
+    else if(n > 0 && n <= POCOS) alertas.push(`<li><span>${esc(p.nombre)} ${l}</span><span class="tag low">Quedan ${n}</span></li>`);
+  }
+  const ganancia = st.ventas - st.costo;
+  const top = Object.entries(st.byProd).sort((a,b) => b[1]-a[1]);
+  const dias = new Date(+m.slice(0,4), +m.slice(5,7), 0).getDate(), hoy = +today().slice(8,10);
+  const ritmo = hoy ? Math.round(st.ventas / hoy * dias) : 0;
+  const metaList = [];
+  if(metas.ventas) metaList.push(goalRow("Ventas", st.ventas, metas.ventas, money));
+  if(metas.pedidos) metaList.push(goalRow("Pedidos", st.pedidos, metas.pedidos));
+  if(metas.piezas) metaList.push(goalRow("Piezas vendidas", st.piezas, metas.piezas));
+  for(const g of datos.metas.otras.filter(g => !g.hecha)) metaList.push(goalRow(g.nombre, +g.actual || 0, +g.meta || 0));
+  return `<div class="head"><div><h1>Hola, Marco</h1><p>Así va ${monthName(m)}.</p></div><button type="button" class="btn amber" data-act="nuevo-pedido">+ Nuevo pedido</button></div>
+  <div class="grid kpis">
+    <div class="card kpi"><div class="l">Ventas del mes</div><div class="v num">${money(st.ventas)}</div><div class="s">A este ritmo cierras en ${money(ritmo)}</div></div>
+    <div class="card kpi"><div class="l">Pedidos</div><div class="v num">${st.pedidos}</div><div class="s">${st.piezas} piezas vendidas</div></div>
+    <div class="card kpi"><div class="l">Ticket promedio</div><div class="v num">${money(st.pedidos ? st.ventas / st.pedidos : 0)}</div><div class="s">sin contar envíos (${money(st.envios)})</div></div>
+    <div class="card kpi"><div class="l">Ganancia estimada</div><div class="v num">${st.costo ? money(ganancia) : "—"}</div><div class="s">${st.costo ? (st.completo ? "ventas menos costo" : "faltan costos de algunos productos") : "agrega tus costos en Inventario"}</div></div>
+  </div>
+  <div class="grid two">
+    <div class="card"><h2>Pedidos por entregar</h2>
+      ${abiertos.length ? abiertos.slice(0, 8).map(orderCard).join("") : `<p class="empty">No tienes pedidos abiertos.</p>`}
+      ${abiertos.length > 8 ? `<p><button type="button" class="btn ghost small" data-tab="pedidos">Ver los ${abiertos.length}</button></p>` : ""}
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card"><h2>Metas de ${MESES[+m.slice(5,7)-1]}</h2>${metaList.length ? metaList.join("") : `<p class="empty">Aún no pones metas para este mes.</p>`}<p style="margin:10px 0 0"><button type="button" class="btn ghost small" data-tab="metas">${metaList.length ? "Editar metas" : "Poner metas"}</button></p></div>
+      <div class="card"><h2>Inventario</h2>${alertas.length ? `<ul class="list">${alertas.join("")}</ul>` : `<p class="empty">Todo con buen stock.</p>`}</div>
+      <div class="card"><h2>Lo más vendido del mes</h2>${top.length ? `<ul class="list">${top.map(([id,n]) => `<li><span>${esc(pname(id))}</span><span class="num muted">${n} pzs</span></li>`).join("")}</ul>` : `<p class="empty">Todavía no hay ventas este mes.</p>`}</div>
+    </div>
+  </div>
+  ${demo ? "" : `<p style="margin-top:24px; text-align:center"><button type="button" class="btn ghost small" data-act="desconectar">Cerrar sesión en este dispositivo</button></p>`}`;
+}
+
+function itemsText(o){
+  return o.items.map(i => `${i.qty} × ${esc(i.label)}`).join(" · ");
+}
+function waLink(tel){
+  const d = String(tel || "").replace(/\D/g, "");
+  if(d.length < 10) return "";
+  return "https://wa.me/" + (d.length === 10 ? "52" + d : d);
+}
+function orderCard(o){
+  const wa = waLink(o.tel);
+  return `<div class="card order" style="padding:12px">
+    <div><div class="who">#${o.num} · ${esc(o.cliente || "Sin nombre")}</div>
+      <div class="meta">${fmtDate(o.fecha)} · ${o.entrega === "domicilio" ? "A domicilio" : "Punto de encuentro"} · ${esc((PAGOS.find(p=>p[0]===o.pago)||["",""])[1])}</div></div>
+    <div class="total num">${money(totalOf(o))}</div>
+    <div class="items">${itemsText(o)}${o.notas ? `<br><span class="muted">${esc(o.notas)}</span>` : ""}</div>
+    <div class="acts">
+      <select data-estado="${o.id}" aria-label="Estado del pedido ${o.num}" class="p-${o.estado}">${ESTADOS.map(([k,l]) => `<option value="${k}"${o.estado===k?" selected":""}>${l}</option>`).join("")}</select>
+      <button type="button" class="btn ghost small" data-edit="${o.id}">Editar</button>
+      ${wa ? `<a class="btn ghost small" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+    </div></div>`;
+}
+
+function viewPedidos(){
+  const q = pedBusca.trim().toLowerCase();
+  let os = datos.pedidos.slice().sort((a,b) => (b.fecha + b.num).localeCompare(a.fecha + a.num) || b.num - a.num);
+  if(pedFiltro === "abiertos") os = os.filter(o => o.estado === "pendiente" || o.estado === "pagado");
+  else if(pedFiltro !== "todos") os = os.filter(o => o.estado === pedFiltro);
+  if(q) os = os.filter(o => (o.cliente + " " + o.tel + " " + o.items.map(i=>i.label).join(" ") + " #" + o.num).toLowerCase().includes(q));
+  const count = k => k === "todos" ? datos.pedidos.length : k === "abiertos" ? datos.pedidos.filter(o => o.estado === "pendiente" || o.estado === "pagado").length : datos.pedidos.filter(o => o.estado === k).length;
+  const F = [["abiertos","Por entregar"],["pendiente","Pendientes de pago"],["pagado","Pagados"],["entregado","Entregados"],["cancelado","Cancelados"],["todos","Todos"]];
+  return `<div class="head"><div><h1>Pedidos</h1><p>Al registrar un pedido se descuenta del inventario y el sitio se actualiza solo.</p></div><button type="button" class="btn amber" data-act="nuevo-pedido">+ Nuevo pedido</button></div>
+  <div class="chips">${F.map(([k,l]) => `<button type="button" class="chip" data-filtro="${k}" aria-pressed="${pedFiltro===k}">${l} <span class="num">${count(k)}</span></button>`).join("")}</div>
+  <div class="searchrow"><input class="in" type="search" id="busca" placeholder="Buscar por cliente, teléfono o perfume" value="${esc(pedBusca)}"></div>
+  ${os.length ? os.map(orderCard).join("") : `<div class="card"><p class="empty">${datos.pedidos.length ? "No hay pedidos con este filtro." : "Aún no registras pedidos. Cuando te llegue uno por WhatsApp, toca “Nuevo pedido” y pega el mensaje."}</p></div>`}`;
+}
+
+function viewInventario(){
+  if(!invDraft) invDraft = {inv: clone(inv), costos: clone(datos.costos)};
+  const d = invDraft;
+  const upd = inv.actualizado ? new Date(inv.actualizado).toLocaleString("es-MX",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "nunca desde la app";
+  const total = Object.values(d.inv.productos).reduce((s,p) => s + KINDS.reduce((t,[k]) => t + (+p.stock[k]||0), 0), 0);
+  const valor = Object.entries(d.inv.productos).reduce((s,[id,p]) => s + KINDS.reduce((t,[k]) => t + (+p.stock[k]||0) * (+(d.costos[id]?.[k])||0), 0), 0);
+  return `<div class="head"><div><h1>Inventario</h1><p>Lo que guardes aquí es lo que ve el sitio. Última publicación: ${esc(upd)}.</p></div><a class="btn ghost" href="../" target="_blank" rel="noopener">Ver el sitio</a></div>
+  <div class="grid kpis" style="margin-bottom:12px">
+    <div class="card kpi"><div class="l">Piezas en existencia</div><div class="v num">${total}</div></div>
+    <div class="card kpi"><div class="l">Valor a costo</div><div class="v num">${valor ? money(valor) : "—"}</div><div class="s">${valor ? "" : "pon tus costos para verlo"}</div></div>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))">
+  ${Object.entries(d.inv.productos).map(([id,p]) => `<div class="card prod">
+    <div class="ph"><img src="../img/${esc(id)}-decant.jpg" alt="" onerror="this.style.visibility='hidden'"><div><h3>${esc(p.nombre)}</h3><div class="muted">${esc(p.casa || "")}</div></div></div>
+    <table class="vt"><thead><tr><th></th><th>Existencia</th><th>Precio</th><th>Costo</th></tr></thead><tbody>
+    ${KINDS.map(([k,l]) => { const n = +p.stock[k] || 0; return `<tr><td>${l}${n <= 0 ? '<span class="tag out">0</span>' : n <= POCOS ? '<span class="tag low">pocos</span>' : ""}</td>
+      <td><span class="step"><button type="button" data-step="${id}|${k}|-1" aria-label="Quitar uno de ${esc(p.nombre)} ${l}">−</button><input type="number" inputmode="numeric" data-stock="${id}|${k}" value="${n}" aria-label="Existencia ${esc(p.nombre)} ${l}"><button type="button" data-step="${id}|${k}|1" aria-label="Agregar uno de ${esc(p.nombre)} ${l}">+</button></span></td>
+      <td><span class="money">$<input type="number" inputmode="numeric" data-precio="${id}|${k}" value="${+p.precio[k] || ""}" aria-label="Precio ${esc(p.nombre)} ${l}"></span></td>
+      <td><span class="money">$<input type="number" inputmode="numeric" data-costo="${id}|${k}" value="${+(d.costos[id]?.[k]) || ""}" placeholder="—" aria-label="Costo ${esc(p.nombre)} ${l}"></span></td></tr>`; }).join("")}
+    </tbody></table></div>`).join("")}
+  </div>
+  <p class="hint">El costo es privado: solo se guarda en tus datos, nunca en el sitio. Sirve para calcular tu ganancia.</p>
+  <div class="card" style="margin-top:12px"><h2>Movimientos recientes</h2>${movList()}</div>`;
+}
+function movList(){
+  const ms = datos.movimientos.slice(0, 15);
+  if(!ms.length) return `<p class="empty">Aquí verás cada entrada, venta y ajuste.</p>`;
+  const T = {venta:"Venta", cancelacion:"Devuelto", entrada:"Entrada", ajuste:"Ajuste", edicion:"Pedido editado"};
+  return `<ul class="list">${ms.map(m => `<li><span><b>${T[m.tipo] || m.tipo}</b>${m.ref ? ` · ${esc(m.ref)}` : ""}<br><span class="muted" style="font-size:.84rem">${m.cambios.map(c => `${esc(pname(c.id))} ${kindLabel(c.kind)} ${c.qty > 0 ? "+" : ""}${c.qty}`).join(", ")}</span></span><span class="muted num" style="font-size:.8rem">${new Date(m.fecha).toLocaleDateString("es-MX",{day:"numeric",month:"short"})}</span></li>`).join("")}</ul>`;
+}
+
+function viewMetas(){
+  const m = metaMes, st = monthStats(m), mt = datos.metas.mensual[m] || {};
+  const months = []; const d0 = new Date(); for(let i = -3; i <= 2; i++){ const d = new Date(d0.getFullYear(), d0.getMonth() + i, 1); months.push(d.toLocaleDateString("en-CA").slice(0,7)); }
+  const otras = datos.metas.otras;
+  return `<div class="head"><div><h1>Metas</h1><p>Las metas de ventas, pedidos y piezas se llenan solas con tus pedidos.</p></div>
+    <select class="in" id="metaMes" style="max-width:200px" aria-label="Mes">${months.map(x => `<option value="${x}"${x===m?" selected":""}>${monthName(x)}</option>`).join("")}</select></div>
+  <div class="grid two" style="margin-top:0">
+    <div class="card"><h2>Metas de ${monthName(m)}</h2>
+      ${goalRow("Ventas", st.ventas, +mt.ventas || 0, money)}
+      ${goalRow("Pedidos", st.pedidos, +mt.pedidos || 0)}
+      ${goalRow("Piezas vendidas", st.piezas, +mt.piezas || 0)}
+      <form id="fMetaMes" class="row" style="margin-top:12px">
+        <div><label class="f" for="mv">Meta de ventas ($)</label><input class="in" id="mv" type="number" inputmode="numeric" min="0" value="${+mt.ventas || ""}"></div>
+        <div><label class="f" for="mp">Meta de pedidos</label><input class="in" id="mp" type="number" inputmode="numeric" min="0" value="${+mt.pedidos || ""}"></div>
+        <div><label class="f" for="mz">Meta de piezas</label><input class="in" id="mz" type="number" inputmode="numeric" min="0" value="${+mt.piezas || ""}"></div>
+        <div style="flex:0 0 auto"><button class="btn" type="submit">Guardar metas</button></div>
+      </form>
+    </div>
+    <div class="card"><h2>Otras metas</h2>
+      <p class="muted" style="margin-top:-4px; font-size:.88rem">Para lo que no sale de los pedidos: seguidores, videos publicados, clientes nuevos…</p>
+      ${otras.length ? otras.map(g => `<div class="goal">
+        <div class="t">${esc(g.nombre)} <span class="num">${+g.actual||0} de ${+g.meta||0}${g.fecha ? ` · para el ${fmtDate(g.fecha)}` : ""}</span></div>
+        <div class="bar${(+g.actual||0) >= (+g.meta||1) ? " done" : ""}"><i style="width:${g.meta ? Math.min(100, Math.round((+g.actual||0)/g.meta*100)) : 0}%"></i></div>
+        <div class="row" style="margin-top:6px; gap:6px"><span class="step" style="flex:0 0 auto"><button type="button" data-gstep="${g.id}|-1" aria-label="Restar">−</button><input type="number" data-gval="${g.id}" value="${+g.actual||0}" aria-label="Avance de ${esc(g.nombre)}"><button type="button" data-gstep="${g.id}|1" aria-label="Sumar">+</button></span><button type="button" class="btn danger small" style="flex:0 0 auto" data-gdel="${g.id}">Quitar</button></div>
+      </div>`).join("") : `<p class="empty">Sin metas extra todavía.</p>`}
+      <form id="fOtra" class="row" style="margin-top:12px">
+        <div style="flex-basis:100%"><label class="f" for="on">Nueva meta</label><input class="in" id="on" required placeholder="Ej. 500 seguidores en Instagram"></div>
+        <div><label class="f" for="om">Número meta</label><input class="in" id="om" type="number" inputmode="numeric" min="1" required></div>
+        <div><label class="f" for="of">Fecha límite</label><input class="in" id="of" type="date"></div>
+        <div style="flex:0 0 auto"><button class="btn" type="submit">Agregar</button></div>
+      </form>
+    </div>
+  </div>`;
+}
+
+/* ---------- formulario de pedido ---------- */
+let draft = null;
+function catalogOptions(){
+  const o = [];
+  for(const [id,p] of prods()){
+    o.push([`d|${id}|5`, `Decant ${p.nombre} 5 ml`]);
+    o.push([`d|${id}|10`, `Decant ${p.nombre} 10 ml`]);
+    o.push([`f|${id}|frasco`, `Perfume ${p.nombre} 100 ml`]);
+  }
+  for(const k of KITS) o.push([`k|${k.id}`, k.nombre]);
+  return o;
+}
+function makeItem(code, qty = 1, precio){
+  const [t, a, b] = code.split("|");
+  if(t === "d" || t === "f"){
+    const p = inv.productos[a];
+    return {code, label: t === "d" ? `Decant ${p.nombre} ${b} ml` : `Perfume ${p.nombre} 100 ml`, qty, precio: precio ?? (+p.precio[b] || 0)};
+  }
+  const k = KITS.find(x => x.id === a);
+  if(k.navidad){
+    const ids = Object.keys(inv.productos);
+    const fr = ids[0];
+    return {code, qty, nav:{frasco:fr, d1:ids[1] || fr, d2:ids[2] || fr, descontarFrasco:false}, precio: precio ?? (k.precios[fr] || 0), label:`Kit Navidad con frasco ${pname(fr)}`};
+  }
+  return {code, label:k.nombre, qty, precio: precio ?? k.precio};
+}
+function compsOf(it){
+  const [t, a, b] = it.code.split("|");
+  if(t === "d" || t === "f") return [{id:a, kind:b, qty:1}];
+  const k = KITS.find(x => x.id === a);
+  if(k.navidad){
+    const c = [{id:it.nav.d1, kind:"5", qty:1}, {id:it.nav.d2, kind:"5", qty:1}];
+    if(it.nav.descontarFrasco) c.push({id:it.nav.frasco, kind:"frasco", qty:1});
+    return c;
+  }
+  return k.comps.map(id => ({id, kind:"5", qty:1}));
+}
+function parseWhatsApp(txt){
+  const items = [], byName = Object.entries(inv.productos).map(([id,p]) => [id, p.nombre.toLowerCase()]);
+  const findId = n => (byName.find(([,nm]) => nm === n.toLowerCase().trim()) || [])[0];
+  for(const line of txt.split(/\n/)){
+    const m = line.match(/(\d+)\s*[×x]\s*(.+?):\s*\$\s*([\d.,]+)/i);
+    if(!m) continue;
+    const qty = +m[1], label = m[2].trim(), tot = +m[3].replace(/,/g, ""), unit = qty ? Math.round(tot / qty) : tot;
+    let mm, id;
+    if((mm = label.match(/^Decant (.+) (5|10) ml$/i)) && (id = findId(mm[1]))) items.push(makeItem(`d|${id}|${mm[2]}`, qty, unit));
+    else if((mm = label.match(/^Perfume (.+) 100 ml$/i)) && (id = findId(mm[1]))) items.push(makeItem(`f|${id}|frasco`, qty, unit));
+    else if((mm = label.match(/^Kit Navidad con frasco (.+)$/i))){
+      const it = makeItem("k|kit-navidad", qty, unit); const fid = findId(mm[1]);
+      if(fid){ it.nav.frasco = fid; it.label = `Kit Navidad con frasco ${pname(fid)}`; }
+      items.push(it);
+    }
+    else { const k = KITS.find(x => x.nombre.toLowerCase() === label.toLowerCase()); if(k) items.push(makeItem(`k|${k.id}`, qty, unit)); }
+  }
+  return items;
+}
+
+function openOrder(id){
+  const o = id ? datos.pedidos.find(x => x.id === id) : null;
+  draft = o ? clone(o) : {id:null, fecha:today(), cliente:"", tel:"", entrega:"punto", envio:0, pago:"transferencia", estado:"pendiente", items:[], notas:""};
+  draft._orig = o ? clone(o) : null;
+  renderSheet();
+  $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false");
+  document.body.style.overflow = "hidden";
+}
+function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; }
+function renderSheet(){
+  const d = draft, opts = catalogOptions(), sub = subtotal(d);
+  const prodOpts = (sel) => prods().map(([id,p]) => `<option value="${id}"${sel===id?" selected":""}>${esc(p.nombre)}</option>`).join("");
+  $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">${d.id ? `Pedido #${d.num}` : "Nuevo pedido"}</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
+  ${d.id ? "" : `<details class="how" ${d.items.length ? "" : "open"}><summary>Pegar el mensaje de WhatsApp</summary>
+    <textarea class="in" id="waTxt" placeholder="Pega aquí el mensaje que te llegó del sitio (Hola Gouttes, quiero hacer este pedido…)"></textarea>
+    <p style="margin:6px 0 0"><button type="button" class="btn small" data-act="leer-wa">Leer pedido</button></p></details>`}
+  <div class="sec"><h3>Cliente</h3><div class="row">
+    <div><label class="f" for="oc">Nombre</label><input class="in" id="oc" data-f="cliente" value="${esc(d.cliente)}" autocomplete="off"></div>
+    <div><label class="f" for="ot">WhatsApp</label><input class="in" id="ot" data-f="tel" inputmode="tel" value="${esc(d.tel)}" placeholder="614 123 4567"></div>
+    <div><label class="f" for="od">Fecha</label><input class="in" id="od" type="date" data-f="fecha" value="${esc(d.fecha)}"></div>
+  </div></div>
+  <div class="sec"><h3>Productos</h3>
+    <ul class="lines">${d.items.map((it, i) => `<li>
+      <div><b>${esc(it.label)}</b><div class="muted" style="font-size:.82rem">${compsOf(it).map(c => `${esc(pname(c.id))} ${kindLabel(c.kind)}`).join(" + ")}</div></div>
+      <div class="row" style="gap:6px; flex-wrap:nowrap">
+        <span class="step"><button type="button" data-iq="${i}|-1" aria-label="Menos">−</button><input type="number" data-iqty="${i}" value="${it.qty}" aria-label="Cantidad"><button type="button" data-iq="${i}|1" aria-label="Más">+</button></span>
+        <span class="money">$<input type="number" data-iprecio="${i}" value="${it.precio}" aria-label="Precio unitario"></span>
+        <button type="button" class="x" data-idel="${i}" aria-label="Quitar ${esc(it.label)}" style="font-size:1.3rem">×</button>
+      </div>
+      ${it.nav ? `<div class="nav"><label>Frasco <select data-nav="${i}|frasco">${prodOpts(it.nav.frasco)}</select></label><label>Decant 1 <select data-nav="${i}|d1">${prodOpts(it.nav.d1)}</select></label><label>Decant 2 <select data-nav="${i}|d2">${prodOpts(it.nav.d2)}</select></label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-nav="${i}|descontarFrasco"${it.nav.descontarFrasco?" checked":""}> Descontar el frasco de mi inventario</label></div>` : ""}
+    </li>`).join("")}</ul>
+    <div class="row" style="margin-top:8px">
+      <div style="flex:3 1 220px"><label class="f" for="addSel">Agregar producto</label><select class="in" id="addSel">${opts.map(([v,l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select></div>
+      <div style="flex:0 0 auto"><button type="button" class="btn ghost" data-act="add-item">Agregar</button></div>
+    </div>
+  </div>
+  <div class="sec"><h3>Entrega y pago</h3><div class="row">
+    <div><label class="f" for="oe">Entrega</label><select class="in" id="oe" data-f="entrega"><option value="punto"${d.entrega==="punto"?" selected":""}>Punto de encuentro</option><option value="domicilio"${d.entrega==="domicilio"?" selected":""}>A domicilio</option></select></div>
+    <div><label class="f" for="oen">Costo de envío</label><input class="in" id="oen" type="number" inputmode="numeric" data-f="envio" value="${+d.envio || ""}" placeholder="0"></div>
+    <div><label class="f" for="op">Pago</label><select class="in" id="op" data-f="pago">${PAGOS.map(([k,l]) => `<option value="${k}"${d.pago===k?" selected":""}>${l}</option>`).join("")}</select></div>
+    <div><label class="f" for="os">Estado</label><select class="in" id="os" data-f="estado">${ESTADOS.map(([k,l]) => `<option value="${k}"${d.estado===k?" selected":""}>${l}</option>`).join("")}</select></div>
+  </div>
+  <div style="margin-top:10px"><label class="f" for="on2">Notas</label><input class="in" id="on2" data-f="notas" value="${esc(d.notas)}" placeholder="Ej. entrega el sábado en Fashion Mall"></div></div>
+  <div class="sec card" style="padding:12px">
+    <div class="sumline"><span>Productos</span><span class="num">${money(sub)}</span></div>
+    <div class="sumline"><span>Envío</span><span class="num">${money(d.envio)}</span></div>
+    <div class="sumline big"><span>Total</span><span class="num">${money(sub + (+d.envio || 0))}</span></div>
+  </div>
+  <div class="row" style="margin-top:14px">
+    ${d.id ? `<div style="flex:0 0 auto"><button type="button" class="btn danger" data-act="borrar">Borrar</button></div>` : ""}
+    <div><button type="button" class="btn amber wide" data-act="guardar-pedido">${d.id ? "Guardar cambios" : "Registrar pedido"}</button></div>
+  </div>`;
+}
+function syncDraftFields(){
+  if(!draft) return;
+  document.querySelectorAll("#sheet [data-f]").forEach(el => { draft[el.dataset.f] = el.type === "number" ? (+el.value || 0) : el.value; });
+}
+async function saveOrder(){
+  syncDraftFields();
+  const d = draft;
+  if(!d.items.length){ toast("Agrega al menos un producto.", true); return; }
+  for(const it of d.items){ it.comps = compsOf(it); if(it.nav) it.label = `Kit Navidad con frasco ${pname(it.nav.frasco)}`; }
+  const orig = d._orig;
+  const falta = shortages(orig, d);
+  if(falta.length && !confirm("No alcanza el inventario para:\n• " + falta.join("\n• ") + "\n\n¿Registrar de todos modos? El stock quedará en negativo.")) return;
+  const backupInv = clone(inv), backupDatos = clone(datos);
+  const o = clone(d); delete o._orig;
+  if(!o.id){ o.id = uid(); o.num = datos.pedidos.reduce((m, x) => Math.max(m, x.num || 0), 0) + 1; o.creado = new Date().toISOString(); datos.pedidos.push(o); }
+  else { const i = datos.pedidos.findIndex(x => x.id === o.id); datos.pedidos[i] = o; }
+  const cambios = applyStock(orig, o);
+  logMov(!orig ? "venta" : (o.estado === "cancelado" && orig.estado !== "cancelado") ? "cancelacion" : "edicion", `Pedido #${o.num} · ${o.cliente || "sin nombre"}`, cambios);
+  const ok = await save({inventario: cambios.length > 0, mensaje: `${orig ? "Editar" : "Nuevo"} pedido #${o.num}`});
+  if(!ok){ inv = backupInv; datos = backupDatos; return; }
+  invDraft = null;
+  closeModal(); render();
+  toast(orig ? "Pedido actualizado" : `Pedido #${o.num} registrado${cambios.length ? " y descontado del inventario" : ""}`);
+}
+async function setEstado(id, estado){
+  const o = datos.pedidos.find(x => x.id === id); if(!o || o.estado === estado) return;
+  const n = clone(o); n.estado = estado;
+  if(o.estado === "cancelado"){ const falta = shortages(o, n); if(falta.length && !confirm("No alcanza el inventario para reactivar:\n• " + falta.join("\n• ") + "\n\n¿Seguir de todos modos?")){ render(); return; } }
+  const backupInv = clone(inv), backupDatos = clone(datos), old = clone(o);
+  o.estado = estado;
+  const cambios = applyStock(old, o);
+  logMov(estado === "cancelado" ? "cancelacion" : "venta", `Pedido #${o.num} · ${o.cliente || "sin nombre"}`, cambios);
+  const ok = await save({inventario: cambios.length > 0, mensaje:`Pedido #${o.num}: ${estado}`});
+  if(!ok){ inv = backupInv; datos = backupDatos; }
+  invDraft = null; render();
+  if(ok) toast(estado === "cancelado" ? `Pedido #${o.num} cancelado, el inventario regresó` : `Pedido #${o.num}: ${ESTADOS.find(e=>e[0]===estado)[1].toLowerCase()}`);
+}
+async function deleteOrder(){
+  const o = datos.pedidos.find(x => x.id === draft.id); if(!o) return;
+  if(!confirm(`¿Borrar el pedido #${o.num}? ${o.estado !== "cancelado" ? "Lo que tomó regresa al inventario." : ""}`)) return;
+  const backupInv = clone(inv), backupDatos = clone(datos);
+  datos.pedidos = datos.pedidos.filter(x => x.id !== o.id);
+  const cambios = applyStock(o, null);
+  logMov("cancelacion", `Pedido #${o.num} borrado`, cambios);
+  const ok = await save({inventario: cambios.length > 0, mensaje:`Borrar pedido #${o.num}`});
+  if(!ok){ inv = backupInv; datos = backupDatos; return; }
+  invDraft = null; closeModal(); render(); toast("Pedido borrado");
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button, [data-act]");
+  if(!t) { if(e.target.id === "modal") closeModal(); return; }
+  const a = t.dataset;
+  if(a.tab){
+    if(tab === "inventario" && a.tab !== "inventario" && $("#savebar").classList.contains("on") && !confirm("Tienes cambios de inventario sin guardar. ¿Salir sin guardar?")) return;
+    if(a.tab !== "inventario") invDraft = null;
+    tab = a.tab; history.replaceState(null, "", "#" + tab); window.scrollTo(0,0); render(); return;
+  }
+  if(a.filtro){ pedFiltro = a.filtro; render(); return; }
+  if(a.edit){ openOrder(a.edit); return; }
+  if(a.step){
+    const [id,k,dd] = a.step.split("|"); const p = invDraft.inv.productos[id];
+    p.stock[k] = (+p.stock[k] || 0) + +dd; render(); return;
+  }
+  if(a.gstep){ const [id, dd] = a.gstep.split("|"); const g = datos.metas.otras.find(x => x.id === id); g.actual = (+g.actual || 0) + +dd; render(); queueGoalSave(); return; }
+  if(a.gdel){ if(!confirm("¿Quitar esta meta?")) return; datos.metas.otras = datos.metas.otras.filter(x => x.id !== a.gdel); render(); await save({mensaje:"Quitar meta"}); return; }
+  if(a.iq){ syncDraftFields(); const [i, dd] = a.iq.split("|"); draft.items[i].qty = Math.max(1, (+draft.items[i].qty || 1) + +dd); renderSheet(); return; }
+  if(a.idel){ syncDraftFields(); draft.items.splice(+a.idel, 1); renderSheet(); return; }
+  switch(a.act){
+    case "nuevo-pedido": openOrder(null); break;
+    case "cerrar": closeModal(); break;
+    case "add-item": syncDraftFields(); draft.items.push(makeItem($("#addSel").value)); renderSheet(); break;
+    case "leer-wa": {
+      syncDraftFields();
+      const items = parseWhatsApp($("#waTxt").value);
+      if(!items.length){ toast("No encontré productos en ese mensaje. Revisa que esté completo.", true); break; }
+      draft.items.push(...items); renderSheet();
+      toast(`Leí ${items.length} producto${items.length>1?"s":""}. Agrega el nombre y teléfono del cliente.`);
+      break;
+    }
+    case "guardar-pedido": t.disabled = true; await saveOrder(); if(document.body.contains(t)) t.disabled = false; break;
+    case "borrar": await deleteOrder(); break;
+    case "descartar": invDraft = null; render(); break;
+    case "guardar-inv": {
+      const before = inv, nuevo = invDraft.inv, cambios = [];
+      for(const [id,p] of Object.entries(nuevo.productos)) for(const [k] of KINDS){
+        const dlt = (+p.stock[k] || 0) - (+before.productos[id]?.stock?.[k] || 0);
+        if(dlt) cambios.push({id, kind:k, qty:dlt});
+      }
+      const backupInv = clone(inv), backupDatos = clone(datos);
+      inv = clone(nuevo); datos.costos = clone(invDraft.costos);
+      logMov(cambios.every(c => c.qty > 0) ? "entrada" : "ajuste", "Desde inventario", cambios);
+      t.disabled = true;
+      const ok = await save({inventario:true, mensaje:"Actualizar inventario y precios"});
+      t.disabled = false;
+      if(!ok){ inv = backupInv; datos = backupDatos; return; }
+      invDraft = null; render(); toast("Inventario guardado. El sitio se actualiza en 1 o 2 minutos.");
+      break;
+    }
+    case "salir": demo = false; showSetup(); break;
+    case "desconectar": if(confirm("¿Cerrar sesión en este dispositivo?")){ cfg.token = ""; safeLS.set(CFG_KEY, cfg); showSetup(); } break;
+  }
+});
+document.addEventListener("change", async e => {
+  const t = e.target, a = t.dataset;
+  if(a.estado){ await setEstado(a.estado, t.value); return; }
+  if(a.nav){ syncDraftFields(); const [i, f] = a.nav.split("|"); const it = draft.items[i];
+    if(f === "descontarFrasco") it.nav.descontarFrasco = t.checked; else it.nav[f] = t.value;
+    if(f === "frasco"){ const k = KITS.find(x => x.navidad); it.precio = k.precios[t.value] || it.precio; it.label = `Kit Navidad con frasco ${pname(t.value)}`; }
+    renderSheet(); return; }
+  if(a.f && draft){ syncDraftFields(); if(a.f === "envio") renderSheet(); return; }
+  if(t.id === "metaMes"){ metaMes = t.value; render(); return; }
+  if(a.gval){ const g = datos.metas.otras.find(x => x.id === a.gval); g.actual = +t.value || 0; render(); queueGoalSave(); return; }
+});
+document.addEventListener("input", e => {
+  const t = e.target, a = t.dataset;
+  if(a.stock || a.precio){ const [id,k] = (a.stock || a.precio).split("|"); invDraft.inv.productos[id][a.stock ? "stock" : "precio"][k] = +t.value || 0; $("#savebar").classList.add("on"); return; }
+  if(a.costo){ const [id,k] = a.costo.split("|"); (invDraft.costos[id] ||= {})[k] = +t.value || 0; $("#savebar").classList.add("on"); return; }
+  if(a.iqty){ draft.items[a.iqty].qty = Math.max(1, +t.value || 1); updateTotals(); return; }
+  if(a.iprecio){ draft.items[a.iprecio].precio = +t.value || 0; updateTotals(); return; }
+  if(t.id === "busca"){ pedBusca = t.value; const pos = t.selectionStart; render(); const b = $("#busca"); b.focus(); b.setSelectionRange(pos, pos); return; }
+});
+function updateTotals(){
+  syncDraftFields();
+  const s = document.querySelectorAll("#sheet .sumline .num"); const sub = subtotal(draft);
+  if(s.length === 3){ s[0].textContent = money(sub); s[1].textContent = money(draft.envio); s[2].textContent = money(sub + (+draft.envio || 0)); }
+}
+document.addEventListener("submit", async e => {
+  e.preventDefault();
+  if(e.target.id === "fMetaMes"){
+    datos.metas.mensual[metaMes] = {ventas:+$("#mv").value || 0, pedidos:+$("#mp").value || 0, piezas:+$("#mz").value || 0};
+    if(await save({mensaje:`Metas de ${metaMes}`})){ render(); toast("Metas guardadas"); }
+  } else if(e.target.id === "fOtra"){
+    datos.metas.otras.push({id:uid(), nombre:$("#on").value.trim(), meta:+$("#om").value || 0, actual:0, fecha:$("#of").value || ""});
+    if(await save({mensaje:"Nueva meta"})){ render(); toast("Meta agregada"); }
+  } else if(e.target.id === "fSetup"){ await connect(); }
+});
+document.addEventListener("keydown", e => { if(e.key === "Escape" && $("#modal").classList.contains("on")) closeModal(); });
+let goalT;
+function queueGoalSave(){ clearTimeout(goalT); goalT = setTimeout(() => save({mensaje:"Avance de metas"}), 900); }
+window.addEventListener("beforeunload", e => { if(saving || ($("#savebar") && $("#savebar").classList.contains("on"))){ e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------- conexión ---------- */
+function showSetup(err){
+  $("#app").innerHTML = `<div class="setup">
+    <div class="bigdrop"><svg width="44" height="54" viewBox="0 0 100 124" aria-hidden="true"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="none" stroke="#D9984F" stroke-width="7"/><path d="M50 50 C50 50 34 72 34 84 a16 16 0 0 0 32 0 C66 72 50 50 50 50 Z" fill="#D9984F"/></svg></div>
+    <div class="card">
+      <h1>Gouttes Admin</h1>
+      <p class="muted">Inventario, pedidos y metas. Lo que guardes en el inventario aparece en gouttesparfum.com.</p>
+      ${err ? `<p class="card" style="background:var(--rojo-bg); border-color:#E8C4BE; color:var(--rojo); padding:10px 12px">${err}</p>` : ""}
+      <details class="how" ${cfg.token ? "" : "open"}><summary>Cómo conectarla (una sola vez por dispositivo)</summary>
+        <ol>
+          <li>Crea un repositorio <b>privado</b> llamado <code>${esc(cfg.datos)}</code> para guardar pedidos y clientes: <a href="https://github.com/new?name=${encodeURIComponent(cfg.datos)}&visibility=private" target="_blank" rel="noopener">crear repositorio</a>. Déjalo vacío.</li>
+          <li>Crea un token: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">nuevo token de GitHub</a>. En <i>Repository access</i> elige <b>Only select repositories</b> y marca <code>${esc(cfg.sitio)}</code> y <code>${esc(cfg.datos)}</code>. En <i>Permissions → Repository permissions</i> pon <b>Contents: Read and write</b>. Ponle vencimiento de 1 año.</li>
+          <li>Copia el token y pégalo aquí abajo. Se guarda solo en este navegador.</li>
+        </ol>
+      </details>
+      <form id="fSetup">
+        <label class="f" for="tk">Token de GitHub</label>
+        <input class="in" id="tk" type="password" autocomplete="off" placeholder="github_pat_…" value="${esc(cfg.token)}" required>
+        <details class="how"><summary>Opciones avanzadas</summary>
+          <div class="row">
+            <div><label class="f" for="cOwner">Usuario</label><input class="in" id="cOwner" value="${esc(cfg.owner)}"></div>
+            <div><label class="f" for="cSitio">Repo del sitio</label><input class="in" id="cSitio" value="${esc(cfg.sitio)}"></div>
+            <div><label class="f" for="cDatos">Repo privado de datos</label><input class="in" id="cDatos" value="${esc(cfg.datos)}"></div>
+          </div>
+        </details>
+        <p style="margin:14px 0 0"><button class="btn amber wide" type="submit" id="bConn">Conectar</button></p>
+      </form>
+      <p style="text-align:center; margin:12px 0 0"><button type="button" class="btn ghost small" id="bDemo">Probar sin conectar</button></p>
+    </div></div>`;
+  $("#bDemo").onclick = async () => { demo = true; await start(); };
+}
+async function connect(){
+  cfg.token = $("#tk").value.trim();
+  if($("#cOwner")){ cfg.owner = $("#cOwner").value.trim() || cfg.owner; cfg.sitio = $("#cSitio").value.trim() || cfg.sitio; cfg.datos = $("#cDatos").value.trim() || cfg.datos; }
+  $("#bConn").disabled = true; $("#bConn").textContent = "Conectando…";
+  demo = false;
+  await start(true);
+}
+async function start(fromSetup){
+  $("#app").innerHTML = `<div class="loading">Cargando tus datos…</div>`;
+  try{
+    await loadAll();
+    if(!demo) safeLS.set(CFG_KEY, cfg);
+    $("#app").innerHTML = ""; render();
+  }catch(e){
+    const msg = e.code === "no-datos-repo" ? `No encuentro el repositorio privado <b>${esc(cfg.datos)}</b>, o el token no tiene permiso para verlo. Créalo (paso 1) y revisa que el token lo incluya.`
+      : e.code === "datos-publico" ? `El repositorio <b>${esc(cfg.datos)}</b> es público. Cámbialo a privado en GitHub (Settings → Danger Zone → Change visibility) para no exponer los datos de tus clientes.`
+      : e.status === 401 ? "El token no es válido o ya venció. Crea uno nuevo."
+      : e.status === 403 ? "El token no tiene permiso. Revisa que tenga Contents: Read and write en los dos repositorios."
+      : "No pude conectar: " + esc(e.message);
+    showSetup(msg);
+  }
+}
+
+if(cfg.token) start(); else showSetup();
+</script>
+</body>
+</html>
