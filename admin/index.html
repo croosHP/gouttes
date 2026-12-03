@@ -118,6 +118,14 @@ textarea.in{min-height:90px; resize:vertical}
 .bar{height:10px; background:var(--suave); border-radius:99px; overflow:hidden; margin:6px 0 2px}
 .bar > i{display:block; height:100%; background:var(--ambar-claro); border-radius:99px; transition:width .4s}
 .bar.done > i{background:var(--verde)}
+.clprog{margin-top:8px}
+.clprog .bar{height:8px; margin:0 0 4px}
+.clprog.chico .bar{height:6px}
+.clprog-t{display:flex; justify-content:space-between; gap:8px; font-size:.82rem; color:var(--gris)}
+.clprog.chico .clprog-t{font-size:.76rem}
+.bar.vivo > i{background:linear-gradient(90deg, var(--ambar-claro), #f3c98f, var(--ambar-claro)); background-size:200% 100%; animation:clmov 1.6s linear infinite}
+@keyframes clmov{from{background-position:200% 0} to{background-position:0 0}}
+@media (prefers-reduced-motion: reduce){ .bar.vivo > i{animation:none} }
 .goal{padding:10px 0; border-bottom:1px solid var(--linea)}
 .goal:last-child{border-bottom:0}
 .goal .t{display:flex; justify-content:space-between; gap:8px; font-weight:600}
@@ -1251,7 +1259,7 @@ function postCard(p){
   return `<div class="card post post-${e}">
     <div class="post-top"><span class="reds">${redBadges(p)}</span><span class="pill r-${e}">${ESTADOS_R[e]}</span></div>
     <div class="post-t">${esc(p.titulo)}</div>
-    ${p.claude ? `<div>${claudeTag(p)}</div>` : ""}
+    ${p.claude ? `<div>${claudeTag(p)}</div>${progresoHTML(p, true)}` : ""}
     <div class="muted" style="font-size:.82rem">${[tipo, p.fecha && redesVista !== "semana" ? diaLargo(p.fecha) : "", p.hora ? p.hora : "", p.perfume && inv.productos[p.perfume] ? pname(p.perfume) : ""].filter(Boolean).map(esc).join(" · ")}</div>
     ${progHTML(p)}
     ${p.texto ? `<p class="post-x">${esc(p.texto)}</p>` : ""}
@@ -1471,7 +1479,8 @@ async function marcarHecha(red, on){
 const ESTILOS_C = [["historia","La historia del perfume (animado)"],["versiones","Versiones o comparación"],["semana","Perfume de la semana"],["otro","Otra idea (descríbela)"]];
 const VOCES_C = [["Roger","Roger"],["Brian C.","Brian C. (narrador latino)"],["sin","Sin voz: solo música y efectos"]];
 const ESTADOS_C2 = {pedido:"Claude: en cola", guion:"Claude: sube tu voz", voz:"Claude: armando el final", listo:"Claude: listo", error:"Claude: hubo un problema"};
-const claudeTag = p => p.claude ? `<span class="pill cl-${p.claude.estado}">${ESTADOS_C2[p.claude.estado] || "Claude"}</span>` : "";
+const claudeTag = p => { if(!p.claude) return ""; const g = progresoC(p);
+  return `<span class="pill cl-${p.claude.estado}">${g && g.activo ? "Claude: haciendo tu video" : ESTADOS_C2[p.claude.estado] || "Claude"}</span>`; };
 let cdr = null;
 function openClaude(){
   cdr = {perfume:"", estilo:"historia", idea:"", voz:"Roger", fecha:"", redes:["instagram","tiktok"]};
@@ -1513,13 +1522,47 @@ async function saveClaude(){
   closeModal(); render(); toast("Listo. Claude lo hace en la próxima vuelta.");
 }
 /* Lo que se ve de Claude dentro de "Publicar". */
+/* Avance del video: Claude guarda claude.progreso = {pct, texto, en} en cada paso. */
+const VUELTAS_C = [[11, 43], [18, 43]];   // hora local de Chihuahua en que Claude revisa los pedidos
+function proximaVuelta(){
+  const now = new Date();
+  for(let d = 0; d < 2; d++) for(const [h, m] of VUELTAS_C){ const x = new Date(now); x.setDate(x.getDate() + d); x.setHours(h, m, 0, 0); if(x > now) return x; }
+}
+const horaC = x => x.toLocaleTimeString("es-MX", {hour:"numeric", minute:"2-digit"});
+function progresoC(p){
+  const c = p.claude; if(!c || (c.estado !== "pedido" && c.estado !== "voz")) return null;
+  const g = c.progreso, vivo = g && g.en && Date.now() - new Date(g.en) < 90 * 60000 && (!c.pedidoEn || g.en > (c.cambios.length ? c.cambios[c.cambios.length - 1].fecha : c.pedidoEn));
+  if(vivo) return {pct:Math.max(3, Math.min(99, +g.pct || 0)), texto:g.texto || "Trabajando…", activo:true};
+  const v = proximaVuelta(), hoy = v.toDateString() === new Date().toDateString();
+  return {pct:0, texto:`En cola. Claude empieza ${hoy ? "hoy" : "mañana"} a las ${horaC(v)}`.replace(/([^.])$/, "$1."), activo:false};
+}
+function progresoHTML(p, chico){
+  const g = progresoC(p); if(!g) return "";
+  return `<div class="clprog${chico ? " chico" : ""}"><div class="bar${g.activo ? " vivo" : ""}"><i style="width:${g.pct}%"></i></div>
+    <div class="clprog-t"><span>${esc(g.texto)}</span>${g.activo ? `<b class="num">${g.pct}%</b>` : ""}</div></div>`;
+}
+/* Mientras Claude trabaja, la app se actualiza sola cada 20 segundos para mover la barrita. */
+let ultimoProg = 0;
+setInterval(async () => {
+  if(demo || !sesion || saving || !datos || document.hidden) return;
+  if(!(datos.redes || []).some(p => progresoC(p))) return;
+  if($("#savebar") && $("#savebar").classList.contains("on")) return;
+  const modal = $("#modal") && $("#modal").classList.contains("on");
+  if(modal && !rpub) return;
+  try{
+    const r = await leerDoc("datos"); if(!r || r.version === datosVer || saving) return;
+    datos = Object.assign(emptyDatos(), r.data); datosVer = r.version;
+    if(rpub){ const p = datos.redes.find(x => x.id === rpub.id), box = $("#clbox"); if(p && box) box.outerHTML = claudeBoxHTML(p); }
+    render();
+  }catch(e){}
+}, 20000);
 function claudeBoxHTML(p){
   const c = p.claude; if(!c) return "";
   const est = c.estado;
-  return `<div class="card clbox" style="margin-top:10px; padding:12px">
+  return `<div class="card clbox" id="clbox" style="margin-top:10px; padding:12px">
     <div style="display:flex; justify-content:space-between; gap:8px; align-items:center"><b>Hecho con Claude</b>${claudeTag(p)}</div>
-    ${est === "pedido" ? `<p class="muted" style="margin:6px 0 0; font-size:.86rem">Claude lo toma en la próxima vuelta (a mediodía o en la tarde).${c.cambios.length ? " Con tus cambios: " + esc(c.cambios[c.cambios.length - 1].texto) : ""}</p>` : ""}
-    ${est === "voz" ? `<p class="muted" style="margin:6px 0 0; font-size:.86rem">Ya tiene tu voz. En la próxima vuelta queda el video final.</p>` : ""}
+    ${progresoHTML(p)}
+    ${est === "pedido" && c.cambios.length ? `<p class="muted" style="margin:6px 0 0; font-size:.86rem">Con tus cambios: ${esc(c.cambios[c.cambios.length - 1].texto)}</p>` : ""}
     ${est === "error" ? `<p style="margin:6px 0 0; font-size:.86rem; color:var(--rojo)">${esc(c.mensaje || "Algo falló. Pídelo otra vez.")}</p>` : ""}
     ${c.mensaje && est !== "error" ? `<p style="margin:6px 0 0; font-size:.86rem">${esc(c.mensaje)}</p>` : ""}
     ${c.guion ? `<label class="f" style="margin-top:8px">Guion para ElevenLabs (voz ${esc(c.voz)})</label><textarea class="in" readonly style="min-height:140px">${esc(c.guion)}</textarea>
