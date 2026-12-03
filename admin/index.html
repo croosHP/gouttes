@@ -1486,7 +1486,7 @@ function openClaude(){
 function renderClaudeSheet(){
   const d = cdr;
   $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">Crear con Claude</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
-  <p class="muted" style="margin:-4px 0 10px; font-size:.88rem">Claude escribe el guion y anima el video con tus colores. Revisa los pedidos dos veces al día (a mediodía y en la tarde) y lo deja en esta publicación. Si eliges voz, te pasa el guion para ElevenLabs, subes el MP3 aquí y en la siguiente vuelta te deja el video final.</p>
+  <p class="muted" style="margin:-4px 0 10px; font-size:.88rem">Claude escribe el guion y anima el video con tus colores. Revisa los pedidos dos veces al día (a mediodía y en la tarde) y lo deja en esta publicación. Si eliges voz, la genera con tu cuenta de ElevenLabs (gasta créditos de tu plan) y te deja el video listo para publicar.</p>
   <form id="fClaude">
   <div class="sec"><div class="row">
     <div><label class="f" for="clP">Perfume</label><select class="in" id="clP" data-cl="perfume" required><option value="">Elige un perfume</option>${prods().map(([id,p]) => `<option value="${id}"${d.perfume===id?" selected":""}>${esc(p.nombre)}</option>`).join("")}<option value="varios"${d.perfume==="varios"?" selected":""}>Varios o ninguno</option></select></div>
