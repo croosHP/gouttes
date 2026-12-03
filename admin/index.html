@@ -1599,6 +1599,7 @@ function redBoxHTML(p, r, g){
     <textarea class="in" data-rtexto="${r}" placeholder="Descripción para ${esc(redNombre(r))}">${esc(textoRed(p, r))}</textarea>
     <div class="redbox-a">
       <button type="button" class="btn ghost small" data-rgen="${r}">✨ Generar descripción</button>
+      <button type="button" class="btn ghost small" data-rcopiar="${r}">Copiar</button>
       <button type="button" class="btn amber small" data-rshare="${r}"${listo ? "" : " disabled"}>${n ? (listo ? `Publicar en ${esc(redNombre(r))}` : "Cargando…") : `Copiar y abrir ${esc(redNombre(r))}`}</button>
       <button type="button" class="btn ghost small" data-rprog="${r}">${prog && prog.fecha ? "Cambiar hora" : "Programar"}</button>
     </div>
@@ -2252,6 +2253,7 @@ document.addEventListener("click", async e => {
   if(a.rpub){ openPublicar(a.rpub); return; }
   if(a.rver){ openVista(a.rver); return; }
   if(a.rgen && rpub){ const p = datos.redes.find(x => x.id === rpub.id), el = document.querySelector(`[data-rtexto="${a.rgen}"]`); if(p && el){ el.value = generarTextoRed(p, a.rgen); await guardarTextoRed(a.rgen); toast("Descripción lista. Tócalo otra vez para otra versión."); } return; }
+  if(a.rcopiar && rpub){ const el = document.querySelector(`[data-rtexto="${a.rcopiar}"]`); if(el && el.value.trim()) await copiarTexto(el.value); else toast("Esta descripción está vacía. Toca Generar.", true); return; }
   if(a.rshare && rpub){ publicarEnRed(a.rshare); return; }
   if(a.rprog && rpub){ const b = $("#prog-" + a.rprog); if(b) b.hidden = !b.hidden; return; }
   if(a.rprogok && rpub){ await programarRed(a.rprogok); return; }
