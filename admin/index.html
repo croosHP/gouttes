@@ -248,6 +248,10 @@ details.how summary{cursor:pointer; font-weight:600; color:var(--ambar); margin:
 .chip.chk{display:inline-flex; align-items:center; gap:6px}
 .chip.chk:has(input:checked){background:var(--noche); color:var(--arena); border-color:var(--noche)}
 .chip.chk input{accent-color:var(--ambar-claro); margin:0}
+.cl-pedido,.cl-voz{background:var(--azul-bg); color:var(--azul)}
+.cl-guion{background:var(--amarillo-bg); color:var(--amarillo)}
+.cl-listo{background:var(--verde-bg); color:var(--verde)}
+.cl-error{background:var(--rojo-bg); color:var(--rojo)}
 .metain{width:52px; border:1px solid var(--linea); border-radius:6px; padding:1px 4px; background:var(--blanco); font-weight:700; text-align:center}
 .searchrow{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
 .searchrow .in{flex:1 1 220px}
@@ -1235,6 +1239,7 @@ function postCard(p){
   return `<div class="card post post-${e}">
     <div class="post-top"><span class="reds">${redBadges(p)}</span><span class="pill r-${e}">${ESTADOS_R[e]}</span></div>
     <div class="post-t">${esc(p.titulo)}</div>
+    ${p.claude ? `<div>${claudeTag(p)}</div>` : ""}
     <div class="muted" style="font-size:.82rem">${[tipo, p.fecha && redesVista !== "semana" ? diaLargo(p.fecha) : "", p.hora ? p.hora : "", p.perfume && inv.productos[p.perfume] ? pname(p.perfume) : ""].filter(Boolean).map(esc).join(" · ")}</div>
     ${p.texto ? `<p class="post-x">${esc(p.texto)}</p>` : ""}
     ${mediaThumbs(p)}
@@ -1272,7 +1277,7 @@ function viewRedes(){
     const lista = pubs.slice().sort((a,b) => (Object.values(b.hechas || {}).sort().pop() || "").localeCompare(Object.values(a.hechas || {}).sort().pop() || ""));
     cuerpo = lista.length ? `<div class="pgrid">${lista.map(postCard).join("")}</div>` : `<div class="card"><p class="empty">Cuando marques una publicación como publicada, aparece aquí.</p></div>`;
   }
-  return `<div class="head"><div><h1>Redes</h1><p>Planea qué vas a publicar y cuándo. El día que toca, copias el texto y compartes el video o la foto a Instagram, TikTok, Facebook o WhatsApp desde tu cel.</p></div><button type="button" class="btn amber" data-act="nueva-pub">+ Nueva publicación</button></div>
+  return `<div class="head"><div><h1>Redes</h1><p>Planea qué vas a publicar y cuándo. El día que toca, copias el texto y compartes el video o la foto a Instagram, TikTok, Facebook o WhatsApp desde tu cel.</p></div><div class="row" style="flex:0 0 auto; gap:8px"><button type="button" class="btn" data-act="nueva-claude">✨ Crear con Claude</button><button type="button" class="btn amber" data-act="nueva-pub">+ Nueva publicación</button></div></div>
   <div class="grid kpis" style="margin-bottom:12px">
     <div class="card kpi"><div class="l">Publicadas esta semana</div><div class="v num">${pubSemana} <span style="font-size:1rem;color:var(--gris);font-weight:600">de ${meta}</span></div><div class="bar${pct >= 100 ? " done" : ""}"><i style="width:${pct}%"></i></div><div class="s">Meta por semana <input type="number" class="metain" min="1" max="50" inputmode="numeric" id="redesMeta" value="${meta}" aria-label="Meta de publicaciones por semana"></div></div>
     <div class="card kpi"><div class="l">Por publicar esta semana</div><div class="v num">${enSemana.filter(p => !publicada(p) && p.fecha >= hoy).length}</div></div>
@@ -1284,9 +1289,11 @@ function viewRedes(){
 /* Para Inicio: lo que toca publicar hoy y lo atrasado. */
 function redesHoyHTML(){
   const ps = (datos.redes || []).filter(p => !publicada(p) && p.fecha && p.fecha <= today()).sort(ordenR);
-  if(!ps.length) return "";
+  const voz = (datos.redes || []).filter(p => p.claude && p.claude.estado === "guion");
+  const vozHTML = voz.length ? `<div class="card"><h2>Claude te dejó guiones</h2><ul class="list">${voz.map(p => `<li><span style="min-width:0"><b>${esc(p.titulo)}</b><br><span class="muted" style="font-size:.82rem">Graba la voz en ElevenLabs (${esc(p.claude.voz)}) y súbela</span></span><button type="button" class="btn amber small" data-rpub="${p.id}">Ver guion</button></li>`).join("")}</ul></div>` : "";
+  if(!ps.length) return vozHTML;
   return `<div class="card"><h2>Para publicar hoy</h2><ul class="list">${ps.slice(0, 5).map(p => `<li><span style="min-width:0"><b>${esc(p.titulo)}</b><br><span class="muted" style="font-size:.82rem">${p.fecha < today() ? `Atrasada desde ${fmtDate(p.fecha)}` : p.hora ? "Hoy a las " + esc(p.hora) : "Hoy"} · ${esc(p.redes.map(redNombre).join(", "))}</span></span><button type="button" class="btn amber small" data-rpub="${p.id}">Publicar</button></li>`).join("")}</ul>
-    ${ps.length > 5 ? `<p style="margin:8px 0 0"><button type="button" class="btn ghost small" data-tab="redes">Ver todas</button></p>` : ""}</div>`;
+    ${ps.length > 5 ? `<p style="margin:8px 0 0"><button type="button" class="btn ghost small" data-tab="redes">Ver todas</button></p>` : ""}</div>` + vozHTML;
 }
 
 /* Alta y edición */
@@ -1422,6 +1429,7 @@ function renderPublicarSheet(){
   <p class="muted" style="margin:-6px 0 10px; font-size:.86rem">${[p.fecha ? diaLargo(p.fecha) : "Sin día", p.hora, (TIPOS_R.find(t => t[0] === p.tipo) || ["",""])[1]].filter(Boolean).map(esc).join(" · ")}</p>
   ${n ? `<div class="gr-cards" id="rpPrev">${(p.media || []).map(() => `<span class="vtile" style="height:170px;width:120px">Cargando…</span>`).join("")}</div>` : ""}
   ${p.notas ? `<p class="card" style="padding:10px 12px; margin:10px 0 0; font-size:.88rem"><b>Notas:</b> ${esc(p.notas)}</p>` : ""}
+  ${claudeBoxHTML(p)}
   <label class="f" for="rpTxt" style="margin-top:10px">Texto</label>
   <textarea class="in" id="rpTxt" placeholder="Esta publicación no tiene texto">${esc(g.texto)}</textarea>
   <div class="gr-paso"><span class="n">1</span><div>
@@ -1459,6 +1467,102 @@ async function marcarHecha(red, on){
   if(!await save({mensaje:`Publicada en ${redNombre(red)}: ${p.titulo}`})){ p.hechas = antes; renderPublicarSheet(); return; }
   if(publicada(p)){ toast("¡Publicada en todas! 🎉"); closeModal(); render(); }
   else { toast(on ? `Marcada en ${redNombre(red)}` : "Quitada"); render(); }
+}
+
+
+/* ---------- Crear con Claude ----------
+   El botón deja un pedido en la publicación (p.claude). Una tarea programada de Claude revisa los pedidos
+   dos veces al día: escribe el guion, anima el video, lo sube a la publicación y, cuando subes tu voz (MP3 de ElevenLabs),
+   arma el video final. Estados: pedido → guion (sube tu voz) → voz (armando el final) → listo; o error. */
+const ESTILOS_C = [["historia","La historia del perfume (animado)"],["versiones","Versiones o comparación"],["semana","Perfume de la semana"],["otro","Otra idea (descríbela)"]];
+const VOCES_C = [["Roger","Roger"],["Brian C.","Brian C. (narrador latino)"],["sin","Sin voz: solo música y efectos"]];
+const ESTADOS_C2 = {pedido:"Claude: en cola", guion:"Claude: sube tu voz", voz:"Claude: armando el final", listo:"Claude: listo", error:"Claude: hubo un problema"};
+const claudeTag = p => p.claude ? `<span class="pill cl-${p.claude.estado}">${ESTADOS_C2[p.claude.estado] || "Claude"}</span>` : "";
+let cdr = null;
+function openClaude(){
+  cdr = {perfume:"", estilo:"historia", idea:"", voz:"Roger", fecha:"", redes:["instagram","tiktok"]};
+  renderClaudeSheet(); abrirModal();
+}
+function renderClaudeSheet(){
+  const d = cdr;
+  $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">Crear con Claude</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
+  <p class="muted" style="margin:-4px 0 10px; font-size:.88rem">Claude escribe el guion y anima el video con tus colores. Revisa los pedidos dos veces al día (a mediodía y en la tarde) y lo deja en esta publicación. Si eliges voz, te pasa el guion para ElevenLabs, subes el MP3 aquí y en la siguiente vuelta te deja el video final.</p>
+  <form id="fClaude">
+  <div class="sec"><div class="row">
+    <div><label class="f" for="clP">Perfume</label><select class="in" id="clP" data-cl="perfume" required><option value="">Elige un perfume</option>${prods().map(([id,p]) => `<option value="${id}"${d.perfume===id?" selected":""}>${esc(p.nombre)}</option>`).join("")}<option value="varios"${d.perfume==="varios"?" selected":""}>Varios o ninguno</option></select></div>
+    <div><label class="f" for="clE">Qué video</label><select class="in" id="clE" data-cl="estilo">${ESTILOS_C.map(([k,l]) => `<option value="${k}"${d.estilo===k?" selected":""}>${l}</option>`).join("")}</select></div>
+  </div></div>
+  <div class="sec"><label class="f" for="clI">Indicaciones (opcional)</label><textarea class="in" id="clI" data-cl="idea" placeholder="Ej. que se note que dura todo el día, compararlo con el Invictus, mencionar el kit Navidad">${esc(d.idea)}</textarea></div>
+  <div class="sec"><div class="row">
+    <div><label class="f" for="clV">Voz</label><select class="in" id="clV" data-cl="voz">${VOCES_C.map(([k,l]) => `<option value="${k}"${d.voz===k?" selected":""}>${l}</option>`).join("")}</select></div>
+    <div><label class="f" for="clF">Día para publicarlo (opcional)</label><input class="in" id="clF" type="date" data-cl="fecha" value="${esc(d.fecha)}"></div>
+  </div></div>
+  <div class="sec"><h3>Dónde</h3><div class="chips" style="margin:0">${REDES.map(([k,l]) => `<label class="chip chk"><input type="checkbox" data-clred="${k}"${d.redes.includes(k) ? " checked" : ""}> ${l}</label>`).join("")}</div></div>
+  <div class="row" style="margin-top:14px"><div><button type="submit" class="btn amber wide" id="clSave">Mandar a Claude</button></div></div>
+  </form>`;
+}
+async function saveClaude(){
+  const d = cdr;
+  if(!d.perfume){ toast("Elige un perfume.", true); return; }
+  if(d.estilo === "otro" && !d.idea.trim()){ toast("Describe tu idea en Indicaciones.", true); return; }
+  if(!d.redes.length){ toast("Elige al menos una red.", true); return; }
+  const btn = $("#clSave"); btn.disabled = true; btn.textContent = "Mandando…";
+  const backup = clone(datos), nombre = d.perfume === "varios" ? "" : pname(d.perfume);
+  const estilo = (ESTILOS_C.find(x => x[0] === d.estilo) || ["",""])[1].replace(/ \(.*\)$/, "");
+  const p = {id:uid(), titulo:`${estilo}${nombre ? ": " + nombre : ""}`, fecha:d.fecha || "", hora:"", redes:REDES.map(r => r[0]).filter(r => d.redes.includes(r)), tipo:"reel",
+    perfume:d.perfume === "varios" ? "" : d.perfume, texto:"", hashtags:d.perfume === "varios" ? HASHTAGS_BASE : hashtagsSugeridos(d.perfume), media:[], link:"", notas:"Video hecho por Claude", hechas:{}, creado:new Date().toISOString(),
+    claude:{estado:"pedido", estilo:d.estilo, idea:d.idea.trim(), voz:d.voz, pedidoEn:new Date().toISOString(), cambios:[], guion:"", mensaje:"", vozPath:""}};
+  datos.redes = datos.redes || [];
+  datos.redes.push(p);
+  if(!await save({mensaje:`Pedido a Claude: ${p.titulo}`})){ datos = backup; btn.disabled = false; btn.textContent = "Mandar a Claude"; return; }
+  if(p.fecha){ redesVista = "semana"; redesSemana = lunesDe(p.fecha); } else redesVista = "ideas";
+  closeModal(); render(); toast("Listo. Claude lo hace en la próxima vuelta.");
+}
+/* Lo que se ve de Claude dentro de "Publicar". */
+function claudeBoxHTML(p){
+  const c = p.claude; if(!c) return "";
+  const est = c.estado;
+  return `<div class="card clbox" style="margin-top:10px; padding:12px">
+    <div style="display:flex; justify-content:space-between; gap:8px; align-items:center"><b>Hecho con Claude</b>${claudeTag(p)}</div>
+    ${est === "pedido" ? `<p class="muted" style="margin:6px 0 0; font-size:.86rem">Claude lo toma en la próxima vuelta (a mediodía o en la tarde).${c.cambios.length ? " Con tus cambios: " + esc(c.cambios[c.cambios.length - 1].texto) : ""}</p>` : ""}
+    ${est === "voz" ? `<p class="muted" style="margin:6px 0 0; font-size:.86rem">Ya tiene tu voz. En la próxima vuelta queda el video final.</p>` : ""}
+    ${est === "error" ? `<p style="margin:6px 0 0; font-size:.86rem; color:var(--rojo)">${esc(c.mensaje || "Algo falló. Pídelo otra vez.")}</p>` : ""}
+    ${c.mensaje && est !== "error" ? `<p style="margin:6px 0 0; font-size:.86rem">${esc(c.mensaje)}</p>` : ""}
+    ${c.guion ? `<label class="f" style="margin-top:8px">Guion para ElevenLabs (voz ${esc(c.voz)})</label><textarea class="in" readonly style="min-height:140px">${esc(c.guion)}</textarea>
+      <p style="margin:6px 0 0"><button type="button" class="btn ghost small" data-act="cl-copiar-guion">Copiar guion</button> <a class="btn ghost small" href="https://elevenlabs.io/app/speech-synthesis/text-to-speech" target="_blank" rel="noopener">Abrir ElevenLabs</a></p>` : ""}
+    ${est === "guion" ? `<label class="f" for="clMp3" style="margin-top:10px">Sube tu voz (MP3 de ElevenLabs)</label><input class="in" id="clMp3" type="file" accept="audio/*,.mp3,.m4a,.wav">
+      <p class="hint" style="margin:4px 0 0">Claude la corta en las pausas y arma el video final en la siguiente vuelta. El video de arriba es sin voz, por si quieres usarlo así.</p>` : ""}
+    ${est !== "pedido" ? `<details style="margin-top:8px"><summary class="muted" style="cursor:pointer; font-size:.86rem; font-weight:600">Pedir cambios</summary>
+      <textarea class="in" id="clCambio" style="min-height:70px; margin-top:6px" placeholder="Ej. más rápido al inicio, cambiar la frase final, otro color de fondo"></textarea>
+      <p style="margin:6px 0 0"><button type="button" class="btn small" data-act="cl-cambios">Mandar cambios</button></p></details>` : ""}
+  </div>`;
+}
+async function subirVozClaude(file){
+  const p = datos.redes.find(x => x.id === (rpub && rpub.id)); if(!p || !p.claude) return;
+  if(file.size > MAX_ARCHIVO){ toast("El audio pesa más de 50 MB.", true); return; }
+  const inp = $("#clMp3"); if(inp) inp.disabled = true;
+  toast("Subiendo tu voz…");
+  const backup = clone(datos);
+  try{
+    const ext = (file.name.split(".").pop() || "mp3").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp3";
+    const path = demo ? await leerDataURL(file) : await subirArchivo(`redes/${p.id}-voz-${Date.now().toString(36)}.${ext}`, file);
+    Object.assign(p.claude, {estado:"voz", vozPath:path, vozNombre:file.name, vozEn:new Date().toISOString()});
+    if(!await save({mensaje:`Voz para Claude: ${p.titulo}`})) throw new Error("no-guardado");
+    renderPublicarSheet(); render(); toast("Voz subida. Claude arma el video final en la próxima vuelta.");
+  }catch(e){
+    datos = backup; if(e.message !== "no-guardado") toast("No se pudo subir: " + e.message, true);
+    if(inp) inp.disabled = false;
+  }
+}
+async function pedirCambiosClaude(){
+  const p = datos.redes.find(x => x.id === (rpub && rpub.id)); if(!p || !p.claude) return;
+  const txt = ($("#clCambio").value || "").trim(); if(!txt){ toast("Escribe qué cambiar.", true); return; }
+  const backup = clone(datos);
+  p.claude.cambios = p.claude.cambios || [];
+  p.claude.cambios.push({texto:txt, fecha:new Date().toISOString(), desde:p.claude.estado});
+  p.claude.estado = "pedido"; p.claude.mensaje = "";
+  if(!await save({mensaje:`Cambios para Claude: ${p.titulo}`})){ datos = backup; return; }
+  renderPublicarSheet(); render(); toast("Cambios mandados a Claude.");
 }
 
 /* ---------- merma: lo que se pierde (se rompe, se derrama, se evapora, muestras) ---------- */
@@ -1897,7 +2001,7 @@ function openOrder(id, tipo){
   $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false");
   document.body.style.overflow = "hidden";
 }
-function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; pdraft = null; cdraft = null; mdraft = null; gdraft = null; rdraft = null; if(rpub){ (rpub.urls || []).forEach(u => URL.revokeObjectURL(u)); rpub = null; } }
+function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; pdraft = null; cdraft = null; mdraft = null; gdraft = null; rdraft = null; cdr = null; if(rpub){ (rpub.urls || []).forEach(u => URL.revokeObjectURL(u)); rpub = null; } }
 function renderSheet(){
   const d = draft, opts = catalogOptions(), sub = subtotal(d);
   const prodOpts = (sel) => prods().map(([id,p]) => `<option value="${id}"${sel===id?" selected":""}>${esc(p.nombre)}</option>`).join("");
@@ -2055,6 +2159,9 @@ document.addEventListener("click", async e => {
     case "nueva-merma": openMerma(); break;
     case "nueva-pub": openPost(null, redesVista === "semana" ? (redesSemana === lunesDe(today()) ? today() : redesSemana) : ""); break;
     case "r-sugerir": sugerirTexto(); break;
+    case "nueva-claude": openClaude(); break;
+    case "cl-copiar-guion": { const p = datos.redes.find(x => x.id === rpub.id); if(p && p.claude) await copiarTexto(p.claude.guion); break; }
+    case "cl-cambios": t.disabled = true; await pedirCambiosClaude(); if(document.body.contains(t)) t.disabled = false; break;
     case "r-borrar": await deletePost(rdraft.id); break;
     case "rp-copiar": await copiarTexto(rpub.texto); break;
     case "rp-compartir": await compartirArchivos(); break;
@@ -2138,6 +2245,9 @@ document.addEventListener("change", async e => {
   if(a.f && draft){ syncDraftFields(); if(a.f === "envio") renderSheet(); return; }
   if(t.id === "metaMes"){ metaMes = t.value; render(); return; }
   if(a.rred && rdraft){ rdraft.redes = rdraft.redes.filter(r => r !== a.rred); if(t.checked) rdraft.redes.push(a.rred); return; }
+  if(a.cl && cdr){ cdr[a.cl] = t.value; return; }
+  if(a.clred && cdr){ cdr.redes = cdr.redes.filter(r => r !== a.clred); if(t.checked) cdr.redes.push(a.clred); return; }
+  if(t.id === "clMp3" && rpub && t.files[0]){ await subirVozClaude(t.files[0]); return; }
   if(a.rhecha && rpub){ await marcarHecha(a.rhecha, t.checked); return; }
   if(a.rf && rdraft){ rdraft[a.rf] = t.value; if(a.rf === "perfume"){ const b = document.querySelector('[data-act="r-sugerir"]'); if(b){ b.disabled = !t.value; b.removeAttribute("title"); } if(t.value && rdraft.conTexto && !rdraft.texto.trim()) sugerirTexto(); } return; }
   if(t.id === "rpFiles" && rdraft){ rdraft.nuevos.push(...t.files); renderPostSheet(); return; }
@@ -2152,6 +2262,7 @@ document.addEventListener("input", e => {
   const t = e.target, a = t.dataset;
   if(a.stock || a.precio){ const [id,k] = (a.stock || a.precio).split("|"); invDraft.inv.productos[id][a.stock ? "stock" : "precio"][k] = +t.value || 0; updateSavebar(); return; }
   if(a.rf && rdraft){ rdraft[a.rf] = t.value; return; }
+  if(a.cl && cdr){ cdr[a.cl] = t.value; return; }
   if(a.pstock){ invDraft.piezas.find(z => z.id === a.pstock).stock = +t.value || 0; updateSavebar(); return; }
   if(a.pcosto){ invDraft.piezas.find(z => z.id === a.pcosto).costo = +t.value || 0; updateSavebar(); return; }
   if(a.costo){ const [id,k] = a.costo.split("|"); (invDraft.costos[id] ||= {})[k] = +t.value || 0; updateSavebar(); return; }
@@ -2183,6 +2294,8 @@ document.addEventListener("submit", async e => {
     await saveMerma();
   } else if(e.target.id === "fProveedor"){
     await saveProveedor(e.target);
+  } else if(e.target.id === "fClaude"){
+    await saveClaude();
   } else if(e.target.id === "fPost"){
     await savePost();
   } else if(e.target.id === "fCompra"){
