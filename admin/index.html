@@ -1399,7 +1399,8 @@ async function savePost(){
     for(const r of Object.keys(p.hechas)) if(!p.redes.includes(r)) delete p.hechas[r];
     datos.redes = datos.redes || [];
     const i = datos.redes.findIndex(x => x.id === id);
-    if(i >= 0) datos.redes[i] = p; else datos.redes.push(p);
+    /* Se conserva lo que el formulario no edita (pedido a Claude, descripciones y horarios por red). */
+    if(i >= 0) datos.redes[i] = Object.assign({}, datos.redes[i], p); else datos.redes.push(p);
     if(!await save({mensaje:`Publicación: ${p.titulo}`})) throw new Error("no-guardado");
     if(p.fecha && redesVista !== "semana"){ redesVista = "semana"; }
     if(p.fecha) redesSemana = lunesDe(p.fecha);
