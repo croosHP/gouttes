@@ -245,6 +245,15 @@ details.how summary{cursor:pointer; font-weight:600; color:var(--ambar); margin:
 .r-publicada{background:var(--verde-bg); color:var(--verde)}
 .vtile{display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; width:56px; height:56px; border-radius:8px; background:var(--noche-2); color:var(--ambar-claro); font-size:.66rem; font-weight:700; flex:0 0 auto}
 .gr-cards video{height:220px; max-width:100%; border-radius:10px; flex:0 0 auto; background:#000}
+.redbox{padding:12px; margin-top:10px}
+.redbox-h{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px}
+.redbox textarea{min-height:110px; font-size:.88rem}
+.redbox-a{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+.redbox-prog{margin-top:8px; padding:8px; border-radius:10px; border:1px dashed var(--linea)}
+.redbox-prog .in{flex:1 1 120px}
+.chk-line{display:flex; align-items:center; gap:8px; margin-top:8px; font-size:.86rem; cursor:pointer}
+.vista{display:flex; flex-direction:column; align-items:center; gap:8px}
+.vista video, .vista img{width:100%; max-width:360px; max-height:70vh; border-radius:12px; background:#000}
 .chip.chk{display:inline-flex; align-items:center; gap:6px}
 .chip.chk:has(input:checked){background:var(--noche); color:var(--arena); border-color:var(--noche)}
 .chip.chk input{accent-color:var(--ambar-claro); margin:0}
@@ -1234,6 +1243,9 @@ function mediaThumbs(p, max = 4){
     ? `<span class="vtile" title="Video"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Video</span></span>`
     : `<img data-foto="${esc(m.path)}" alt="Foto de ${esc(p.titulo)}">`).join("")}${(p.media || []).length > max ? `<span class="vtile">+${p.media.length - max}</span>` : ""}</div>`;
 }
+/* Redes programadas que faltan, con su día y hora. */
+const progPend = p => Object.entries(p.prog || {}).filter(([r, x]) => x.fecha && p.redes.includes(r) && !(p.hechas || {})[r]);
+const progHTML = p => { const ps = progPend(p); return ps.length ? `<div class="muted" style="font-size:.8rem">⏰ ${ps.map(([r, x]) => `${esc(redNombre(r))} ${x.fecha === today() ? "hoy" : esc(fmtDate(x.fecha))}${x.hora ? " " + esc(x.hora) : ""}`).join(" · ")}</div>` : ""; };
 function postCard(p){
   const e = estadoR(p), tipo = (TIPOS_R.find(t => t[0] === p.tipo) || ["", ""])[1];
   return `<div class="card post post-${e}">
@@ -1241,9 +1253,11 @@ function postCard(p){
     <div class="post-t">${esc(p.titulo)}</div>
     ${p.claude ? `<div>${claudeTag(p)}</div>` : ""}
     <div class="muted" style="font-size:.82rem">${[tipo, p.fecha && redesVista !== "semana" ? diaLargo(p.fecha) : "", p.hora ? p.hora : "", p.perfume && inv.productos[p.perfume] ? pname(p.perfume) : ""].filter(Boolean).map(esc).join(" · ")}</div>
+    ${progHTML(p)}
     ${p.texto ? `<p class="post-x">${esc(p.texto)}</p>` : ""}
     ${mediaThumbs(p)}
     <div class="acts">
+      ${(p.media || []).length ? `<button type="button" class="btn ghost small" data-rver="${p.id}">▶ Vista previa</button>` : ""}
       ${e !== "publicada" ? `<button type="button" class="btn amber small" data-rpub="${p.id}">Publicar</button>` : `<button type="button" class="btn ghost small" data-rpub="${p.id}">Ver</button>`}
       ${textoCompleto(p) ? `<button type="button" class="btn ghost small" data-rcopy="${p.id}">Copiar texto</button>` : ""}
       <button type="button" class="btn ghost small" data-redit="${p.id}">Editar</button>
@@ -1288,11 +1302,14 @@ function viewRedes(){
 }
 /* Para Inicio: lo que toca publicar hoy y lo atrasado. */
 function redesHoyHTML(){
-  const ps = (datos.redes || []).filter(p => !publicada(p) && p.fecha && p.fecha <= today()).sort(ordenR);
+  const ps = (datos.redes || []).filter(p => !publicada(p) && ((p.fecha && p.fecha <= today()) || progPend(p).some(([, x]) => x.fecha <= today()))).sort(ordenR);
+  const cuando = p => { const hoyP = progPend(p).filter(([, x]) => x.fecha <= today()).sort((a, b) => (a[1].fecha + a[1].hora).localeCompare(b[1].fecha + b[1].hora));
+    if(hoyP.length) return hoyP.map(([r, x]) => `${redNombre(r)} ${x.fecha < today() ? "desde " + fmtDate(x.fecha) : x.hora ? "a las " + x.hora : "hoy"}`).join(" · ");
+    return `${p.fecha < today() ? `Atrasada desde ${fmtDate(p.fecha)}` : p.hora ? "Hoy a las " + p.hora : "Hoy"} · ${p.redes.map(redNombre).join(", ")}`; };
   const voz = (datos.redes || []).filter(p => p.claude && p.claude.estado === "guion");
   const vozHTML = voz.length ? `<div class="card"><h2>Claude te dejó guiones</h2><ul class="list">${voz.map(p => `<li><span style="min-width:0"><b>${esc(p.titulo)}</b><br><span class="muted" style="font-size:.82rem">Graba la voz en ElevenLabs (${esc(p.claude.voz)}) y súbela</span></span><button type="button" class="btn amber small" data-rpub="${p.id}">Ver guion</button></li>`).join("")}</ul></div>` : "";
   if(!ps.length) return vozHTML;
-  return `<div class="card"><h2>Para publicar hoy</h2><ul class="list">${ps.slice(0, 5).map(p => `<li><span style="min-width:0"><b>${esc(p.titulo)}</b><br><span class="muted" style="font-size:.82rem">${p.fecha < today() ? `Atrasada desde ${fmtDate(p.fecha)}` : p.hora ? "Hoy a las " + esc(p.hora) : "Hoy"} · ${esc(p.redes.map(redNombre).join(", "))}</span></span><button type="button" class="btn amber small" data-rpub="${p.id}">Publicar</button></li>`).join("")}</ul>
+  return `<div class="card"><h2>Para publicar hoy</h2><ul class="list">${ps.slice(0, 5).map(p => `<li><span style="min-width:0"><b>${esc(p.titulo)}</b><br><span class="muted" style="font-size:.82rem">${esc(cuando(p))}</span></span><button type="button" class="btn amber small" data-rpub="${p.id}">Publicar</button></li>`).join("")}</ul>
     ${ps.length > 5 ? `<p style="margin:8px 0 0"><button type="button" class="btn ghost small" data-tab="redes">Ver todas</button></p>` : ""}</div>` + vozHTML;
 }
 
@@ -1411,53 +1428,30 @@ async function archivoDe(m, i, p){
 }
 function openPublicar(id){
   const p = (datos.redes || []).find(x => x.id === id); if(!p) return;
-  rpub = {id, texto:textoCompleto(p), files:null, urls:[]};
+  if(rpub){ (rpub.urls || []).forEach(u => URL.revokeObjectURL(u)); }
+  rpub = {id, files:null, urls:[]};
   renderPublicarSheet(); abrirModal();
   /* Se cargan antes para que "Compartir" abra al instante (el iPhone lo pide). */
   const g = rpub;
   Promise.all((p.media || []).map((m, i) => archivoDe(m, i, p))).then(fs => {
     g.files = fs; if(rpub !== g) return;
     g.urls = fs.map(f => URL.createObjectURL(f));
-    const box = $("#rpPrev"); if(box) box.innerHTML = fs.map((f, i) => f.type.startsWith("video") ? `<video src="${g.urls[i]}" controls playsinline preload="metadata"></video>` : `<img src="${g.urls[i]}" alt="">`).join("");
-    const b = $("#rpShare"); if(b){ b.disabled = false; b.textContent = fs.length > 1 ? `Compartir los ${fs.length} archivos` : fs[0] && fs[0].type.startsWith("video") ? "Compartir el video" : "Compartir la foto"; }
-  }).catch(() => { g.files = []; const b = $("#rpShare"); if(b){ b.textContent = "No se pudo cargar el archivo"; } });
+    const box = $("#rpPrev"); if(box) box.outerHTML = previewHTML(g, p);
+    document.querySelectorAll("[data-rshare]").forEach(b => { b.disabled = false; b.textContent = `Publicar en ${redNombre(b.dataset.rshare)}`; });
+  }).catch(() => { g.files = []; document.querySelectorAll("[data-rshare]").forEach(b => { b.textContent = "No se pudo cargar el archivo"; }); });
 }
 function renderPublicarSheet(){
-  const g = rpub, p = datos.redes.find(x => x.id === g.id), n = (p.media || []).length;
-  const apps = p.redes.map(r => r === "instagram" ? ["Instagram", "https://www.instagram.com/"] : r === "tiktok" ? ["TikTok", "https://www.tiktok.com/upload"] : r === "facebook" ? ["Facebook", "https://www.facebook.com/"] : ["WhatsApp", "https://wa.me/"]);
+  const g = rpub, p = datos.redes.find(x => x.id === g.id);
   $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">${esc(p.titulo)}</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
   <p class="muted" style="margin:-6px 0 10px; font-size:.86rem">${[p.fecha ? diaLargo(p.fecha) : "Sin día", p.hora, (TIPOS_R.find(t => t[0] === p.tipo) || ["",""])[1]].filter(Boolean).map(esc).join(" · ")}</p>
-  ${n ? `<div class="gr-cards" id="rpPrev">${(p.media || []).map(() => `<span class="vtile" style="height:170px;width:120px">Cargando…</span>`).join("")}</div>` : ""}
+  ${previewHTML(g, p)}
   ${p.notas ? `<p class="card" style="padding:10px 12px; margin:10px 0 0; font-size:.88rem"><b>Notas:</b> ${esc(p.notas)}</p>` : ""}
   ${claudeBoxHTML(p)}
-  <label class="f" for="rpTxt" style="margin-top:10px">Texto</label>
-  <textarea class="in" id="rpTxt" placeholder="Esta publicación no tiene texto">${esc(g.texto)}</textarea>
-  <div class="gr-paso"><span class="n">1</span><div>
-    <button type="button" class="btn amber wide" data-act="rp-copiar"${g.texto ? "" : " disabled"}>Copiar texto</button>
-    <p class="muted" style="font-size:.8rem; margin:4px 0 0">Instagram y TikTok no reciben el texto solos: cópialo y pégalo en la descripción.</p></div></div>
-  <div class="gr-paso"><span class="n">2</span><div>
-    ${n ? `<button type="button" class="btn wide" id="rpShare" data-act="rp-compartir" disabled>Cargando…</button>
-    <p class="muted" style="font-size:.8rem; margin:4px 0 0">Elige ${esc(listaY(p.redes.map(redNombre)))} en el menú de compartir. En la compu se descarga para que lo subas.</p>`
-    : `<div class="row" style="gap:6px">${apps.map(([l, u]) => `<a class="btn wide" href="${u}" target="_blank" rel="noopener">Abrir ${l}</a>`).join("")}</div>
-    <p class="muted" style="font-size:.8rem; margin:4px 0 0">Esta publicación no tiene video ni fotos guardados.</p>`}
-    ${p.link ? `<p style="margin:8px 0 0"><a class="btn ghost small" href="${esc(p.link)}" target="_blank" rel="noopener">Abrir el link del video</a></p>` : ""}</div></div>
-  <div class="gr-paso"><span class="n">3</span><div>
-    <b style="font-size:.9rem">¿Dónde ya la publicaste?</b>
-    <div class="chips" style="margin:6px 0 0">${p.redes.map(r => `<label class="chip chk"><input type="checkbox" data-rhecha="${r}"${p.hechas && p.hechas[r] ? " checked" : ""}> ${esc(redNombre(r))}</label>`).join("")}</div></div></div>
+  <h3 style="margin:14px 0 4px">Publicar en cada red</h3>
+  <p class="muted" style="margin:0 0 8px; font-size:.82rem">Cada red tiene su descripción. “Publicar” copia el texto y abre compartir: eliges la app, pegas el texto y publicas. “Programar” te lo pone en Inicio el día y la hora que elijas, y puedes agregar una alarma a tu calendario.</p>
+  ${p.redes.length ? p.redes.map(r => redBoxHTML(p, r, g)).join("") : `<p class="empty">Esta publicación no tiene redes. Edítala para elegirlas.</p>`}
+  ${p.link ? `<p style="margin:8px 0 0"><a class="btn ghost small" href="${esc(p.link)}" target="_blank" rel="noopener">Abrir el link del video</a></p>` : ""}
   <p style="margin:14px 0 0"><button type="button" class="btn ghost wide" data-redit="${p.id}">Editar publicación</button></p>`;
-  $("#rpTxt").addEventListener("input", e => { g.texto = e.target.value; });
-}
-async function compartirArchivos(){
-  const g = rpub; if(!g) return;
-  const files = g.files || [];
-  if(!files.length){ toast("Todavía se está cargando. Intenta en un momento.", true); return; }
-  if(navigator.canShare && navigator.canShare({files})){
-    try{ await navigator.share({files}); }
-    catch(e){ if(e.name !== "AbortError") toast("No se pudo compartir. Intenta de nuevo.", true); }
-    return;
-  }
-  files.forEach((f, i) => { const a = document.createElement("a"); a.href = g.urls[i] || URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); });
-  toast(files.length > 1 ? "Archivos descargados" : "Archivo descargado");
 }
 async function marcarHecha(red, on){
   const p = (datos.redes || []).find(x => x.id === (rpub && rpub.id)); if(!p) return;
@@ -1563,6 +1557,120 @@ async function pedirCambiosClaude(){
   p.claude.estado = "pedido"; p.claude.mensaje = "";
   if(!await save({mensaje:`Cambios para Claude: ${p.titulo}`})){ datos = backup; return; }
   renderPublicarSheet(); render(); toast("Cambios mandados a Claude.");
+}
+
+/* ---------- por red: descripción propia, publicar o programar ---------- */
+const RED_URL = {instagram:"https://www.instagram.com/", tiktok:"https://www.tiktok.com/upload", facebook:"https://www.facebook.com/", whatsapp:"https://wa.me/"};
+const azar = xs => xs[Math.floor(Math.random() * xs.length)];
+const textoRed = (p, r) => (p.textos && p.textos[r] != null) ? p.textos[r] : textoCompleto(p);
+/* Descripción hecha para cada red con los datos del perfume (precio, a qué se parece, notas). Cada toque da otra versión. */
+function generarTextoRed(p, r){
+  const pr = p.perfume && inv.productos[p.perfume], c = pr ? catOf(p.perfume) : {};
+  const nom = pr ? pr.nombre : "", casa = pr ? (pr.casa || "") : "", precio = pr && +(pr.precio || {})[5] ? +pr.precio[5] : 0;
+  const notas = (c.pyr || []).join(", ").toLowerCase().split(", ").slice(0, 5).join(", ");
+  const tags = pr ? hashtagsSugeridos(p.perfume) : HASHTAGS_BASE;
+  if(!pr){
+    const t = p.titulo;
+    if(r === "tiktok") return `${t} ✨\nDecants de perfumes árabes en Chihuahua 🤍\n#gouttes #perfumetok #decants #chihuahua #fyp`;
+    if(r === "whatsapp") return `${t} ✨\nEscríbeme para apartar el tuyo 💬\ngouttesparfum.com`;
+    if(r === "facebook") return `${t} 🤍\n\nEn Gouttes vendemos perfumes árabes originales en decant de 5 y 10 ml, para que pruebes antes de comprar el frasco completo.\n📍 Entregas en Chihuahua\n🛒 Pide por WhatsApp o en gouttesparfum.com`;
+    return `${t} ✨\n\nPerfumes árabes originales en decant: pruébalos antes de comprar el frasco.\n📍 Chihuahua · Pide por WhatsApp o en gouttesparfum.com\n\n${tags}`;
+  }
+  const gancho = azar([
+    c.insp ? `¿Te gusta ${c.insp}? Tienes que probar ${nom}.` : `${nom} es de esos que te preguntan qué traes puesto.`,
+    `${nom} de ${casa}: ${(c.fam || "un aroma que enamora").toLowerCase()} 🤍`,
+    `Si buscas ${(c.fam || "algo diferente").toLowerCase()}, ${nom} es para ti.`
+  ]);
+  if(r === "tiktok") return `${gancho}\n${precio ? `Decant de 5 ml desde $${precio} 👀` : "Pruébalo en decant 👀"}\n#${slug(nom).replace(/-/g, "")} #perfumetok #perfumesarabes #chihuahua #fyp`;
+  if(r === "whatsapp") return `✨ ${nom} de ${casa}\n${c.insp ? `Inspirado en ${c.insp}. ` : ""}${precio ? `Decant de 5 ml en $${precio}.` : ""}\nEscríbeme para apartar el tuyo 💬`;
+  if(r === "facebook") return `${gancho}\n\n${c.fam ? `Es un aroma ${c.fam.toLowerCase()}` : "Es un aroma único"}${notas ? ` con notas de ${notas}` : ""}${c.occ && c.occ.length ? `, ideal para ${listaY(c.occ)}` : ""}.\n\n${precio ? `💧 Decant de 5 ml desde $${precio}: pruébalo antes de comprar el frasco completo.\n` : ""}📍 Entregas en Chihuahua\n🛒 Pide por WhatsApp o en gouttesparfum.com`;
+  return `${gancho}\n\n${notas ? `Notas: ${notas}.\n` : ""}${c.occ && c.occ.length ? `Perfecto para ${listaY(c.occ)}.\n` : ""}${precio ? `💧 Decant de 5 ml desde $${precio}\n` : ""}📍 Entregas en Chihuahua · Pide por WhatsApp o en gouttesparfum.com\n\n${tags}`;
+}
+function previewHTML(g, p){
+  if(!(p.media || []).length) return "";
+  if(g.files) return `<div class="gr-cards" id="rpPrev">${g.files.map((f, i) => f.type.startsWith("video") ? `<video src="${g.urls[i]}" controls playsinline preload="metadata"></video>` : `<img src="${g.urls[i]}" alt="">`).join("")}</div>`;
+  return `<div class="gr-cards" id="rpPrev">${p.media.map(() => `<span class="vtile" style="height:170px;width:120px">Cargando…</span>`).join("")}</div>`;
+}
+function redBoxHTML(p, r, g){
+  const hecha = p.hechas && p.hechas[r], prog = p.prog && p.prog[r], n = (p.media || []).length;
+  const listo = !n || (g.files && g.files.length);
+  return `<div class="card redbox" data-redbox="${r}">
+    <div class="redbox-h"><b>${esc(redNombre(r))}</b>${hecha ? `<span class="pill r-publicada">Publicada ${fmtDate(hecha)}</span>` : prog && prog.fecha ? `<span class="pill r-pendiente">Programada ${fmtDate(prog.fecha)}${prog.hora ? " " + esc(prog.hora) : ""}</span>` : ""}</div>
+    <textarea class="in" data-rtexto="${r}" placeholder="Descripción para ${esc(redNombre(r))}">${esc(textoRed(p, r))}</textarea>
+    <div class="redbox-a">
+      <button type="button" class="btn ghost small" data-rgen="${r}">✨ Generar descripción</button>
+      <button type="button" class="btn amber small" data-rshare="${r}"${listo ? "" : " disabled"}>${n ? (listo ? `Publicar en ${esc(redNombre(r))}` : "Cargando…") : `Copiar y abrir ${esc(redNombre(r))}`}</button>
+      <button type="button" class="btn ghost small" data-rprog="${r}">${prog && prog.fecha ? "Cambiar hora" : "Programar"}</button>
+    </div>
+    <div class="redbox-prog" id="prog-${r}" hidden>
+      <div class="row" style="gap:6px"><input class="in" type="date" id="pf-${r}" value="${esc((prog && prog.fecha) || p.fecha || today())}"><input class="in" type="time" id="ph-${r}" value="${esc((prog && prog.hora) || p.hora || "19:00")}"></div>
+      <div class="row" style="gap:6px; margin-top:6px"><button type="button" class="btn small" data-rprogok="${r}">Guardar</button>${prog && prog.fecha ? `<button type="button" class="btn ghost small" data-rics="${r}">Recordatorio en mi calendario</button><button type="button" class="btn ghost small" data-rprogdel="${r}">Quitar</button>` : ""}</div>
+    </div>
+    <label class="chk-line"><input type="checkbox" data-rhecha="${r}"${hecha ? " checked" : ""}> Ya la publiqué en ${esc(redNombre(r))}</label>
+  </div>`;
+}
+/* Vista previa del video o fotos terminados, sin entrar a publicar. */
+async function openVista(id){
+  const p = (datos.redes || []).find(x => x.id === id); if(!p || !(p.media || []).length) return;
+  $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">${esc(p.titulo)}</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
+    <div class="vista" id="vistaBox"><span class="vtile" style="width:100%;height:320px">Cargando…</span></div>
+    <p style="margin:12px 0 0"><button type="button" class="btn amber wide" data-rpub="${p.id}">Publicar o programar</button></p>`;
+  abrirModal();
+  try{
+    const fs = await Promise.all(p.media.map((m, i) => archivoDe(m, i, p)));
+    const box = $("#vistaBox"); if(!box) return;
+    box.innerHTML = fs.map(f => { const u = URL.createObjectURL(f); return f.type.startsWith("video") ? `<video src="${u}" controls autoplay playsinline></video>` : `<img src="${u}" alt="">`; }).join("");
+  }catch(e){ const box = $("#vistaBox"); if(box) box.innerHTML = `<p class="empty">No se pudo cargar: ${esc(e.message)}</p>`; }
+}
+async function guardarTextoRed(r){
+  const p = datos.redes.find(x => x.id === rpub.id); if(!p) return;
+  const el = document.querySelector(`[data-rtexto="${r}"]`); if(!el) return;
+  if(el.value === textoRed(p, r)) return;
+  (p.textos ||= {})[r] = el.value;
+  await save({mensaje:`Descripción de ${redNombre(r)}: ${p.titulo}`});
+}
+function publicarEnRed(r){
+  const p = datos.redes.find(x => x.id === rpub.id); if(!p) return;
+  const txt = (document.querySelector(`[data-rtexto="${r}"]`) || {}).value || "";
+  const files = rpub.files || [];
+  /* Primero se copia el texto y luego se abre compartir, todo en el mismo toque (el iPhone lo pide). */
+  if(txt) navigator.clipboard && navigator.clipboard.writeText(txt).catch(() => {});
+  if(files.length && navigator.canShare && navigator.canShare({files})){
+    navigator.share(r === "whatsapp" ? {files, text:txt} : {files}).then(() => toast(`Pega la descripción en ${redNombre(r)} y publica. Luego marca “Ya la publiqué”.`))
+      .catch(e => { if(e.name !== "AbortError") toast("No se pudo compartir. Intenta de nuevo.", true); });
+    return;
+  }
+  if(files.length){ files.forEach((f, i) => { const a = document.createElement("a"); a.href = rpub.urls[i]; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }); toast("Texto copiado y archivo descargado. Súbelo a " + redNombre(r) + "."); return; }
+  window.open(r === "whatsapp" && txt ? "https://wa.me/?text=" + encodeURIComponent(txt) : RED_URL[r], "_blank", "noopener");
+  if(txt) toast("Texto copiado. Pégalo en la descripción.");
+}
+async function programarRed(r, quitar){
+  const p = datos.redes.find(x => x.id === rpub.id); if(!p) return;
+  const backup = clone(datos);
+  p.prog = p.prog || {};
+  if(quitar) delete p.prog[r];
+  else {
+    const f = $("#pf-" + r).value, h = $("#ph-" + r).value;
+    if(!f){ toast("Elige el día.", true); return; }
+    p.prog[r] = {fecha:f, hora:h};
+    const ps = Object.values(p.prog).filter(x => x.fecha).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
+    if(ps.length && (!p.fecha || ps[0].fecha < p.fecha || p.fecha < today())){ p.fecha = ps[0].fecha; p.hora = ps[0].hora || p.hora; }
+  }
+  if(!await save({mensaje:`Programar ${redNombre(r)}: ${p.titulo}`})){ datos = backup; return; }
+  renderPublicarSheet(); render();
+  toast(quitar ? "Programación quitada" : `Programada para el ${diaLargo(p.prog[r].fecha).toLowerCase()}${p.prog[r].hora ? " a las " + p.prog[r].hora : ""}. Te sale en “Para publicar hoy”.`);
+}
+/* Archivo .ics para que el teléfono te avise a la hora (Calendario del iPhone o Google). */
+function icsRed(r){
+  const p = datos.redes.find(x => x.id === rpub.id), pg = p && p.prog && p.prog[r]; if(!pg) return;
+  const [y, m, d] = pg.fecha.split("-"), [hh, mm] = (pg.hora || "19:00").split(":");
+  const ini = `${y}${m}${d}T${hh}${mm}00`, fin = `${y}${m}${d}T${hh}${String(Math.min(59, +mm + 15)).padStart(2, "0")}00`;
+  const escI = s => String(s).replace(/[\\;,]/g, x => "\\" + x).replace(/\n/g, "\\n");
+  const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Gouttes//Redes//ES","BEGIN:VEVENT",`UID:${p.id}-${r}@gouttes`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+    `DTSTART;TZID=America/Chihuahua:${ini}`,`DTEND;TZID=America/Chihuahua:${fin}`,`SUMMARY:${escI(`Publicar en ${redNombre(r)}: ${p.titulo}`)}`,
+    `DESCRIPTION:${escI("Abre Gouttes Admin → Redes → Publicar.\n\n" + textoRed(p, r))}`,"BEGIN:VALARM","TRIGGER:PT0M","ACTION:DISPLAY","DESCRIPTION:Hora de publicar","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], {type:"text/calendar"})); a.download = `Publicar-${redNombre(r)}.ics`;
+  document.body.appendChild(a); a.click(); a.remove();
 }
 
 /* ---------- merma: lo que se pierde (se rompe, se derrama, se evapora, muestras) ---------- */
@@ -2142,6 +2250,13 @@ document.addEventListener("click", async e => {
   if(a.ridea){ openPost(null, "", IDEAS_R[+a.ridea]); return; }
   if(a.redit){ if(rpub){ (rpub.urls || []).forEach(u => URL.revokeObjectURL(u)); rpub = null; } openPost(a.redit); return; }
   if(a.rpub){ openPublicar(a.rpub); return; }
+  if(a.rver){ openVista(a.rver); return; }
+  if(a.rgen && rpub){ const p = datos.redes.find(x => x.id === rpub.id), el = document.querySelector(`[data-rtexto="${a.rgen}"]`); if(p && el){ el.value = generarTextoRed(p, a.rgen); await guardarTextoRed(a.rgen); toast("Descripción lista. Tócalo otra vez para otra versión."); } return; }
+  if(a.rshare && rpub){ publicarEnRed(a.rshare); return; }
+  if(a.rprog && rpub){ const b = $("#prog-" + a.rprog); if(b) b.hidden = !b.hidden; return; }
+  if(a.rprogok && rpub){ await programarRed(a.rprogok); return; }
+  if(a.rprogdel && rpub){ await programarRed(a.rprogdel, true); return; }
+  if(a.rics && rpub){ icsRed(a.rics); return; }
   if(a.rcopy){ const p = datos.redes.find(x => x.id === a.rcopy); if(p) await copiarTexto(textoCompleto(p)); return; }
   if(a.rmrm){ rdraft.media.splice(+a.rmrm, 1); renderPostSheet(); return; }
   if(a.pstep){ const [id, dd] = a.pstep.split("|"); const x = invDraft.piezas.find(z => z.id === id); x.stock = (+x.stock || 0) + +dd; render(); return; }
@@ -2163,8 +2278,6 @@ document.addEventListener("click", async e => {
     case "cl-copiar-guion": { const p = datos.redes.find(x => x.id === rpub.id); if(p && p.claude) await copiarTexto(p.claude.guion); break; }
     case "cl-cambios": t.disabled = true; await pedirCambiosClaude(); if(document.body.contains(t)) t.disabled = false; break;
     case "r-borrar": await deletePost(rdraft.id); break;
-    case "rp-copiar": await copiarTexto(rpub.texto); break;
-    case "rp-compartir": await compartirArchivos(); break;
     case "ci-add": cdraft.items.push({dest:"pieza|etiqueta", desc:"", qty:"", total:""}); renderCompraSheet(); break;
     case "cerrar": closeModal(); break;
     case "add-item": syncDraftFields(); draft.items.push(makeItem($("#addSel").value)); renderSheet(); break;
@@ -2249,6 +2362,7 @@ document.addEventListener("change", async e => {
   if(a.clred && cdr){ cdr.redes = cdr.redes.filter(r => r !== a.clred); if(t.checked) cdr.redes.push(a.clred); return; }
   if(t.id === "clMp3" && rpub && t.files[0]){ await subirVozClaude(t.files[0]); return; }
   if(a.rhecha && rpub){ await marcarHecha(a.rhecha, t.checked); return; }
+  if(a.rtexto && rpub){ await guardarTextoRed(a.rtexto); return; }
   if(a.rf && rdraft){ rdraft[a.rf] = t.value; if(a.rf === "perfume"){ const b = document.querySelector('[data-act="r-sugerir"]'); if(b){ b.disabled = !t.value; b.removeAttribute("title"); } if(t.value && rdraft.conTexto && !rdraft.texto.trim()) sugerirTexto(); } return; }
   if(t.id === "rpFiles" && rdraft){ rdraft.nuevos.push(...t.files); renderPostSheet(); return; }
   if(t.id === "redesMeta"){ datos.redesMeta = Math.max(1, +t.value || 4); render(); await save({mensaje:"Meta de publicaciones"}); return; }
