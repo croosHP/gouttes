@@ -1201,12 +1201,10 @@ function renderGraciasSheet(){
   ${g.sin.length ? `<p class="muted" style="font-size:.84rem">${esc(listaY(g.sin.map(pname)))} todavía no ${g.sin.length > 1 ? "tienen" : "tiene"} tarjeta; solo va el mensaje.</p>` : ""}
   <label class="f" for="grTxt" style="margin-top:10px">Mensaje</label>
   <textarea class="in" id="grTxt">${esc(g.texto)}</textarea>
-  <div class="gr-paso"><span class="n">1</span><div>
-    <a class="btn amber wide" id="grChat" href="${wa}?text=${encodeURIComponent(g.texto)}" target="_blank" rel="noopener">Abrir chat de ${esc(o.cliente || o.tel)} con el mensaje</a>
-    <p class="muted" style="font-size:.8rem; margin:4px 0 0">Se abre WhatsApp con el mensaje escrito. Solo dale enviar.</p></div></div>
-  ${n ? `<div class="gr-paso"><span class="n">2</span><div>
-    <button type="button" class="btn wide" data-act="gr-tarjeta">Mandar ${n > 1 ? `las ${n} tarjetas` : "la tarjeta"}</button>
-    <p class="muted" style="font-size:.8rem; margin:4px 0 0">Elige WhatsApp y luego el chat de ${esc(o.cliente || "tu cliente")}; sale hasta arriba porque le acabas de escribir.</p></div></div>` : ""}`;
+  ${n ? `<button type="button" class="btn amber wide" style="margin-top:12px" data-act="gr-tarjeta">Enviar ${n > 1 ? "tarjetas" : "tarjeta"} y mensaje</button>
+    <p class="muted" style="font-size:.8rem; margin:4px 0 0">Elige WhatsApp y el chat de ${esc(o.cliente || "tu cliente")}: van juntos la imagen y el mensaje. También copio el mensaje por si WhatsApp no lo pega; solo mantén presionado y pega.</p>
+    <p style="margin:10px 0 0; font-size:.84rem"><a id="grChat" style="color:var(--ambar); font-weight:600" href="${wa}?text=${encodeURIComponent(g.texto)}" target="_blank" rel="noopener">¿No lo tienes guardado? Abre su chat con el mensaje</a></p>`
+  : `<a class="btn amber wide" style="margin-top:12px" id="grChat" href="${wa}?text=${encodeURIComponent(g.texto)}" target="_blank" rel="noopener">Enviar mensaje a ${esc(o.cliente || o.tel)}</a>`}`;
   $("#grTxt").addEventListener("input", e => { g.texto = e.target.value; $("#grChat").href = `${wa}?text=${encodeURIComponent(g.texto)}`; });
   $("#grChat").addEventListener("click", () => marcarAgradecido(g.id));
 }
@@ -1214,13 +1212,15 @@ async function mandarTarjetas(){
   const g = gdraft; if(!g) return;
   const files = g.files || [];
   if(files.length && navigator.canShare && navigator.canShare({files})){
-    try{ await navigator.share({files}); marcarAgradecido(g.id); }
+    try{ navigator.clipboard.writeText(g.texto).catch(() => {}); }catch(e){} /* sin esperar: el iPhone pide compartir justo al tocar */
+    try{ await navigator.share({files, text:g.texto}); marcarAgradecido(g.id); }
     catch(e){ if(e.name !== "AbortError") toast("No se pudo compartir. Intenta de nuevo.", true); }
     return;
   }
   /* En compu o navegadores sin compartir: se descargan para mandarlas a mano. */
   for(const x of g.tarjetas){ const a = document.createElement("a"); a.href = TARJETAS[x]; a.download = `Gouttes-gracias-${x}.jpg`; document.body.appendChild(a); a.click(); a.remove(); }
-  toast("Tarjetas descargadas. Mándalas en el chat del cliente.");
+  try{ await navigator.clipboard.writeText(g.texto); }catch(e){}
+  toast("Tarjetas descargadas y mensaje copiado. Pégalos en el chat del cliente.");
 }
 async function marcarAgradecido(id){
   const o = datos.pedidos.find(x => x.id === id); if(!o || o.agradecido) return;
