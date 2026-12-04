@@ -2629,6 +2629,27 @@ setInterval(() => {
   if(sesion && SUPA_URL && Date.now() - (sesion.activo || 0) < INACTIVO_MS) start();
   else { if(sesion) olvidarSesion(); showLogin(); }
 })();
+/* La app se actualiza sola: al abrirla o regresar a ella compara la versión publicada con la que está corriendo.
+   Si hay una nueva y no estás capturando nada, recarga con una dirección nueva para no usar la copia guardada. */
+let versionActual = null;
+async function textoApp(modo){
+  const r = await fetch(location.pathname + location.search, {cache:modo});
+  return r.ok ? r.text() : null;
+}
+async function buscarVersionNueva(){
+  try{
+    if(versionActual === null){ versionActual = await textoApp("force-cache"); }
+    const nueva = await textoApp("no-store");
+    if(!nueva || !versionActual || nueva === versionActual) return;
+    const ocupado = $("#modal")?.classList.contains("on") || $("#savebar")?.classList.contains("on");
+    if(ocupado) return; /* lo intenta otra vez la próxima vez que regreses */
+    location.replace(location.pathname + "?v=" + Date.now() + location.hash);
+  }catch(e){}
+}
+buscarVersionNueva();
+document.addEventListener("visibilitychange", () => { if(!document.hidden) buscarVersionNueva(); });
+window.addEventListener("focus", buscarVersionNueva);
+setInterval(() => { if(!document.hidden) buscarVersionNueva(); }, 10 * 60 * 1000);
 </script>
 </body>
 </html>
