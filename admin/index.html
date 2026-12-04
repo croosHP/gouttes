@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#16150F">
 <title>Gouttes Admin</title>
@@ -47,6 +47,9 @@
 html,body{margin:0}
 body{background:var(--arena); color:var(--noche); font:15px/1.45 var(--body); -webkit-font-smoothing:antialiased; padding-bottom:84px}
 button,input,select,textarea{font:inherit; color:inherit}
+/* En el celular: letra de 16px en los campos para que iPhone no haga zoom al tocarlos, y sin zoom por doble toque */
+html{touch-action:manipulation; -webkit-text-size-adjust:100%}
+@media (max-width:820px){input,select,textarea,.redbox textarea,.order .acts select,.lines .nav select{font-size:16px !important}}
 h1,h2,h3{font-family:var(--display); font-weight:600; margin:0; line-height:1.1}
 .num{font-variant-numeric:tabular-nums}
 .wrap{max-width:1080px; margin:0 auto; padding:0 16px}
@@ -1475,7 +1478,7 @@ async function marcarHecha(red, on){
 
 /* ---------- Crear con Claude ----------
    El botón deja un pedido en la publicación (p.claude). Una tarea programada de Claude revisa los pedidos
-   4 veces al día: escribe el guion, anima el video, lo sube a la publicación y, cuando subes tu voz (MP3 de ElevenLabs),
+   cada hora: escribe el guion, anima el video, lo sube a la publicación y, cuando subes tu voz (MP3 de ElevenLabs),
    arma el video final. Estados: pedido → guion (sube tu voz) → voz (armando el final) → listo; o error. */
 const ESTILOS_C = [["historia","La historia del perfume (animado)"],["versiones","Versiones o comparación"],["semana","Perfume de la semana"],["otro","Otra idea (descríbela)"]];
 const VOCES_C = [["Roger","Roger"],["Brian C.","Brian C. (narrador latino)"],["sin","Sin voz: solo música y efectos"]];
@@ -1490,7 +1493,7 @@ function openClaude(){
 function renderClaudeSheet(){
   const d = cdr;
   $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">Crear con Claude</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
-  <p class="muted" style="margin:-4px 0 10px; font-size:.88rem">Claude escribe el guion y anima el video con tus colores. Revisa los pedidos 4 veces al día (7:43, 11:43, 15:43 y 19:43) y lo deja en esta publicación. Si eliges voz, la genera con tu cuenta de ElevenLabs (gasta créditos de tu plan) y te deja el video listo para publicar.</p>
+  <p class="muted" style="margin:-4px 0 10px; font-size:.88rem">Claude escribe el guion y anima el video con tus colores. Revisa los pedidos cada hora (al minuto 43) y lo deja en esta publicación. Si eliges voz, la genera con tu cuenta de ElevenLabs (gasta créditos de tu plan) y te deja el video listo para publicar.</p>
   <form id="fClaude">
   <div class="sec"><div class="row">
     <div><label class="f" for="clP">Perfume</label><select class="in" id="clP" data-cl="perfume" required><option value="">Elige un perfume</option>${prods().map(([id,p]) => `<option value="${id}"${d.perfume===id?" selected":""}>${esc(p.nombre)}</option>`).join("")}<option value="varios"${d.perfume==="varios"?" selected":""}>Varios o ninguno</option></select></div>
@@ -1524,7 +1527,7 @@ async function saveClaude(){
 }
 /* Lo que se ve de Claude dentro de "Publicar". */
 /* Avance del video: Claude guarda claude.progreso = {pct, texto, en} en cada paso. */
-const VUELTAS_C = [[7, 43], [11, 43], [15, 43], [19, 43]];   // hora local de Chihuahua en que Claude revisa los pedidos
+const VUELTAS_C = Array.from({length:24}, (_, h) => [h, 43]);   // cada hora, al minuto 43 (hora de Chihuahua)   // hora local de Chihuahua en que Claude revisa los pedidos
 function proximaVuelta(){
   const now = new Date();
   for(let d = 0; d < 2; d++) for(const [h, m] of VUELTAS_C){ const x = new Date(now); x.setDate(x.getDate() + d); x.setHours(h, m, 0, 0); if(x > now) return x; }
