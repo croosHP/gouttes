@@ -353,6 +353,12 @@ function consumoDraft(){
   }
   return m;
 }
+/* Piezas que regresan si deshaces decants armados (mismas que se gastaron al armarlos). */
+function devolucionDe(bajas){
+  const m = {};
+  for(const c of bajas) if(c.kind === "5" || c.kind === "10") for(const pz of recetaDe(c.id, c.kind)) if(datos.piezas.some(x => x.id === pz)) m[pz] = (m[pz] || 0) + (-c.qty) * cantDe(pz, c.kind);
+  return m;
+}
 const piezaNombre = id => (datos.piezas.find(x => x.id === id) || {nombre:id}).nombre;
 
 /* ---------- utilidades ---------- */
@@ -2395,12 +2401,22 @@ document.addEventListener("click", async e => {
         if(!r) return;
         comoVenta = r === "venta";
       }
+      /* Si solo corriges y bajaste decants, pregunta si regresan los frascos, etiquetas, bolsas, tarjetas y ml que usaron. */
+      let devol = {};
+      const posibles = comoVenta ? {} : devolucionDe(bajas);
+      if(Object.keys(posibles).length){
+        const lista = Object.entries(posibles).map(([id, q]) => (id.startsWith("granel-") ? `${q} ml de ${piezaNombre(id).replace(/\s*\(ml\)\s*$/i, "")}` : `${q} ${piezaNombre(id)}`)).join(", ");
+        const r = await preguntar("¿Regreso las piezas al inventario?", `Al quitar esos decants puedo regresar lo que usaron: ${lista}.`, [["si","Sí, regrésalas (los vacié o no se armaron)"],["no","No, se gastaron (se rompieron o los regalé)"]]);
+        if(!r) return;
+        if(r === "si") devol = posibles;
+      }
       const consumo = consumoDraft();
       const falta = Object.entries(consumo).filter(([id, q]) => (+(invDraft.piezas.find(x => x.id === id)?.stock) || 0) < q);
       if(falta.length && !confirm("No alcanzan estas piezas:\n• " + falta.map(([id,q]) => `${piezaNombre(id)} (hay ${+(invDraft.piezas.find(x => x.id === id)?.stock) || 0}, se necesitan ${q})`).join("\n• ") + "\n\n¿Guardar de todos modos? Quedarán en negativo.")) return;
       const piezasAntes = clone(datos.piezas);
       const piezasNuevas = clone(invDraft.piezas);
       for(const [id, q] of Object.entries(consumo)){ const x = piezasNuevas.find(z => z.id === id); if(x) x.stock = (+x.stock || 0) - q; }
+      for(const [id, q] of Object.entries(devol)){ const x = piezasNuevas.find(z => z.id === id); if(x) x.stock = (+x.stock || 0) + q; }
       const cambiosPz = [];
       for(const x of piezasNuevas){ const a0 = +(piezasAntes.find(z => z.id === x.id)?.stock) || 0, dl = (+x.stock || 0) - a0; if(dl) cambiosPz.push({id:x.id, kind:"pieza", qty:dl}); }
       const backupInv = clone(inv), backupDatos = clone(datos);
@@ -2417,7 +2433,8 @@ document.addEventListener("click", async e => {
         resto = resto.filter(c => c.qty > 0);
       }
       if(resto.length) logMov(resto.every(c => c.qty > 0) ? "entrada" : "ajuste", "Desde inventario", resto);
-      const pzManual = cambiosPz.map(c => ({...c, qty: c.qty + (consumo[c.id] || 0)})).filter(c => c.qty);
+      if(Object.keys(devol).length) logMov("ajuste", "Piezas regresadas al quitar decants", Object.entries(devol).map(([id, q]) => ({id, kind:"pieza", qty:q})));
+      const pzManual = cambiosPz.map(c => ({...c, qty: c.qty + (consumo[c.id] || 0) - (devol[c.id] || 0)})).filter(c => c.qty);
       if(pzManual.length) logMov("piezas", "Ajuste de piezas", pzManual);
       t.disabled = true;
       const toSite = cambios.length > 0 || JSON.stringify(backupInv.productos) !== JSON.stringify(inv.productos);
@@ -2425,7 +2442,7 @@ document.addEventListener("click", async e => {
       t.disabled = false;
       if(!ok){ inv = backupInv; datos = backupDatos; return; }
       invDraft = null; render();
-      toast(comoVenta ? "Venta registrada e inventario guardado" : toSite ? "Inventario guardado. El sitio se actualiza en 1 o 2 minutos." : "Piezas guardadas");
+      toast(comoVenta ? "Venta registrada e inventario guardado" : Object.keys(devol).length ? "Inventario guardado y piezas regresadas" : toSite ? "Inventario guardado. El sitio se actualiza en 1 o 2 minutos." : "Piezas guardadas");
       break;
     }
     case "salir": demo = false; showLogin(); break;
