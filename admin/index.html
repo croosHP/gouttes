@@ -209,6 +209,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .thumbs img{width:64px; height:64px; object-fit:cover; border-radius:8px; background:var(--suave); cursor:zoom-in}
 .citem{background:var(--blanco); border:1px solid var(--linea); border-radius:10px; padding:10px; display:grid; gap:8px; grid-template-columns:2fr 1fr 1fr auto; align-items:end}
 .citem + .citem{margin-top:6px}
+.le-toca{background:var(--suave); display:flex; align-items:center; font-weight:700}
 @media (max-width:540px){ .citem{grid-template-columns:1fr 1fr} .citem .wide{grid-column:1/-1} }
 .unit{font-size:.84rem; color:var(--verde); font-weight:700; grid-column:1/-1}
 .sumline{display:flex; justify-content:space-between; padding:4px 0}
@@ -789,6 +790,21 @@ function viewVentas(){
 
 /* ---------- proveedores ---------- */
 const compraSub = c => c.items.reduce((s, i) => s + (+i.total || 0), 0);
+/* Cómo capturas el precio de los productos:
+   "cada" = el costo total de cada renglón; "pieza" = precio por pieza (o por ml) y se multiplica;
+   "total" = un solo precio por todo, repartido igual entre cada producto/lote o según la cantidad. */
+const MODOS_PRECIO = [["cada","Costo total de cada producto"],["pieza","Precio por pieza de cada producto"],["total","Un precio por todo y lo reparto"]];
+function aplicarPrecios(c){
+  const r2 = n => Math.round(n * 100) / 100;
+  if(c.precioModo === "pieza"){ for(const i of c.items) i.total = (+i.qty || 0) && i.precio !== "" && i.precio != null ? r2((+i.qty || 0) * (+i.precio || 0)) : ""; return; }
+  if(c.precioModo !== "total") return;
+  const tot = +c.precioTotal || 0, con = c.items.filter(i => +i.qty > 0), base = con.length ? con : c.items;
+  const peso = i => !base.includes(i) ? 0 : c.reparto === "cantidad" ? (+i.qty || 0) : 1;
+  const suma = c.items.reduce((s, i) => s + peso(i), 0);
+  let resto = r2(tot), ult = null;
+  for(const i of c.items){ const w = peso(i); i.total = suma && w ? r2(tot * w / suma) : 0; resto = r2(resto - i.total); if(w) ult = i; }
+  if(ult && resto) ult.total = r2(ult.total + resto); /* los centavos que sobran van al último */
+}
 /* Seguro del pedido: un % de los productos más el envío (ej. Framora cobra 2% sobre todo). */
 /* Descuento del proveedor sobre los productos, en pesos o en %. Baja el costo de cada producto según lo que costó. */
 const compraDescuento = c => { const sub = compraSub(c), v = +c.descuento || 0; if(!v || !c.descTipo) return 0;
@@ -917,12 +933,13 @@ let cdraft = null;
 function openCompra(){
   if(isDirty && isDirty() && !confirm("Tienes cambios de inventario sin guardar. Si sigues se descartan. ¿Seguir?")) return;
   invDraft = null;
-  cdraft = {fecha:today(), proveedor:"", titulo:"", items:[{dest:"pieza|frasco-5", desc:"", qty:"", total:""}], envio:"", descTipo:"", descuento:"", seguro:false, seguroPct:"", redondear:false, notas:"", estado:"pedido"};
+  cdraft = {fecha:today(), proveedor:"", titulo:"", items:[{dest:"pieza|frasco-5", desc:"", qty:"", total:"", precio:""}], precioModo:"cada", precioTotal:"", reparto:"igual", envio:"", descTipo:"", descuento:"", seguro:false, seguroPct:"", redondear:false, notas:"", estado:"pedido"};
   renderCompraSheet();
   $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false"); document.body.style.overflow = "hidden";
 }
 function renderCompraSheet(){
-  const d = cdraft, provs = datos.proveedores.map(x => x.nombre);
+  const d = cdraft, provs = datos.proveedores.map(x => x.nombre), modo = d.precioModo || "cada";
+  aplicarPrecios(d);
   const opts = sel => destinos().map(([g, xs]) => `<optgroup label="${esc(g)}">${xs.map(([v,l]) => `<option value="${esc(v)}"${v===sel?" selected":""}>${esc(l)}</option>`).join("")}</optgroup>`).join("");
   $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">Registrar compra</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
   <form id="fCompra">
@@ -932,10 +949,18 @@ function renderCompraSheet(){
     <div style="flex:0 1 160px"><label class="f" for="cpF">Fecha</label><input class="in" id="cpF" type="date" data-cf="fecha" value="${esc(d.fecha)}"></div>
   </div></div>
   <div class="sec"><h3>Qué pediste</h3>
+    <div class="row" style="margin-bottom:10px">
+      <div style="flex:1 1 240px"><label class="f" for="cpPM">¿Cómo te cobraron?</label><select class="in" id="cpPM" data-cf="precioModo">${MODOS_PRECIO.map(([v,l]) => `<option value="${v}"${modo === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+      ${modo === "total" ? `<div style="flex:0 1 180px"><label class="f" for="cpPT">Precio de todo</label><input class="in" id="cpPT" type="number" inputmode="decimal" step="0.01" min="0" data-cf="precioTotal" value="${esc(d.precioTotal)}" placeholder="$"></div>
+      <div style="flex:1 1 220px"><label class="f" for="cpRp">¿Cómo lo reparto?</label><select class="in" id="cpRp" data-cf="reparto"><option value="igual"${d.reparto !== "cantidad" ? " selected" : ""}>Igual entre cada producto o lote</option><option value="cantidad"${d.reparto === "cantidad" ? " selected" : ""}>Según la cantidad de cada uno</option></select></div>` : ""}
+    </div>
+    ${modo === "total" ? `<p class="hint" style="margin:-4px 0 10px">${d.reparto === "cantidad" ? "Cada pieza (o ml) cuesta lo mismo: el precio se divide entre la cantidad total." : "Cada renglón se lleva la misma parte del precio, sin importar cuántas piezas trae."}</p>` : ""}
     ${d.items.map((i, k) => `<div class="citem">
       <div class="wide"><label class="f">Categoría y producto</label><select class="in" data-ci="${k}|dest">${opts(i.dest)}</select>${i.dest === "otro|" ? `<input class="in" style="margin-top:6px" data-ci="${k}|desc" value="${esc(i.desc)}" placeholder="¿Qué fue?">` : ""}</div>
       <div><label class="f">${i.dest.startsWith("granel") ? "Mililitros" : "Cantidad"}</label><input class="in" type="number" inputmode="numeric" min="0" data-ci="${k}|qty" value="${esc(i.qty)}"></div>
-      <div><label class="f">Costo total</label><input class="in" type="number" inputmode="decimal" step="0.01" min="0" data-ci="${k}|total" value="${esc(i.total)}" placeholder="$"></div>
+      <div>${modo === "total" ? `<label class="f">Le toca</label><div class="in le-toca num" data-share="${k}">${money2(i.total)}</div>`
+        : modo === "pieza" ? `<label class="f">Precio por ${i.dest.startsWith("granel") ? "ml" : "pieza"}</label><input class="in" type="number" inputmode="decimal" step="0.01" min="0" data-ci="${k}|precio" value="${esc(i.precio ?? "")}" placeholder="$">`
+        : `<label class="f">Costo total</label><input class="in" type="number" inputmode="decimal" step="0.01" min="0" data-ci="${k}|total" value="${esc(i.total)}" placeholder="$">`}</div>
       <div><button type="button" class="x" data-cirm="${k}" aria-label="Quitar renglón" ${d.items.length < 2 ? "disabled" : ""}>×</button></div>
       <div class="unit" data-unit="${k}">${unitText(d, k)}</div>
     </div>`).join("")}
@@ -968,6 +993,8 @@ function renderCompraSheet(){
   </form>`;
 }
 function refreshCompraCalc(){
+  aplicarPrecios(cdraft);
+  cdraft.items.forEach((i, k) => { const el = document.querySelector(`[data-share="${k}"]`); if(el) el.textContent = money2(i.total); });
   cdraft.items.forEach((i, k) => { const el = document.querySelector(`[data-unit="${k}"]`); if(el) el.textContent = unitText(cdraft, k); });
   const t = $("#cpTot"); if(t) t.textContent = money2(compraTotal(cdraft));
   const sb_ = $("#cpSub"); if(sb_) sb_.textContent = money2(compraSub(cdraft));
@@ -993,6 +1020,12 @@ function descBoxHTML(d){
   return `<label class="f" for="cpDV">${pct ? "¿De qué porcentaje?" : "¿De cuántos pesos?"}</label><input class="in" id="cpDV" type="number" inputmode="decimal" step="${pct ? "0.1" : "0.01"}" min="0" data-cf="descuento" value="${esc(d.descuento)}" placeholder="${pct ? "Ej. 10" : "$0"}">`;
 }
 function syncSeguro(campo){
+  if(campo === "precioModo"){
+    if(cdraft.precioModo === "pieza") for(const i of cdraft.items) i.precio = +i.qty && +i.total ? Math.round(i.total / i.qty * 100) / 100 : "";
+    if(cdraft.precioModo === "total" && !(+cdraft.precioTotal)) cdraft.precioTotal = compraSub(cdraft) || "";
+    renderCompraSheet(); return;
+  }
+  if(campo === "reparto"){ renderCompraSheet(); return; }
   if(campo === "descTipo"){ const b = $("#cpDescBox"); if(b) b.innerHTML = descBoxHTML(cdraft); }
   const pv = provPorNombre(cdraft.proveedor);
   if(campo === "seguro" && cdraft.seguro && !(+cdraft.seguroPct) && pv && +pv.seguroPct) cdraft.seguroPct = pv.seguroPct;
@@ -1001,13 +1034,15 @@ function syncSeguro(campo){
 }
 async function saveCompra(){
   const d = cdraft;
+  aplicarPrecios(d);
+  if(d.precioModo === "total" && !(+d.precioTotal > 0)){ toast("Pon el precio de todo.", true); return; }
   const items = d.items.filter(i => +i.qty > 0 || +i.total > 0);
   if(!items.length){ toast("Agrega al menos un producto con cantidad y costo.", true); return; }
   if(items.some(i => !(+i.qty > 0))){ toast("Pon la cantidad de cada producto.", true); return; }
   const btn = $("#cpSave"); btn.disabled = true; btn.textContent = "Guardando…";
   const backupInv = clone(inv), backupDatos = clone(datos);
   try{
-    const c = {id:uid(), fecha:d.fecha || today(), proveedor:d.proveedor.trim(), titulo:d.titulo.trim(), items:items.map(i => ({dest:i.dest, desc:i.dest === "otro|" ? (i.desc || "").trim() : "", qty:+i.qty || 0, total:+i.total || 0})), envio:+d.envio || 0, seguro:!!d.seguro && +d.seguroPct > 0, seguroPct:d.seguro ? +d.seguroPct || 0 : 0, descTipo:+d.descuento > 0 ? d.descTipo : "", descuento:d.descTipo ? +d.descuento || 0 : 0, redondear:!!d.redondear, notas:(d.notas || "").trim(), fotos:[], estado:d.estado || "pedido", sumado:false, creado:new Date().toISOString()};
+    const c = {id:uid(), fecha:d.fecha || today(), proveedor:d.proveedor.trim(), titulo:d.titulo.trim(), items:items.map(i => ({dest:i.dest, desc:i.dest === "otro|" ? (i.desc || "").trim() : "", qty:+i.qty || 0, total:+i.total || 0, ...(d.precioModo === "pieza" ? {precio:+i.precio || 0} : {})})), ...(d.precioModo && d.precioModo !== "cada" ? {precioModo:d.precioModo} : {}), ...(d.precioModo === "total" ? {precioTotal:+d.precioTotal || 0, reparto:d.reparto} : {}), envio:+d.envio || 0, seguro:!!d.seguro && +d.seguroPct > 0, seguroPct:d.seguro ? +d.seguroPct || 0 : 0, descTipo:+d.descuento > 0 ? d.descTipo : "", descuento:d.descTipo ? +d.descuento || 0 : 0, redondear:!!d.redondear, notas:(d.notas || "").trim(), fotos:[], estado:d.estado || "pedido", sumado:false, creado:new Date().toISOString()};
     const files = [...($("#cpFo").files || [])].slice(0, 6);
     for(let k = 0; k < files.length; k++){
       btn.textContent = `Subiendo foto ${k + 1} de ${files.length}…`;
@@ -2330,7 +2365,7 @@ document.addEventListener("click", async e => {
     case "cl-copiar-guion": { const p = datos.redes.find(x => x.id === rpub.id); if(p && p.claude) await copiarTexto(p.claude.guion); break; }
     case "cl-cambios": t.disabled = true; await pedirCambiosClaude(); if(document.body.contains(t)) t.disabled = false; break;
     case "r-borrar": await deletePost(rdraft.id); break;
-    case "ci-add": cdraft.items.push({dest:"pieza|etiqueta", desc:"", qty:"", total:""}); renderCompraSheet(); break;
+    case "ci-add": cdraft.items.push({dest:"pieza|etiqueta", desc:"", qty:"", total:"", precio:""}); renderCompraSheet(); break;
     case "cerrar": closeModal(); break;
     case "add-item": syncDraftFields(); draft.items.push(makeItem($("#addSel").value)); renderSheet(); break;
     case "leer-wa": {
