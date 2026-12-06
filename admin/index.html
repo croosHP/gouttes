@@ -933,7 +933,7 @@ function viewProveedores(){
         </div>
         ${(c.fotos || []).length ? `<div class="thumbs">${c.fotos.map(f => `<img data-foto="${esc(f)}" alt="Evidencia de ${esc(c.titulo || "compra")}">`).join("")}</div>` : ""}
         ${c.notas ? `<p class="muted" style="font-size:.86rem; margin:6px 0 0">${esc(c.notas)}</p>` : ""}
-        <div style="margin-top:8px"><button type="button" class="btn ghost small" data-cdel="${c.id}">Borrar</button></div>
+        <div class="row" style="margin-top:8px; gap:8px; flex-wrap:wrap"><button type="button" class="btn ghost small" style="flex:0 0 auto" data-cedit="${c.id}">Editar</button><button type="button" class="btn ghost small" style="flex:0 0 auto" data-cdel="${c.id}">Borrar</button></div>
       </div>`; }).join("") : `<div class="card"><p class="empty">Aún no registras compras. Toca “Registrar compra” la próxima vez que pidas frascos, etiquetas o perfume.</p></div>`}
     </div>
     <div class="card" style="align-self:start"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px"><h2 style="margin:0">Tus proveedores</h2><button type="button" class="btn ghost small" data-act="nuevo-proveedor">+ Agregar</button></div>
@@ -941,6 +941,21 @@ function viewProveedores(){
   </div>`;
 }
 let cdraft = null;
+async function editarCompra(id){
+  const c = datos.compras.find(x => x.id === id); if(!c) return;
+  if(isDirty && isDirty() && !confirm("Tienes cambios de inventario sin guardar. Si sigues se descartan. ¿Seguir?")) return;
+  const r = await preguntar("¿Editar esta compra?", `Vas a cambiar "${c.titulo || c.proveedor || "Compra"}".${c.sumado ? " Ya está en tu inventario: si cambias cantidades, ajusto el inventario y el costo de cada pieza." : ""}`, [["si","Sí, editar"],["no","No, déjala así"]]);
+  if(r !== "si") return;
+  invDraft = null;
+  const d = clone(c);
+  d.items = d.items.map(i => ({...i, qty:i.qty || "", total:i.total || "", precio:i.precio ?? ""}));
+  d.precioModo = d.precioModo || "cada"; d.reparto = d.reparto || "igual"; d.precioTotal = d.precioTotal || "";
+  d.envio = d.envio || ""; d.descuento = d.descuento || ""; d.seguroPct = d.seguroPct || ""; d.redDir = d.redDir || "cerca"; d.redA = d.redA || 1;
+  d.estado = estadoC(c); d.editId = c.id;
+  cdraft = d;
+  renderCompraSheet();
+  $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false"); document.body.style.overflow = "hidden";
+}
 function openCompra(){
   if(isDirty && isDirty() && !confirm("Tienes cambios de inventario sin guardar. Si sigues se descartan. ¿Seguir?")) return;
   invDraft = null;
@@ -952,7 +967,7 @@ function renderCompraSheet(){
   const d = cdraft, provs = datos.proveedores.map(x => x.nombre), modo = d.precioModo || "cada";
   aplicarPrecios(d);
   const opts = sel => destinos().map(([g, xs]) => `<optgroup label="${esc(g)}">${xs.map(([v,l]) => `<option value="${esc(v)}"${v===sel?" selected":""}>${esc(l)}</option>`).join("")}</optgroup>`).join("");
-  $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">Registrar compra</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
+  $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">${d.editId ? "Editar compra" : "Registrar compra"}</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
   <form id="fCompra">
   <div class="sec"><div class="row">
     <div><label class="f" for="cpT">Título</label><input class="in" id="cpT" data-cf="titulo" value="${esc(d.titulo)}" placeholder="Ej. Frascos y etiquetas de diciembre" required></div>
@@ -987,7 +1002,7 @@ function renderCompraSheet(){
     <p class="hint" style="margin:6px 0 0">El envío y el seguro se reparten entre los productos de la compra según lo que costó cada uno, y se suman al costo de cada frasco, pieza o mililitro.</p>
   </div>
   <div class="sec"><div class="row">
-    <div><label class="f" for="cpFo">Fotos de evidencia (ticket, paquete, producto)</label><input class="in" id="cpFo" type="file" accept="image/*" multiple></div>
+    <div><label class="f" for="cpFo">${d.editId && (d.fotos || []).length ? `Agregar más fotos (ya tiene ${d.fotos.length})` : "Fotos de evidencia (ticket, paquete, producto)"}</label><input class="in" id="cpFo" type="file" accept="image/*" multiple></div>
   </div>
   <div style="margin-top:10px"><label class="f" for="cpN">Notas</label><input class="in" id="cpN" data-cf="notas" value="${esc(d.notas)}" placeholder="Ej. llegó en 5 días, pedir más tarjetas"></div>
   <div style="margin-top:10px; max-width:260px"><label class="f" for="cpEs">Estatus</label><select class="in" id="cpEs" data-cf="estado">${ESTADOS_C.map(([k,l]) => `<option value="${k}"${d.estado===k?" selected":""}>${l}</option>`).join("")}</select></div>
@@ -1001,7 +1016,7 @@ function renderCompraSheet(){
     <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:6px 0"><input type="checkbox" id="cpRed" data-cf="redondear"${d.redondear ? " checked" : ""}> Redondear el total</label>
     <div id="cpRondeoBox">${rondeoBoxHTML(d)}</div>
     <div class="sumline big"><span>Total de la compra</span><span class="num" id="cpTot">${money2(compraTotal(d))}</span></div></div>
-  <div class="row" style="margin-top:14px"><div><button type="submit" class="btn amber wide" id="cpSave">Guardar compra</button></div></div>
+  <div class="row" style="margin-top:14px"><div><button type="submit" class="btn amber wide" id="cpSave">${d.editId ? "Guardar cambios" : "Guardar compra"}</button></div></div>
   </form>`;
 }
 function refreshCompraCalc(){
@@ -1063,6 +1078,7 @@ async function saveCompra(){
   const items = d.items.filter(i => +i.qty > 0 || +i.total > 0);
   if(!items.length){ toast("Agrega al menos un producto con cantidad y costo.", true); return; }
   if(items.some(i => !(+i.qty > 0))){ toast("Pon la cantidad de cada producto.", true); return; }
+  if(d.editId) return guardarEdicionCompra(d, items);
   const btn = $("#cpSave"); btn.disabled = true; btn.textContent = "Guardando…";
   const backupInv = clone(inv), backupDatos = clone(datos);
   try{
@@ -1085,6 +1101,63 @@ async function saveCompra(){
     inv = backupInv; datos = backupDatos;
     if(e.message !== "no-guardado") toast("No se pudo guardar: " + e.message, true);
     if(document.body.contains(btn)){ btn.disabled = false; btn.textContent = "Guardar compra"; } else closeModal();
+  }
+}
+/* Suma (signo 1) o resta (signo -1) al inventario lo que trae una compra. Devuelve los cambios. */
+function moverStockCompra(c, signo){
+  const cambios = []; let tocaSitio = false;
+  for(const i of c.items){ const [t, pid] = i.dest.split("|"), q = signo * (+i.qty || 0); if(!q) continue;
+    const pzId = t === "pieza" ? pid : t === "granel" ? "granel-" + pid : null;
+    if(pzId){ const x = datos.piezas.find(z => z.id === pzId); if(x){ x.stock = (+x.stock || 0) + q; cambios.push({id:pzId, kind:"pieza", qty:q}); } }
+    else if(t === "frasco" && inv.productos[pid]){ inv.productos[pid].stock.frasco = (+inv.productos[pid].stock.frasco || 0) + q; cambios.push({id:pid, kind:"frasco", qty:q}); tocaSitio = true; } }
+  return {cambios, tocaSitio};
+}
+async function guardarEdicionCompra(d, items){
+  const orig = datos.compras.find(x => x.id === d.editId); if(!orig){ closeModal(); return; }
+  const files = [...($("#cpFo")?.files || [])].slice(0, 6);
+  const nuevo = {...clone(orig), fecha:d.fecha || orig.fecha, proveedor:d.proveedor.trim(), titulo:d.titulo.trim(),
+    items:items.map(i => ({dest:i.dest, desc:i.dest === "otro|" ? (i.desc || "").trim() : "", qty:+i.qty || 0, total:+i.total || 0, ...(d.precioModo === "pieza" ? {precio:+i.precio || 0} : {})})),
+    envio:+d.envio || 0, seguro:!!d.seguro && +d.seguroPct > 0, seguroPct:d.seguro ? +d.seguroPct || 0 : 0, descTipo:+d.descuento > 0 ? d.descTipo : "", descuento:d.descTipo ? +d.descuento || 0 : 0,
+    redondear:!!d.redondear, notas:(d.notas || "").trim(), estado:d.estado || "pedido"};
+  for(const k of ["precioModo","precioTotal","reparto","redDir","redA"]) delete nuevo[k];
+  if(d.precioModo && d.precioModo !== "cada") nuevo.precioModo = d.precioModo;
+  if(d.precioModo === "total"){ nuevo.precioTotal = +d.precioTotal || 0; nuevo.reparto = d.reparto; }
+  if(d.redondear){ nuevo.redDir = d.redDir || "cerca"; nuevo.redA = +d.redA || 1; }
+  const tot0 = compraTotal(orig), tot1 = compraTotal(nuevo);
+  const r = await preguntar("¿Guardar los cambios?", `"${nuevo.titulo || nuevo.proveedor || "Compra"}" queda en ${money2(tot1)}${Math.abs(tot1 - tot0) >= 0.005 ? ` (antes ${money2(tot0)})` : ""}.${orig.sumado ? " Ajusto tu inventario y el costo de cada pieza con lo nuevo." : ""}`, [["si","Sí, guardar cambios"],["no","Seguir editando"]]);
+  if(r !== "si"){ cdraft = d; renderCompraSheet(); $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false"); return; }
+  const backupInv = clone(inv), backupDatos = clone(datos);
+  try{
+    for(let k = 0; k < files.length; k++){
+      toast(`Subiendo foto ${k + 1} de ${files.length}…`);
+      const data = await resizeImage(files[k], 1400);
+      nuevo.fotos = nuevo.fotos || [];
+      if(demo) nuevo.fotos.push(data);
+      else nuevo.fotos.push(await subirFoto("evidencias", `${nuevo.fecha}-${nuevo.id}-${nuevo.fotos.length + 1}.jpg`, data));
+    }
+    let tocaSitio = false, cambios = [];
+    if(orig.sumado){
+      /* Quita lo que sumó la versión vieja y suma la nueva (también actualiza el costo de cada pieza). */
+      const a = moverStockCompra(orig, -1);
+      const marca = datos.movimientos[0];
+      const b = sumarCompra(nuevo);
+      while(datos.movimientos.length && datos.movimientos[0] !== marca) datos.movimientos.shift(); /* el resumen va en un solo movimiento abajo */
+      const neto = {};
+      for(const c of [...a.cambios, ...b.cambios]){ const k = c.id + "|" + c.kind; neto[k] = (neto[k] || 0) + c.qty; }
+      cambios = Object.entries(neto).filter(([, q]) => q).map(([k, q]) => { const [id, kind] = k.split("|"); return {id, kind, qty:q}; });
+      tocaSitio = a.tocaSitio || b.tocaSitio;
+      logMov("ajuste", `Compra editada: ${nuevo.titulo || nuevo.proveedor || "Compra"}`, cambios);
+    }
+    datos.compras = datos.compras.map(x => x.id === nuevo.id ? nuevo : x);
+    if(nuevo.proveedor && !provPorNombre(nuevo.proveedor)) datos.proveedores.push({id:uid(), nombre:nuevo.proveedor, tel:"", seguroPct:nuevo.seguro ? nuevo.seguroPct : 0, notas:""});
+    if(!orig.sumado && nuevo.estado === "entregado" && estadoC(orig) !== "entregado" && await preguntarSumar(nuevo)){ const s2 = sumarCompra(nuevo); tocaSitio = s2.tocaSitio; cambios = s2.cambios; }
+    const ok = await save({inventario:tocaSitio, mensaje:`Editar compra: ${nuevo.titulo || nuevo.proveedor}`});
+    if(!ok) throw new Error("no-guardado");
+    closeModal(); render(); toast(orig.sumado && cambios.length ? "Compra editada e inventario ajustado" : "Cambios guardados");
+  }catch(e){
+    inv = backupInv; datos = backupDatos;
+    if(e.message !== "no-guardado") toast("No se pudo guardar: " + e.message, true);
+    cdraft = d; renderCompraSheet(); $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false");
   }
 }
 async function deleteCompra(id){
@@ -2349,6 +2422,7 @@ document.addEventListener("click", async e => {
   if(a.publicar){ await togglePublicar(a.publicar, t); return; }
   if(a.cirm){ cdraft.items.splice(+a.cirm, 1); renderCompraSheet(); return; }
   if(a.cdel){ await deleteCompra(a.cdel); return; }
+  if(a.cedit){ await editarCompra(a.cedit); return; }
   if(a.csumar){ await sumarCompraManual(a.csumar); return; }
   if(a.provedit){ openProveedor(a.provedit); return; }
   if(a.gracias){ openGracias(a.gracias); return; }
