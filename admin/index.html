@@ -818,7 +818,12 @@ const compraDescuento = c => { const sub = compraSub(c), v = +c.descuento || 0; 
 const compraSeguro = c => c.seguro ? Math.round((compraSub(c) - compraDescuento(c) + (+c.envio || 0)) * (+c.seguroPct || 0)) / 100 : 0;
 /* Redondeo opcional del total al peso entero (como lo cobra el proveedor). La diferencia se reparte igual que el envío. */
 const compraSinRedondeo = c => compraSub(c) - compraDescuento(c) + (+c.envio || 0) + compraSeguro(c);
-const compraRedondeo = c => c.redondear ? Math.round((Math.round(compraSinRedondeo(c)) - compraSinRedondeo(c)) * 100) / 100 : 0;
+/* Redondeo del total: al más cercano, hacia arriba (se suma) o hacia abajo (se resta), al peso o a 10, 50 o 100. */
+function redondearA(v, dir, paso){
+  const p = +paso || 1, x = Math.round(v * 100) / 100 / p;
+  return (dir === "arriba" ? Math.ceil(x - 1e-9) : dir === "abajo" ? Math.floor(x + 1e-9) : Math.round(x)) * p;
+}
+const compraRedondeo = c => c.redondear ? Math.round((redondearA(compraSinRedondeo(c), c.redDir, c.redA) - compraSinRedondeo(c)) * 100) / 100 : 0;
 const compraTotal = c => compraSinRedondeo(c) + compraRedondeo(c);
 function destinos(){
   const g = [["Piezas", datos.piezas.map(x => [`pieza|${x.id}`, x.nombre])],
@@ -939,7 +944,7 @@ let cdraft = null;
 function openCompra(){
   if(isDirty && isDirty() && !confirm("Tienes cambios de inventario sin guardar. Si sigues se descartan. ¿Seguir?")) return;
   invDraft = null;
-  cdraft = {fecha:today(), proveedor:"", titulo:"", items:[{dest:"pieza|frasco-5", desc:"", qty:"", total:"", precio:""}], precioModo:"cada", precioTotal:"", reparto:"igual", envio:"", descTipo:"", descuento:"", seguro:false, seguroPct:"", redondear:false, notas:"", estado:"pedido"};
+  cdraft = {fecha:today(), proveedor:"", titulo:"", items:[{dest:"pieza|frasco-5", desc:"", qty:"", total:"", precio:""}], precioModo:"cada", precioTotal:"", reparto:"igual", envio:"", descTipo:"", descuento:"", seguro:false, seguroPct:"", redondear:false, redDir:"cerca", redA:1, notas:"", estado:"pedido"};
   renderCompraSheet();
   $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false"); document.body.style.overflow = "hidden";
 }
@@ -992,8 +997,9 @@ function renderCompraSheet(){
     <div class="sumline" id="cpDesRow"${compraDescuento(d) ? "" : ' style="display:none"'}><span>Descuento</span><span class="num" id="cpDesV">−${money2(compraDescuento(d))}</span></div>
     <div class="sumline"><span>Envío</span><span class="num" id="cpEnv">${money2(d.envio)}</span></div>
     <div class="sumline" id="cpSegRow"${d.seguro ? "" : ' style="display:none"'}><span>Seguro</span><span class="num" id="cpSegV">${money2(compraSeguro(d))}</span></div>
-    <div class="sumline" id="cpRedRow"${compraRedondeo(d) ? "" : ' style="display:none"'}><span>Redondeo</span><span class="num" id="cpRedV">${money2(compraRedondeo(d))}</span></div>
-    <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:6px 0"><input type="checkbox" id="cpRed" data-cf="redondear"${d.redondear ? " checked" : ""}> Redondear el total al peso</label>
+    <div class="sumline" id="cpRedRow"${compraRedondeo(d) ? "" : ' style="display:none"'}><span>Redondeo</span><span class="num" id="cpRedV">${(compraRedondeo(d) > 0 ? "+" : "") + money2(compraRedondeo(d))}</span></div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:6px 0"><input type="checkbox" id="cpRed" data-cf="redondear"${d.redondear ? " checked" : ""}> Redondear el total</label>
+    <div id="cpRondeoBox">${rondeoBoxHTML(d)}</div>
     <div class="sumline big"><span>Total de la compra</span><span class="num" id="cpTot">${money2(compraTotal(d))}</span></div></div>
   <div class="row" style="margin-top:14px"><div><button type="submit" class="btn amber wide" id="cpSave">Guardar compra</button></div></div>
   </form>`;
@@ -1008,7 +1014,11 @@ function refreshCompraCalc(){
   const sr = $("#cpSegRow"); if(sr) sr.style.display = cdraft.seguro ? "" : "none";
   const sv = $("#cpSegV"); if(sv) sv.textContent = money2(compraSeguro(cdraft));
   const rr = $("#cpRedRow"); if(rr) rr.style.display = compraRedondeo(cdraft) ? "" : "none";
-  const rv = $("#cpRedV"); if(rv) rv.textContent = money2(compraRedondeo(cdraft));
+  const rv = $("#cpRedV"); if(rv) rv.textContent = (compraRedondeo(cdraft) > 0 ? "+" : "") + money2(compraRedondeo(cdraft));
+  const rb = $("#cpRondeoBox");
+  if(rb && !!rb.firstElementChild !== !!cdraft.redondear) rb.innerHTML = rondeoBoxHTML(cdraft);
+  else if(rb && cdraft.redondear){ const L = {arriba:"Hacia arriba, se suma", abajo:"Hacia abajo, se resta", cerca:"Al más cercano"};
+    rb.querySelectorAll("#cpRD option").forEach(o => { o.textContent = `${L[o.value]} (${money2(redondearA(compraSinRedondeo(cdraft), o.value, cdraft.redA))})`; }); }
   const dr = $("#cpDesRow"); if(dr) dr.style.display = compraDescuento(cdraft) ? "" : "none";
   const dv = $("#cpDesV"); if(dv) dv.textContent = "−" + money2(compraDescuento(cdraft));
 }
@@ -1020,6 +1030,14 @@ function segBoxHTML(d){
     ${pv && +pv.seguroPct && !d.seguro ? `<p class="hint" style="margin:4px 0 0">${esc(pv.nombre)} te ofrece asegurar el pedido por ${+pv.seguroPct}%.</p>` : ""}`;
 }
 /* Al escribir el proveedor o marcar el seguro, se toma el % que tienes guardado para ese proveedor. */
+function rondeoBoxHTML(d){
+  if(!d.redondear) return "";
+  const base = compraSinRedondeo(d), a = d.redA || 1;
+  const op = (v, l) => `<option value="${v}"${(d.redDir || "cerca") === v ? " selected" : ""}>${l} (${money2(redondearA(base, v, a))})</option>`;
+  return `<div class="row" style="margin:0 0 8px">
+    <div style="flex:1 1 220px"><label class="f" for="cpRD">¿Sumo o resto?</label><select class="in" id="cpRD" data-cf="redDir">${op("arriba","Hacia arriba, se suma")}${op("abajo","Hacia abajo, se resta")}${op("cerca","Al más cercano")}</select></div>
+    <div style="flex:0 1 150px"><label class="f" for="cpRA">Redondear a</label><select class="in" id="cpRA" data-cf="redA">${[[1,"Peso"],[10,"$10"],[50,"$50"],[100,"$100"]].map(([v,l]) => `<option value="${v}"${+a === v ? " selected" : ""}>${l}</option>`).join("")}</select></div></div>`;
+}
 function descBoxHTML(d){
   if(!d.descTipo) return "";
   const pct = d.descTipo === "pct";
@@ -1048,7 +1066,7 @@ async function saveCompra(){
   const btn = $("#cpSave"); btn.disabled = true; btn.textContent = "Guardando…";
   const backupInv = clone(inv), backupDatos = clone(datos);
   try{
-    const c = {id:uid(), fecha:d.fecha || today(), proveedor:d.proveedor.trim(), titulo:d.titulo.trim(), items:items.map(i => ({dest:i.dest, desc:i.dest === "otro|" ? (i.desc || "").trim() : "", qty:+i.qty || 0, total:+i.total || 0, ...(d.precioModo === "pieza" ? {precio:+i.precio || 0} : {})})), ...(d.precioModo && d.precioModo !== "cada" ? {precioModo:d.precioModo} : {}), ...(d.precioModo === "total" ? {precioTotal:+d.precioTotal || 0, reparto:d.reparto} : {}), envio:+d.envio || 0, seguro:!!d.seguro && +d.seguroPct > 0, seguroPct:d.seguro ? +d.seguroPct || 0 : 0, descTipo:+d.descuento > 0 ? d.descTipo : "", descuento:d.descTipo ? +d.descuento || 0 : 0, redondear:!!d.redondear, notas:(d.notas || "").trim(), fotos:[], estado:d.estado || "pedido", sumado:false, creado:new Date().toISOString()};
+    const c = {id:uid(), fecha:d.fecha || today(), proveedor:d.proveedor.trim(), titulo:d.titulo.trim(), items:items.map(i => ({dest:i.dest, desc:i.dest === "otro|" ? (i.desc || "").trim() : "", qty:+i.qty || 0, total:+i.total || 0, ...(d.precioModo === "pieza" ? {precio:+i.precio || 0} : {})})), ...(d.precioModo && d.precioModo !== "cada" ? {precioModo:d.precioModo} : {}), ...(d.precioModo === "total" ? {precioTotal:+d.precioTotal || 0, reparto:d.reparto} : {}), envio:+d.envio || 0, seguro:!!d.seguro && +d.seguroPct > 0, seguroPct:d.seguro ? +d.seguroPct || 0 : 0, descTipo:+d.descuento > 0 ? d.descTipo : "", descuento:d.descTipo ? +d.descuento || 0 : 0, redondear:!!d.redondear, ...(d.redondear ? {redDir:d.redDir || "cerca", redA:+d.redA || 1} : {}), notas:(d.notas || "").trim(), fotos:[], estado:d.estado || "pedido", sumado:false, creado:new Date().toISOString()};
     const files = [...($("#cpFo").files || [])].slice(0, 6);
     for(let k = 0; k < files.length; k++){
       btn.textContent = `Subiendo foto ${k + 1} de ${files.length}…`;
