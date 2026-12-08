@@ -1450,7 +1450,7 @@ function redesHoyHTML(){
     if(hoyP.length) return hoyP.map(([r, x]) => `${redNombre(r)} ${x.fecha < today() ? "desde " + fmtDate(x.fecha) : x.hora ? "a las " + x.hora : "hoy"}`).join(" · ");
     return `${p.fecha < today() ? `Atrasada desde ${fmtDate(p.fecha)}` : p.hora ? "Hoy a las " + p.hora : "Hoy"} · ${p.redes.map(redNombre).join(", ")}`; };
   const voz = (datos.redes || []).filter(p => p.claude && p.claude.estado === "guion");
-  const vozHTML = voz.length ? `<div class="card"><h2>Claude te dejó guiones</h2><ul class="list">${voz.map(p => `<li><span style="min-width:0"><b>${esc(p.titulo)}</b><br><span class="muted" style="font-size:.82rem">Graba la voz en ElevenLabs (${esc(p.claude.voz)}) y súbela</span></span><button type="button" class="btn amber small" data-rpub="${p.id}">Ver guion</button></li>`).join("")}</ul></div>` : "";
+  const vozHTML = voz.length ? `<div class="card"><h2>Claude te dejó guiones</h2><ul class="list">${voz.map(p => `<li><span style="min-width:0"><b>${esc(p.titulo)}</b><br><span class="muted" style="font-size:.82rem">Ponle la voz en CapCut con el guion</span></span><button type="button" class="btn amber small" data-rpub="${p.id}">Ver guion</button></li>`).join("")}</ul></div>` : "";
   if(!ps.length) return vozHTML;
   return `<div class="card"><h2>Para publicar hoy</h2><ul class="list">${ps.slice(0, 5).map(p => `<li><span style="min-width:0"><b>${esc(p.titulo)}</b><br><span class="muted" style="font-size:.82rem">${esc(cuando(p))}</span></span><button type="button" class="btn amber small" data-rpub="${p.id}">Publicar</button></li>`).join("")}</ul>
     ${ps.length > 5 ? `<p style="margin:8px 0 0"><button type="button" class="btn ghost small" data-tab="redes">Ver todas</button></p>` : ""}</div>` + vozHTML;
@@ -1610,22 +1610,21 @@ async function marcarHecha(red, on){
 
 /* ---------- Crear con Claude ----------
    El botón deja un pedido en la publicación (p.claude). Una tarea programada de Claude revisa los pedidos
-   cada hora: escribe el guion, anima el video, lo sube a la publicación y, cuando subes tu voz (MP3 de ElevenLabs),
-   arma el video final. Estados: pedido → guion (sube tu voz) → voz (armando el final) → listo; o error. */
+   cada hora: escribe el guion, anima el video sin voz y lo sube a la publicación con el guion. Marco le pone la voz
+   en CapCut. Estados: pedido → listo; o error. (guion/voz quedan para pedidos viejos.) */
 const ESTILOS_C = [["historia","La historia del perfume (animado)"],["versiones","Versiones o comparación"],["semana","Perfume de la semana"],["otro","Otra idea (descríbela)"]];
-const VOCES_C = [["Roger","Roger"],["Brian C.","Brian C. (narrador latino)"],["sin","Sin voz: solo música y efectos"]];
 const ESTADOS_C2 = {pedido:"Claude: en cola", guion:"Claude: sube tu voz", voz:"Claude: armando el final", listo:"Claude: listo", error:"Claude: hubo un problema"};
 const claudeTag = p => { if(!p.claude) return ""; const g = progresoC(p);
   return `<span class="pill cl-${p.claude.estado}">${g && g.activo ? "Claude: haciendo tu video" : ESTADOS_C2[p.claude.estado] || "Claude"}</span>`; };
 let cdr = null;
 function openClaude(){
-  cdr = {perfume:"", estilo:"historia", idea:"", voz:"Roger", fecha:"", redes:["instagram","tiktok"]};
+  cdr = {perfume:"", estilo:"historia", idea:"", voz:"capcut", fecha:"", redes:["instagram","tiktok"]};
   renderClaudeSheet(); abrirModal();
 }
 function renderClaudeSheet(){
   const d = cdr;
   $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">Crear con Claude</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
-  <p class="muted" style="margin:-4px 0 10px; font-size:.88rem">Claude escribe el guion y anima el video con tus colores. Revisa los pedidos cada hora (al minuto 43) y lo deja en esta publicación. Si eliges voz, la genera con tu cuenta de ElevenLabs (gasta créditos de tu plan) y te deja el video listo para publicar.</p>
+  <p class="muted" style="margin:-4px 0 10px; font-size:.88rem">Claude escribe el guion y anima el video con tus colores. Revisa los pedidos cada hora (al minuto 43) y lo deja en esta publicación. El video llega sin voz, con música y efectos, y con el guion para que le pongas la voz en CapCut.</p>
   <form id="fClaude">
   <div class="sec"><div class="row">
     <div><label class="f" for="clP">Perfume</label><select class="in" id="clP" data-cl="perfume" required><option value="">Elige un perfume</option>${prods().map(([id,p]) => `<option value="${id}"${d.perfume===id?" selected":""}>${esc(p.nombre)}</option>`).join("")}<option value="varios"${d.perfume==="varios"?" selected":""}>Varios o ninguno</option></select></div>
@@ -1633,7 +1632,6 @@ function renderClaudeSheet(){
   </div></div>
   <div class="sec"><label class="f" for="clI">Indicaciones (opcional)</label><textarea class="in" id="clI" data-cl="idea" placeholder="Ej. que se note que dura todo el día, compararlo con el Invictus, mencionar el kit Navidad">${esc(d.idea)}</textarea></div>
   <div class="sec"><div class="row">
-    <div><label class="f" for="clV">Voz</label><select class="in" id="clV" data-cl="voz">${VOCES_C.map(([k,l]) => `<option value="${k}"${d.voz===k?" selected":""}>${l}</option>`).join("")}</select></div>
     <div><label class="f" for="clF">Día para publicarlo (opcional)</label><input class="in" id="clF" type="date" data-cl="fecha" value="${esc(d.fecha)}"></div>
   </div></div>
   <div class="sec"><h3>Dónde</h3><div class="chips" style="margin:0">${REDES.map(([k,l]) => `<label class="chip chk"><input type="checkbox" data-clred="${k}"${d.redes.includes(k) ? " checked" : ""}> ${l}</label>`).join("")}</div></div>
@@ -1704,9 +1702,9 @@ function claudeBoxHTML(p){
     ${est === "pedido" && c.cambios.length ? `<p class="muted" style="margin:6px 0 0; font-size:.86rem">Con tus cambios: ${esc(c.cambios[c.cambios.length - 1].texto)}</p>` : ""}
     ${est === "error" ? `<p style="margin:6px 0 0; font-size:.86rem; color:var(--rojo)">${esc(c.mensaje || "Algo falló. Pídelo otra vez.")}</p>` : ""}
     ${c.mensaje && est !== "error" ? `<p style="margin:6px 0 0; font-size:.86rem">${esc(c.mensaje)}</p>` : ""}
-    ${c.guion ? `<label class="f" style="margin-top:8px">Guion para ElevenLabs (voz ${esc(c.voz)})</label><textarea class="in" readonly style="min-height:140px">${esc(c.guion)}</textarea>
-      <p style="margin:6px 0 0"><button type="button" class="btn ghost small" data-act="cl-copiar-guion">Copiar guion</button> <a class="btn ghost small" href="https://elevenlabs.io/app/speech-synthesis/text-to-speech" target="_blank" rel="noopener">Abrir ElevenLabs</a></p>` : ""}
-    ${est === "guion" ? `<label class="f" for="clMp3" style="margin-top:10px">Sube tu voz (MP3 de ElevenLabs)</label><input class="in" id="clMp3" type="file" accept="audio/*,.mp3,.m4a,.wav">
+    ${c.guion ? `<label class="f" style="margin-top:8px">Guion para la voz en CapCut</label><textarea class="in" readonly style="min-height:140px">${esc(c.guion)}</textarea>
+      <p style="margin:6px 0 0"><button type="button" class="btn ghost small" data-act="cl-copiar-guion">Copiar guion</button></p>` : ""}
+    ${est === "guion" ? `<label class="f" for="clMp3" style="margin-top:10px">Sube tu voz (audio)</label><input class="in" id="clMp3" type="file" accept="audio/*,.mp3,.m4a,.wav">
       <p class="hint" style="margin:4px 0 0">Claude la corta en las pausas y arma el video final en la siguiente vuelta. El video de arriba es sin voz, por si quieres usarlo así.</p>` : ""}
     ${est !== "pedido" ? `<details style="margin-top:8px"><summary class="muted" style="cursor:pointer; font-size:.86rem; font-weight:600">Pedir cambios</summary>
       <textarea class="in" id="clCambio" style="min-height:70px; margin-top:6px" placeholder="Ej. más rápido al inicio, cambiar la frase final, otro color de fondo"></textarea>
