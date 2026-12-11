@@ -319,7 +319,7 @@ const FALLBACK_INV = {actualizado:null, productos:{
   nebras:{nombre:"Nebras",casa:"Lattafa",stock:{5:12,10:0,frasco:0},precio:{5:95,10:210,frasco:910}},
   hawas:{nombre:"Hawas Ice",casa:"Rasasi",stock:{5:12,10:0,frasco:0},precio:{5:95,10:210,frasco:940}}
 }};
-const emptyDatos = () => ({version:1, pedidos:[], movimientos:[], costos:{}, metas:{mensual:{}, anual:{}, otras:[]}, piezas:[], compras:[], costoMl:{}, proveedores:[], mermas:[], redes:[], redesMeta:4});
+const emptyDatos = () => ({version:1, pedidos:[], movimientos:[], costos:{}, metas:{mensual:{}, anual:{}, otras:[]}, piezas:[], compras:[], costoMl:{}, proveedores:[], mermas:[], redes:[], redesMeta:4, cotizaciones:[]});
 const provPorNombre = n => (datos.proveedores || []).find(x => x.nombre.trim().toLowerCase() === (n || "").trim().toLowerCase());
 /* Inventario de piezas: lo que se usa para armar un decant. Cada decant nuevo de 5 o 10 ml consume
    1 frasco de su tamaño, 1 etiqueta, 1 bolsa de terciopelo y 1 tarjeta de su perfume. */
@@ -330,6 +330,7 @@ function ensurePiezas(){
   if(!datos.costoMl) datos.costoMl = {};
   if(!Array.isArray(datos.proveedores)) datos.proveedores = [];
   if(!Array.isArray(datos.mermas)) datos.mermas = [];
+  if(!Array.isArray(datos.cotizaciones)) datos.cotizaciones = [];
   if(!datos.metas.anual) datos.metas.anual = {};
   // los proveedores de compras anteriores entran a tu lista
   for(const c of datos.compras){ const n = (c.proveedor || "").trim(); if(n && !provPorNombre(n)) datos.proveedores.push({id:uid(), nombre:n, tel:"", seguroPct:0, notas:""}); }
@@ -914,7 +915,7 @@ function viewProveedores(){
   const prov = {};
   for(const c of cs){ const k = (c.proveedor || "").trim().toLowerCase(); const p = prov[k] ||= {n:0, total:0, ult:""}; p.n++; p.total += compraTotal(c); if(c.fecha > p.ult) p.ult = c.fecha; }
   const provs = datos.proveedores.map(x => [x, prov[x.nombre.trim().toLowerCase()] || {n:0, total:0, ult:""}]).sort((a,b) => b[1].total - a[1].total || a[0].nombre.localeCompare(b[0].nombre));
-  return `<div class="head"><div><h1>Proveedores</h1><p>Registra lo que pides, a quién y cuánto te costó. La app calcula el costo de cada pieza y lo suma a tu inventario.</p></div><button type="button" class="btn amber" data-act="nueva-compra">+ Registrar compra</button></div>
+  return `<div class="head"><div><h1>Proveedores</h1><p>Registra lo que pides, a quién y cuánto te costó. La app calcula el costo de cada pieza y lo suma a tu inventario.</p></div><div style="display:flex; gap:8px; flex-wrap:wrap; flex:0 0 auto">${datos.proveedores.some(x => tieneCatalogo(x.nombre)) ? `<button type="button" class="btn ghost" data-act="nueva-cot">Cotizar compra</button>` : ""}<button type="button" class="btn amber" data-act="nueva-compra">+ Registrar compra</button></div></div>
   <div class="grid kpis" style="margin-bottom:12px">
     <div class="card kpi"><div class="l">Gastado en ${MESES[+m.slice(5,7)-1]}</div><div class="v num">${money(gastoMes)}</div><div class="s">${mes.length} compra${mes.length===1?"":"s"}</div></div>
     <div class="card kpi"><div class="l">Gastado en total</div><div class="v num">${money(cs.reduce((s,c) => s + compraTotal(c), 0))}</div><div class="s">${cs.length} compra${cs.length===1?"":"s"}</div></div>
@@ -936,8 +937,10 @@ function viewProveedores(){
         <div class="row" style="margin-top:8px; gap:8px; flex-wrap:wrap"><button type="button" class="btn ghost small" style="flex:0 0 auto" data-cedit="${c.id}">Editar</button><button type="button" class="btn ghost small" style="flex:0 0 auto" data-cdel="${c.id}">Borrar</button></div>
       </div>`; }).join("") : `<div class="card"><p class="empty">Aún no registras compras. Toca “Registrar compra” la próxima vez que pidas frascos, etiquetas o perfume.</p></div>`}
     </div>
+    <div class="grid" style="align-content:start">${cotizacionesCard()}
     <div class="card" style="align-self:start"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px"><h2 style="margin:0">Tus proveedores</h2><button type="button" class="btn ghost small" data-act="nuevo-proveedor">+ Agregar</button></div>
-      ${provs.length ? `<ul class="list">${provs.map(([x,p]) => `<li><span style="min-width:0"><b>${esc(x.nombre)}</b>${+x.seguroPct ? ` <span class="tag" style="margin:0 0 0 4px; background:var(--azul-tag)">Seguro ${+x.seguroPct}%</span>` : ""}<br><span class="muted" style="font-size:.82rem">${p.n ? `${p.n} pedido${p.n===1?"":"s"} · último ${fmtDate(p.ult)}` : "Sin compras todavía"}${x.tel ? ` · ${waLink(x.tel) ? `<a href="${esc(waLink(x.tel))}" target="_blank" rel="noopener">${esc(x.tel)}</a>` : esc(x.tel)}` : ""}</span>${x.notas ? `<br><span class="muted" style="font-size:.8rem">${esc(x.notas)}</span>` : ""}</span><span style="text-align:right"><span class="num" style="font-weight:700">${money(p.total)}</span><br><button type="button" class="btn ghost small" style="margin-top:4px" data-provedit="${x.id}">Editar</button></span></li>`).join("")}</ul>` : `<p class="empty">Agrega a tus proveedores para elegirlos al registrar una compra. Si alguno te ofrece asegurar el pedido, pon aquí el %.</p>`}</div>
+      ${provs.length ? `<ul class="list">${provs.map(([x,p]) => `<li><span style="min-width:0"><b>${esc(x.nombre)}</b>${+x.seguroPct ? ` <span class="tag" style="margin:0 0 0 4px; background:var(--azul-tag)">Seguro ${+x.seguroPct}%</span>` : ""}<br><span class="muted" style="font-size:.82rem">${p.n ? `${p.n} pedido${p.n===1?"":"s"} · último ${fmtDate(p.ult)}` : "Sin compras todavía"}${x.tel ? ` · ${waLink(x.tel) ? `<a href="${esc(waLink(x.tel))}" target="_blank" rel="noopener">${esc(x.tel)}</a>` : esc(x.tel)}` : ""}</span>${x.notas ? `<br><span class="muted" style="font-size:.8rem">${esc(x.notas)}</span>` : ""}</span><span style="text-align:right"><span class="num" style="font-weight:700">${money(p.total)}</span><br>${tieneCatalogo(x.nombre) ? `<button type="button" class="btn ghost small" style="margin-top:4px" data-qprov="${esc(x.nombre)}">Cotizar</button> ` : ""}<button type="button" class="btn ghost small" style="margin-top:4px" data-provedit="${x.id}">Editar</button></span></li>`).join("")}</ul>` : `<p class="empty">Agrega a tus proveedores para elegirlos al registrar una compra. Si alguno te ofrece asegurar el pedido, pon aquí el %.</p>`}</div>
+    </div>
   </div>`;
 }
 let cdraft = null;
@@ -1214,6 +1217,179 @@ async function deleteProveedor(id){
   const ok = await save({mensaje:`Quitar proveedor ${x.nombre}`});
   if(!ok){ datos = backupDatos; return; }
   closeModal(); render(); toast("Proveedor quitado");
+}
+
+/* ---------- Catálogos de proveedores y cotizaciones ----------
+   El catálogo de cada proveedor vive en admin/catalogos/<proveedor>.json (marca, nombre, precio menudeo y mayoreo).
+   Las cotizaciones se guardan en datos.cotizaciones y se mandan al proveedor por WhatsApp.
+   "Pasar a compra" abre el formulario de compra ya lleno; nada entra al inventario hasta que lo guardes. */
+const CATALOGOS = {framora:"/admin/catalogos/framora.json"};
+const catCache = {};
+const catKey = n => (n || "").trim().toLowerCase();
+const tieneCatalogo = n => !!CATALOGOS[catKey(n)];
+async function cargarCatalogo(n){
+  const k = catKey(n); if(!CATALOGOS[k]) return null;
+  if(!catCache[k]){
+    try{ const r = await fetch(CATALOGOS[k], {cache:"no-cache"}); if(!r.ok) throw new Error(r.status); catCache[k] = await r.json(); }
+    catch(e){ toast("No pude abrir el catálogo. Revisa tu internet.", true); return null; }
+  }
+  return catCache[k];
+}
+const normNom = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+/* ¿Este perfume del catálogo ya lo tienes en Inventario → Perfumes? */
+const prodDeCatalogo = it => { const n = normNom(it.nombre); const m = prods().find(([id, p]) => normNom(p.nombre) === n || normNom((p.casa || "") + p.nombre) === normNom(it.marca + it.nombre)); return m ? m[0] : null; };
+let qdraft = null, qcat = null;
+const qPiezas = d => d.items.reduce((s, i) => s + (+i.qty || 0), 0);
+const qMin = () => (qcat && +qcat.minMayoreo) || 5;
+const qModo = d => d.modo === "mayoreo" || d.modo === "menudeo" ? d.modo : (qPiezas(d) >= qMin() ? "mayoreo" : "menudeo");
+function qPrecio(d, i){
+  if(i.manual) return +i.precio || 0;
+  const c = qcat && qcat.items.find(x => x.id === i.cid);
+  return c ? c[qModo(d)] : (+i.precio || 0);
+}
+function qTotales(d){
+  const sub = d.items.reduce((s, i) => s + (+i.qty || 0) * qPrecio(d, i), 0), env = +d.envio || 0;
+  const seg = d.seguro ? Math.round((sub + env) * (+d.seguroPct || 0)) / 100 : 0;
+  return {sub, env, seg, total:sub + env + seg, piezas:qPiezas(d)};
+}
+async function openCotizacion(id, proveedor){
+  if(isDirty && isDirty() && !confirm("Tienes cambios de inventario sin guardar. Si sigues se descartan. ¿Seguir?")) return;
+  invDraft = null;
+  const q = id ? (datos.cotizaciones || []).find(x => x.id === id) : null;
+  const provs = datos.proveedores.filter(x => tieneCatalogo(x.nombre));
+  const nombre = q ? q.proveedor : proveedor || (provs[0] && provs[0].nombre) || "Framora";
+  qcat = await cargarCatalogo(nombre); if(!qcat) return;
+  if(q) qdraft = {...clone(q), busca:"", marca:""};
+  else {
+    const pv = provPorNombre(nombre);
+    const ult = datos.compras.filter(c => catKey(c.proveedor) === catKey(nombre)).sort((a,b) => b.fecha.localeCompare(a.fecha))[0];
+    qdraft = {proveedor:pv ? pv.nombre : nombre, fecha:today(), items:[], modo:"auto", envio:ult ? (+ult.envio || "") : "", seguro:!!(pv && +pv.seguroPct), seguroPct:pv && +pv.seguroPct ? +pv.seguroPct : "", notas:"", busca:"", marca:""};
+  }
+  renderCotSheet();
+  $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false"); document.body.style.overflow = "hidden";
+}
+function renderCotSheet(){
+  const d = qdraft, marcas = [...new Set(qcat.items.map(x => x.marca))];
+  $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">${d.id ? "Cotización" : "Cotizar compra"} · ${esc(d.proveedor)}</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
+  <p class="hint" style="margin-top:0">${esc(qcat.fuente || "Catálogo")} · precios del ${fmtDate(qcat.actualizado)}. ${esc(qcat.nota || "")}</p>
+  <div class="sec"><h3>Catálogo</h3>
+    <div class="row">
+      <div style="flex:2 1 200px"><label class="f" for="qBusca">Buscar perfume</label><input class="in" id="qBusca" type="search" value="${esc(d.busca)}" placeholder="Ej. Asad, Club de Nuit, Eclaire" autocomplete="off"></div>
+      <div style="flex:1 1 140px"><label class="f" for="qMarca">Marca</label><select class="in" id="qMarca"><option value="">Todas</option>${marcas.map(m => `<option${m === d.marca ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></div>
+    </div>
+    <div id="qRes">${qResultados()}</div>
+  </div>
+  <div class="sec"><h3>Tu cotización</h3><div id="qCart">${qCarrito()}</div></div>
+  <div class="sec"><h3>Precio, envío y seguro</h3>
+    <div class="row">
+      <div style="flex:1 1 220px"><label class="f" for="qModo">¿Qué precio uso?</label><select class="in" id="qModo" data-qf="modo"><option value="auto"${d.modo === "auto" ? " selected" : ""}>Automático (mayoreo con ${qMin()}+ piezas)</option><option value="mayoreo"${d.modo === "mayoreo" ? " selected" : ""}>Siempre mayoreo</option><option value="menudeo"${d.modo === "menudeo" ? " selected" : ""}>Siempre menudeo</option></select></div>
+      <div style="flex:0 1 150px"><label class="f" for="qEnv">Envío</label><input class="in" id="qEnv" type="number" inputmode="decimal" min="0" step="0.01" data-qf="envio" value="${esc(d.envio)}" placeholder="$0"></div>
+      <div style="flex:0 1 190px"><label class="f" style="display:flex; gap:6px; align-items:center"><input type="checkbox" data-qf="seguro"${d.seguro ? " checked" : ""}> Asegurar pedido (%)</label><input class="in" type="number" inputmode="decimal" min="0" step="0.1" data-qf="seguroPct" value="${esc(d.seguroPct)}" placeholder="Ej. 2"></div>
+    </div>
+    <div style="margin-top:10px"><label class="f" for="qNotas">Nota para el proveedor (opcional)</label><input class="in" id="qNotas" data-qf="notas" value="${esc(d.notas)}" placeholder="Ej. ¿Me lo pueden mandar el lunes?"></div>
+    <div id="qTot" style="margin-top:10px">${qTotHTML()}</div>
+  </div>
+  <div class="grid" style="gap:8px; margin-top:14px">
+    <button type="button" class="btn amber wide" data-act="q-wa">Enviar a ${esc(d.proveedor)} por WhatsApp</button>
+    <div class="row" style="gap:8px"><div><button type="button" class="btn ghost wide" data-act="q-guardar">Guardar cotización</button></div><div><button type="button" class="btn ghost wide" data-act="q-compra">Pasar a compra</button></div></div>
+    ${d.id ? `<button type="button" class="btn ghost small" style="justify-self:start" data-qdel="${d.id}">Borrar cotización</button>` : ""}
+  </div>`;
+}
+function qResultados(){
+  const d = qdraft, b = normNom(d.busca);
+  const xs = qcat.items.filter(x => (!d.marca || x.marca === d.marca) && (!b || normNom(x.marca + " " + x.nombre).includes(b)));
+  if(!xs.length) return `<p class="empty">No encontré ese perfume en el catálogo.</p>`;
+  const max = 40;
+  return `<ul class="list" style="max-height:320px; overflow:auto">${xs.slice(0, max).map(x => { const en = d.items.find(i => i.cid === x.id), pid = prodDeCatalogo(x);
+    return `<li style="padding:7px 0"><span style="min-width:0"><b>${esc(x.nombre)}</b> <span class="muted" style="font-size:.8rem">${esc(x.marca)}</span>${pid ? ` <span class="tag" style="margin:0 0 0 4px; background:var(--verde-bg); color:var(--verde)">Lo tienes</span>` : ""}<br><span class="muted num" style="font-size:.82rem">Menudeo ${money(x.menudeo)} · Mayoreo ${money(x.mayoreo)}</span></span>
+    <button type="button" class="btn ${en ? "amber" : "ghost"} small" style="flex:0 0 auto" data-qadd="${esc(x.id)}">${en ? `+1 (llevas ${en.qty})` : "+ Agregar"}</button></li>`; }).join("")}</ul>
+  ${xs.length > max ? `<p class="hint">Hay ${xs.length} perfumes. Escribe en el buscador para encontrar el tuyo.</p>` : ""}`;
+}
+function qCarrito(){
+  const d = qdraft;
+  if(!d.items.length) return `<p class="empty">Busca un perfume arriba y tócale “Agregar”.</p>`;
+  return d.items.map((i, k) => { const p = qPrecio(d, i), pid = i.cid ? prodDeCatalogo(i) : null, st = pid && inv.productos[pid] ? +inv.productos[pid].stock.frasco || 0 : null;
+    return `<div class="citem">
+    <div class="wide"><b>${esc(i.nombre)}</b> <span class="muted" style="font-size:.8rem">${esc(i.marca)}</span>${st !== null ? `<br><span class="muted" style="font-size:.8rem">Tienes ${st} botella${st === 1 ? "" : "s"}</span>` : ""}</div>
+    <div><label class="f">Piezas</label><input class="in" type="number" inputmode="numeric" min="1" data-qq="${k}|qty" value="${esc(i.qty)}"></div>
+    <div><label class="f">Precio c/u${i.manual ? " (tuyo)" : ""}</label><input class="in" type="number" inputmode="decimal" min="0" step="0.01" data-qq="${k}|precio" value="${p}"></div>
+    <div><button type="button" class="x" data-qrm="${k}" aria-label="Quitar">×</button></div>
+    </div>`; }).join("") + `<p class="hint">El precio cambia solo entre menudeo y mayoreo. Si ${esc(d.proveedor)} te da otro precio, escríbelo y se queda fijo.</p>`;
+}
+function qTotHTML(){
+  const d = qdraft, t = qTotales(d), m = qModo(d);
+  const falta = d.modo === "auto" && t.piezas && t.piezas < qMin() ? `<p class="hint">Llevas ${t.piezas} pieza${t.piezas === 1 ? "" : "s"}. Con ${qMin() - t.piezas} más te toca precio de mayoreo.</p>` : "";
+  return `<div class="sumline"><span>${t.piezas} pieza${t.piezas === 1 ? "" : "s"} · precio de ${m}</span><span class="num">${money2(t.sub)}</span></div>
+    ${t.env ? `<div class="sumline"><span>Envío</span><span class="num">${money2(t.env)}</span></div>` : ""}
+    ${t.seg ? `<div class="sumline"><span>Seguro ${+d.seguroPct}%</span><span class="num">${money2(t.seg)}</span></div>` : ""}
+    <div class="sumline big"><span>Total</span><span class="num">${money2(t.total)}</span></div>${falta}`;
+}
+function refreshCot(parts = "rct"){
+  if(!qdraft) return;
+  if(parts.includes("r")){ const el = $("#qRes"); if(el) el.innerHTML = qResultados(); }
+  if(parts.includes("c")){ const el = $("#qCart"); if(el) el.innerHTML = qCarrito(); }
+  if(parts.includes("t")){ const el = $("#qTot"); if(el) el.innerHTML = qTotHTML(); }
+}
+/* Los precios del carrito se quedan con lo que dice el catálogo al momento de guardar. */
+function qFijar(d){
+  return {id:d.id || uid(), proveedor:d.proveedor, fecha:d.fecha || today(), modo:d.modo, envio:+d.envio || 0, seguro:!!d.seguro && +d.seguroPct > 0, seguroPct:+d.seguroPct || 0, notas:(d.notas || "").trim(),
+    items:d.items.filter(i => +i.qty > 0).map(i => ({cid:i.cid, marca:i.marca, nombre:i.nombre, qty:+i.qty, precio:qPrecio(d, i), ...(i.manual ? {manual:true} : {})})),
+    enviada:d.enviada || "", creado:d.creado || new Date().toISOString()};
+}
+async function guardarCot(msg){
+  const q = qFijar(qdraft); if(!q.items.length){ toast("Agrega al menos un perfume.", true); return null; }
+  const backup = clone(datos);
+  if(!Array.isArray(datos.cotizaciones)) datos.cotizaciones = [];
+  const k = datos.cotizaciones.findIndex(x => x.id === q.id);
+  if(k >= 0) datos.cotizaciones[k] = q; else datos.cotizaciones.push(q);
+  const ok = await save({mensaje:msg || `Cotización ${q.proveedor}`});
+  if(!ok){ datos = backup; return null; }
+  qdraft.id = q.id; qdraft.creado = q.creado; qdraft.enviada = q.enviada;
+  return q;
+}
+function textoCot(q){
+  const t = qTotales({...q, items:q.items.map(i => ({...i, manual:true}))});
+  const lin = q.items.map(i => `• ${i.qty} × ${i.marca} ${i.nombre}: ${money(i.precio)} c/u = ${money(i.qty * i.precio)}`);
+  return [`Hola, buen día. Quiero cotizar este pedido:`, "", ...lin, "",
+    `Piezas: ${t.piezas}`, `Productos: ${money2(t.sub)}`, ...(t.env ? [`Envío: ${money2(t.env)}`] : []), ...(t.seg ? [`Seguro ${q.seguroPct}%: ${money2(t.seg)}`] : []), `Total aprox.: ${money2(t.total)}`,
+    ...(q.notas ? ["", q.notas] : []), "", "¿Me confirmas precios y disponibilidad? Gracias.", "Gouttes Parfum"].join("\n");
+}
+async function enviarCotWA(){
+  const pv = provPorNombre(qdraft.proveedor), wa = pv && waLink(pv.tel);
+  if(!wa){ toast(`Agrega el WhatsApp de ${qdraft.proveedor} en Tus proveedores → Editar.`, true); return; }
+  const q0 = qFijar(qdraft); if(!q0.items.length){ toast("Agrega al menos un perfume.", true); return; }
+  /* WhatsApp se abre antes de guardar para que el celular no lo bloquee */
+  window.open(`${wa}?text=${encodeURIComponent(textoCot(q0))}`, "_blank", "noopener");
+  qdraft.enviada = new Date().toISOString();
+  if(await guardarCot(`Cotización enviada a ${q0.proveedor}`)){ render(); renderCotSheet(); toast("Cotización guardada. Revisa WhatsApp para enviarla."); }
+}
+function cotACompra(){
+  const q = qFijar(qdraft); if(!q.items.length){ toast("Agrega al menos un perfume.", true); return; }
+  const faltan = [];
+  const items = q.items.map(i => { const pid = prodDeCatalogo(i); if(!pid) faltan.push(i.nombre);
+    return {dest:pid ? `frasco|${pid}` : "otro|", desc:pid ? "" : `${i.marca} ${i.nombre} (${i.qty})`, qty:i.qty, precio:i.precio, total:""}; });
+  qdraft = null;
+  cdraft = {fecha:today(), proveedor:q.proveedor, titulo:`Pedido ${q.proveedor} ${fmtDate(today())}`, items, precioModo:"pieza", precioTotal:"", reparto:"igual", envio:q.envio || "", descTipo:"", descuento:"", seguro:q.seguro, seguroPct:q.seguroPct || "", redondear:false, redDir:"cerca", redA:1, notas:q.notas || "", estado:"pedido"};
+  renderCompraSheet();
+  if(faltan.length) toast(`${faltan.join(", ")} todavía no está en Inventario → Perfumes, así que queda como “Otro gasto”. Agrégalo ahí si quieres que sume a tu inventario.`);
+}
+async function borrarCot(id){
+  const q = (datos.cotizaciones || []).find(x => x.id === id); if(!q) return;
+  if(!confirm(`¿Borrar la cotización de ${q.proveedor} del ${fmtDate(q.fecha)}?`)) return;
+  const backup = clone(datos);
+  datos.cotizaciones = datos.cotizaciones.filter(x => x.id !== id);
+  const ok = await save({mensaje:"Borrar cotización"});
+  if(!ok){ datos = backup; return; }
+  closeModal(); render(); toast("Cotización borrada");
+}
+function cotizacionesCard(){
+  const qs = (datos.cotizaciones || []).slice().sort((a,b) => (b.creado || "").localeCompare(a.creado || ""));
+  const conCat = datos.proveedores.filter(x => tieneCatalogo(x.nombre));
+  if(!qs.length && !conCat.length) return "";
+  return `<div class="card" style="align-self:start"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px"><h2 style="margin:0">Cotizaciones</h2><button type="button" class="btn ghost small" data-act="nueva-cot">+ Cotizar</button></div>
+    ${qs.length ? `<ul class="list">${qs.slice(0, 8).map(q => { const t = qTotales({...q, items:q.items.map(i => ({...i, manual:true}))});
+      return `<li><span style="min-width:0"><b>${esc(q.proveedor)}</b> · ${fmtDate(q.fecha)}${q.enviada ? ` <span class="tag" style="margin:0 0 0 4px; background:var(--azul-tag)">Enviada</span>` : ""}<br><span class="muted" style="font-size:.82rem">${t.piezas} pieza${t.piezas === 1 ? "" : "s"} · ${esc(q.items.slice(0, 3).map(i => i.nombre).join(", "))}${q.items.length > 3 ? "…" : ""}</span></span><span style="text-align:right"><span class="num" style="font-weight:700">${money(t.total)}</span><br><button type="button" class="btn ghost small" style="margin-top:4px" data-qopen="${q.id}">Abrir</button></span></li>`; }).join("")}</ul>`
+      : `<p class="empty">Arma tu pedido con el catálogo de ${esc(conCat.map(x => x.nombre).join(", "))}, mira cuánto sale y mándaselo por WhatsApp.</p>`}</div>`;
 }
 
 /* Las fotos de evidencia viven en el bucket privado "evidencias": se piden con tu sesión y se muestran como blob. */
@@ -2290,7 +2466,7 @@ function openOrder(id, tipo){
   $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false");
   document.body.style.overflow = "hidden";
 }
-function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; pdraft = null; cdraft = null; mdraft = null; gdraft = null; rdraft = null; cdr = null; if(rpub){ (rpub.urls || []).forEach(u => URL.revokeObjectURL(u)); rpub = null; } }
+function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; pdraft = null; cdraft = null; qdraft = null; mdraft = null; gdraft = null; rdraft = null; cdr = null; if(rpub){ (rpub.urls || []).forEach(u => URL.revokeObjectURL(u)); rpub = null; } }
 function renderSheet(){
   const d = draft, opts = catalogOptions(), sub = subtotal(d);
   const prodOpts = (sel) => prods().map(([id,p]) => `<option value="${id}"${sel===id?" selected":""}>${esc(p.nombre)}</option>`).join("");
@@ -2423,6 +2599,12 @@ document.addEventListener("click", async e => {
   if(a.cedit){ await editarCompra(a.cedit); return; }
   if(a.csumar){ await sumarCompraManual(a.csumar); return; }
   if(a.provedit){ openProveedor(a.provedit); return; }
+  if(a.qprov){ await openCotizacion(null, a.qprov); return; }
+  if(a.qopen){ await openCotizacion(a.qopen); return; }
+  if(a.qdel){ await borrarCot(a.qdel); return; }
+  if(a.qadd && qdraft){ const x = qcat.items.find(z => z.id === a.qadd); if(!x) return; const it = qdraft.items.find(i => i.cid === x.id);
+    if(it) it.qty = (+it.qty || 0) + 1; else qdraft.items.push({cid:x.id, marca:x.marca, nombre:x.nombre, qty:1, precio:""}); refreshCot(); return; }
+  if(a.qrm && qdraft){ qdraft.items.splice(+a.qrm, 1); refreshCot(); return; }
   if(a.gracias){ openGracias(a.gracias); return; }
   if(a.mdel){ await deleteMerma(a.mdel); return; }
   if(a.provdel){ await deleteProveedor(a.provdel); return; }
@@ -2454,6 +2636,10 @@ document.addEventListener("click", async e => {
     case "nueva-venta": openOrder(null, "venta"); break;
     case "nueva-compra": openCompra(); break;
     case "nuevo-proveedor": openProveedor(null); break;
+    case "nueva-cot": await openCotizacion(null); break;
+    case "q-wa": if(qdraft) await enviarCotWA(); break;
+    case "q-guardar": if(qdraft && await guardarCot()){ render(); renderCotSheet(); toast("Cotización guardada"); } break;
+    case "q-compra": if(qdraft) cotACompra(); break;
     case "nueva-merma": openMerma(); break;
     case "nueva-pub": openPost(null, redesVista === "semana" ? (redesSemana === lunesDe(today()) ? today() : redesSemana) : ""); break;
     case "r-sugerir": sugerirTexto(); break;
@@ -2562,6 +2748,9 @@ document.addEventListener("change", async e => {
   if(t.id === "redesMeta"){ datos.redesMeta = Math.max(1, +t.value || 4); render(); await save({mensaje:"Meta de publicaciones"}); return; }
   if(t.id === "ventasMes"){ ventasMes = t.value; render(); return; }
   if(a.ci && cdraft){ const [k, f] = a.ci.split("|"); cdraft.items[k][f] = t.value; if(f === "dest") renderCompraSheet(); else refreshCompraCalc(); return; }
+  if(t.id === "qMarca" && qdraft){ qdraft.marca = t.value; refreshCot("r"); return; }
+  if(a.qf && qdraft){ qdraft[a.qf] = t.type === "checkbox" ? t.checked : t.value; if(a.qf === "modo") refreshCot("ct"); else refreshCot("t"); return; }
+  if(a.qq && qdraft){ refreshCot("ct"); return; }
   if(a.cf && cdraft){ cdraft[a.cf] = t.type === "checkbox" ? t.checked : t.value; syncSeguro(a.cf); refreshCompraCalc(); return; }
   if(a.mf && mdraft){ mdraft[a.mf] = t.value; if(a.mf === "que"){ mdraft.qty = ""; renderMermaSheet(); } else { const c = $("#mCalc"); if(c) c.textContent = mermaCalc(); } return; }
   if(a.gval){ const g = datos.metas.otras.find(x => x.id === a.gval); g.actual = +t.value || 0; render(); queueGoalSave(); return; }
@@ -2575,6 +2764,10 @@ document.addEventListener("input", e => {
   if(a.pcosto){ invDraft.piezas.find(z => z.id === a.pcosto).costo = +t.value || 0; updateSavebar(); return; }
   if(a.costo){ const [id,k] = a.costo.split("|"); (invDraft.costos[id] ||= {})[k] = +t.value || 0; updateSavebar(); return; }
   if(a.ci && cdraft){ const [k, f] = a.ci.split("|"); if(f !== "dest"){ cdraft.items[k][f] = t.value; refreshCompraCalc(); } return; }
+  if(t.id === "qBusca" && qdraft){ qdraft.busca = t.value; refreshCot("r"); return; }
+  if(a.qf && qdraft && t.type !== "checkbox"){ qdraft[a.qf] = t.value; refreshCot("t"); return; }
+  if(a.qq && qdraft){ const [k, f] = a.qq.split("|"), it = qdraft.items[k]; if(!it) return;
+    if(f === "qty") it.qty = t.value; else { it.precio = t.value; it.manual = true; } refreshCot("rt"); return; }
   if(a.cf && cdraft){ cdraft[a.cf] = t.type === "checkbox" ? t.checked : t.value; syncSeguro(a.cf); refreshCompraCalc(); return; }
   if(a.mf && mdraft && a.mf !== "que"){ mdraft[a.mf] = t.value; const c = $("#mCalc"); if(c) c.textContent = mermaCalc(); return; }
   if(a.iqty){ draft.items[a.iqty].qty = Math.max(1, +t.value || 1); updateTotals(); return; }
