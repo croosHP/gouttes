@@ -209,6 +209,21 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .thumbs img{width:64px; height:64px; object-fit:cover; border-radius:8px; background:var(--suave); cursor:zoom-in}
 .citem{background:var(--blanco); border:1px solid var(--linea); border-radius:10px; padding:10px; display:grid; gap:8px; grid-template-columns:2fr 1fr 1fr auto; align-items:end}
 .citem + .citem{margin-top:6px}
+.pk-sel{display:flex; align-items:center; gap:10px; text-align:left; cursor:pointer; min-height:52px}
+.pk-sel > span:nth-child(2){flex:1; min-width:0}
+.pk-sel img, .pk-sel .pk-ico{width:38px; height:38px; object-fit:cover; border-radius:8px; flex:0 0 auto; display:grid; place-items:center; font-size:1.3rem; background:var(--suave)}
+.pk-big{display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:16px; border:1px solid var(--linea); border-radius:12px; background:var(--blanco); color:inherit; cursor:pointer; font:inherit}
+.pk-big > span:nth-child(2){flex:1}
+.pk-big b{display:block; font-size:1.05rem}
+.pk-big .muted{font-size:.86rem}
+.pk-bico{font-size:1.6rem}
+.pk-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:10px}
+.pk-card{display:flex; flex-direction:column; gap:4px; padding:8px; border:1px solid var(--linea); border-radius:12px; background:var(--blanco); color:inherit; cursor:pointer; font:inherit; text-align:left}
+.pk-card img, .pk-card .pk-ph{width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; background:var(--suave); display:grid; place-items:center; font-size:2rem; text-align:center}
+.pk-card.tarjeta img, .pk-card.tarjeta .pk-ph{aspect-ratio:4/5}
+.pk-card .pk-ph img, .pk-card .pk-ph .pk-ico{width:auto; aspect-ratio:auto; background:none}
+.pk-card .muted{font-size:.8rem}
+.pk-card:hover, .pk-big:hover{border-color:var(--ambar, #c9883a)}
 .le-toca{background:var(--suave); display:flex; align-items:center; font-weight:700}
 @media (max-width:540px){ .citem{grid-template-columns:1fr 1fr} .citem .wide{grid-column:1/-1} }
 .unit{font-size:.84rem; color:var(--verde); font-weight:700; grid-column:1/-1}
@@ -962,14 +977,78 @@ async function editarCompra(id){
 function openCompra(){
   if(isDirty && isDirty() && !confirm("Tienes cambios de inventario sin guardar. Si sigues se descartan. ¿Seguir?")) return;
   invDraft = null;
-  cdraft = {fecha:today(), proveedor:"", titulo:"", items:[{dest:"pieza|frasco-5", desc:"", qty:"", total:"", precio:""}], precioModo:"cada", precioTotal:"", reparto:"igual", envio:"", descTipo:"", descuento:"", seguro:false, seguroPct:"", redondear:false, redDir:"cerca", redA:1, notas:"", estado:"pedido"};
+  cdraft = {fecha:today(), proveedor:"", titulo:"", items:[], precioModo:"cada", precioTotal:"", reparto:"igual", envio:"", descTipo:"", descuento:"", seguro:false, seguroPct:"", redondear:false, redDir:"cerca", redA:1, notas:"", estado:"pedido"};
   renderCompraSheet();
   $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false"); document.body.style.overflow = "hidden";
+}
+/* Renglones de la compra. El producto se elige en otra ventana (cpPick): perfumes para venta, para decantar o piezas. */
+function cpItemsHTML(d){
+  const modo = d.precioModo || "cada";
+  return (d.items.length ? d.items.map((i, k) => `<div class="citem">
+      <div class="wide"><label class="f">Producto</label><button type="button" class="in pk-sel" data-pkedit="${k}">${pkThumb(i.dest)}<span><span class="muted" style="font-size:.76rem; display:block">${esc(categoriaDe(i.dest))}</span>${esc(destLabel(i.dest, ""))}</span><span class="muted" aria-hidden="true">Cambiar</span></button>${i.dest === "otro|" ? `<input class="in" style="margin-top:6px" data-ci="${k}|desc" value="${esc(i.desc)}" placeholder="¿Qué fue?">` : ""}</div>
+      <div><label class="f">${i.dest.startsWith("granel") ? "Mililitros" : "Cantidad"}</label><input class="in" type="number" inputmode="numeric" min="0" data-ci="${k}|qty" value="${esc(i.qty)}"></div>
+      <div>${modo === "total" ? `<label class="f">Le toca</label><div class="in le-toca num" data-share="${k}">${money2(i.total)}</div>`
+        : modo === "pieza" ? `<label class="f">Precio por ${i.dest.startsWith("granel") ? "ml" : "pieza"}</label><input class="in" type="number" inputmode="decimal" step="0.01" min="0" data-ci="${k}|precio" value="${esc(i.precio ?? "")}" placeholder="$">`
+        : `<label class="f">Costo total</label><input class="in" type="number" inputmode="decimal" step="0.01" min="0" data-ci="${k}|total" value="${esc(i.total)}" placeholder="$">`}</div>
+      <div><button type="button" class="x" data-cirm="${k}" aria-label="Quitar renglón">×</button></div>
+      <div class="unit" data-unit="${k}">${unitText(d, k)}</div>
+    </div>`).join("") : `<p class="empty" style="padding-top:0">Todavía no agregas productos.</p>`)
+    + `<p style="margin:8px 0 0"><button type="button" class="btn ${d.items.length ? "ghost" : "amber"} small" data-act="ci-add">+ Agregar producto</button></p>`;
+}
+function refreshCpItems(){ const el = $("#cpItems"); if(el) el.innerHTML = cpItemsHTML(cdraft); refreshCompraCalc(); }
+/* Imagen chiquita del producto elegido */
+function pkThumb(dest){
+  const src = pkImg(dest);
+  return src ? `<img src="${esc(src)}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="pk-ico" aria-hidden="true">${dest.startsWith("pieza|frasco") ? "🧪" : dest.startsWith("pieza|bolsa") ? "👝" : dest.startsWith("pieza|etiqueta") ? "🏷️" : dest === "otro|" ? "🧾" : "📦"}</span>`;
+}
+function pkImg(dest){
+  const [t, id] = dest.split("|");
+  if(t === "frasco" || t === "granel") return imgSrc(catOf(id).img);
+  if(t === "pieza" && id.startsWith("tarjeta-")){ const pid = id.slice(8); return TARJETAS[pid] || imgSrc(catOf(pid).img); }
+  return "";
+}
+let cpick = null;
+function abrirPicker(k){ cpick = {k, paso:"inicio"}; renderPicker(); }
+function cerrarPicker(){
+  cpick = null; const el = $("#cpPick"); if(el) el.remove();
+  document.querySelectorAll("#sheet > *").forEach(e => e.style.display = "");
+}
+function elegirDestino(dest){
+  if(!cpick || !cdraft) return;
+  const k = cpick.k;
+  if(k >= 0 && cdraft.items[k]){ cdraft.items[k].dest = dest; if(dest !== "otro|") cdraft.items[k].desc = ""; }
+  else cdraft.items.push({dest, desc:"", qty:"", total:"", precio:""});
+  cerrarPicker(); refreshCpItems();
+  const idx = k >= 0 ? k : cdraft.items.length - 1, q = document.querySelector(`[data-ci="${idx}|${cdraft.items[idx].dest === "otro|" ? "desc" : "qty"}"]`);
+  if(q){ q.scrollIntoView({block:"center"}); q.focus({preventScroll:true}); }
+}
+function renderPicker(){
+  const sh = $("#sheet"); let el = $("#cpPick");
+  if(!el){ sh.querySelectorAll(":scope > *").forEach(e => e.style.display = "none"); el = document.createElement("div"); el.id = "cpPick"; sh.appendChild(el); }
+  const paso = cpick.paso, cards = xs => `<div class="pk-grid">${xs.join("")}</div>`;
+  const card = (dest, nombre, sub, img, tarjeta) => `<button type="button" class="pk-card${tarjeta ? " tarjeta" : ""}" data-pkdest="${esc(dest)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="pk-ph">${pkThumb(dest)}</span>`}<b>${esc(nombre)}</b>${sub ? `<span class="muted">${esc(sub)}</span>` : ""}</button>`;
+  const big = (go, t, sub, ico) => `<button type="button" class="pk-big" data-pk="${go}"><span class="pk-bico" aria-hidden="true">${ico}</span><span><b>${t}</b><span class="muted">${sub}</span></span><span aria-hidden="true">›</span></button>`;
+  const titulos = {inicio:"¿Qué compraste?", frasco:"Perfumes para venta", granel:"Perfumes para decantar", piezas:"Piezas", tarjetas:"Tarjetas"};
+  let body = "";
+  if(paso === "inicio") body = `<div class="grid" style="gap:10px">
+      ${big("frasco", "Perfumes para venta", "Botellas completas para vender", "🛍️")}
+      ${big("granel", "Perfumes para decantar", "Perfume que vas a pasar a decants (en ml)", "💧")}
+      ${big("piezas", "Piezas", "Frascos, bolsas, etiquetas y tarjetas", "📦")}
+      <button type="button" class="btn ghost" data-pkdest="otro|">Otro gasto (no va al inventario)</button></div>`;
+  else if(paso === "frasco" || paso === "granel") body = prods().length ? cards(prods().map(([id, p]) => card(`${paso}|${id}`, p.nombre, paso === "frasco" ? `Tienes ${+p.stock.frasco || 0}` : `Tienes ${+((datos.piezas.find(x => x.id === "granel-" + id) || {}).stock) || 0} ml`, imgSrc(catOf(id).img)))) + `<p class="hint">¿No está? Agrégalo primero en Inventario → Perfumes.</p>` : `<p class="empty">Agrega tus perfumes en Inventario → Perfumes.</p>`;
+  else if(paso === "piezas"){
+    const xs = datos.piezas.filter(x => x.grupo !== "tarjetas" && x.grupo !== "granel");
+    body = `<div class="grid" style="gap:10px">${big("tarjetas", "Tarjetas", `${datos.piezas.filter(x => x.grupo === "tarjetas").length} tarjetas, una por perfume`, "💌")}</div>
+      <h3 style="margin:16px 0 8px">Frascos, bolsas y más</h3>${cards(xs.map(x => card(`pieza|${x.id}`, x.nombre, `Tienes ${+x.stock || 0}`, "")))}`;
+  }
+  else if(paso === "tarjetas") body = cards(datos.piezas.filter(x => x.grupo === "tarjetas").map(x => { const pid = x.id.slice(8); return card(`pieza|${x.id}`, x.nombre.replace(/^Tarjeta /, ""), `Tienes ${+x.stock || 0}`, TARJETAS[pid] || imgSrc(catOf(pid).img), true); }));
+  const atras = paso === "inicio" ? "" : paso === "tarjetas" ? "piezas" : "inicio";
+  el.innerHTML = `<div class="sh">${atras ? `<button type="button" class="btn ghost small" data-pk="${atras}" style="flex:0 0 auto">‹ Atrás</button>` : ""}<h2 style="flex:1">${titulos[paso]}</h2><button type="button" class="x" data-act="pk-cerrar" aria-label="Volver a la compra">×</button></div>${body}`;
+  sh.scrollTop = 0; const m = $("#modal"); if(m) m.scrollTop = 0;
 }
 function renderCompraSheet(){
   const d = cdraft, provs = datos.proveedores.map(x => x.nombre), modo = d.precioModo || "cada";
   aplicarPrecios(d);
-  const opts = sel => destinos().map(([g, xs]) => `<optgroup label="${esc(g)}">${xs.map(([v,l]) => `<option value="${esc(v)}"${v===sel?" selected":""}>${esc(l)}</option>`).join("")}</optgroup>`).join("");
   $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">${d.editId ? "Editar compra" : "Registrar compra"}</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
   <form id="fCompra">
   <div class="sec"><div class="row">
@@ -984,16 +1063,7 @@ function renderCompraSheet(){
       <div style="flex:1 1 220px"><label class="f" for="cpRp">¿Cómo lo reparto?</label><select class="in" id="cpRp" data-cf="reparto"><option value="igual"${d.reparto !== "cantidad" ? " selected" : ""}>Igual entre cada producto o lote</option><option value="cantidad"${d.reparto === "cantidad" ? " selected" : ""}>Según la cantidad de cada uno</option></select></div>` : ""}
     </div>
     ${modo === "total" ? `<p class="hint" style="margin:-4px 0 10px">${d.reparto === "cantidad" ? "Cada pieza (o ml) cuesta lo mismo: el precio se divide entre la cantidad total." : "Cada renglón se lleva la misma parte del precio, sin importar cuántas piezas trae."}</p>` : ""}
-    ${d.items.map((i, k) => `<div class="citem">
-      <div class="wide"><label class="f">Categoría y producto</label><select class="in" data-ci="${k}|dest">${opts(i.dest)}</select>${i.dest === "otro|" ? `<input class="in" style="margin-top:6px" data-ci="${k}|desc" value="${esc(i.desc)}" placeholder="¿Qué fue?">` : ""}</div>
-      <div><label class="f">${i.dest.startsWith("granel") ? "Mililitros" : "Cantidad"}</label><input class="in" type="number" inputmode="numeric" min="0" data-ci="${k}|qty" value="${esc(i.qty)}"></div>
-      <div>${modo === "total" ? `<label class="f">Le toca</label><div class="in le-toca num" data-share="${k}">${money2(i.total)}</div>`
-        : modo === "pieza" ? `<label class="f">Precio por ${i.dest.startsWith("granel") ? "ml" : "pieza"}</label><input class="in" type="number" inputmode="decimal" step="0.01" min="0" data-ci="${k}|precio" value="${esc(i.precio ?? "")}" placeholder="$">`
-        : `<label class="f">Costo total</label><input class="in" type="number" inputmode="decimal" step="0.01" min="0" data-ci="${k}|total" value="${esc(i.total)}" placeholder="$">`}</div>
-      <div><button type="button" class="x" data-cirm="${k}" aria-label="Quitar renglón" ${d.items.length < 2 ? "disabled" : ""}>×</button></div>
-      <div class="unit" data-unit="${k}">${unitText(d, k)}</div>
-    </div>`).join("")}
-    <p style="margin:8px 0 0"><button type="button" class="btn ghost small" data-act="ci-add">+ Agregar otro producto</button></p>
+    <div id="cpItems">${cpItemsHTML(d)}</div>
   </div>
   <div class="sec"><h3>Descuento</h3>
     <div class="row"><div style="flex:0 1 260px"><label class="f" for="cpDT">¿Te aplicaron algún descuento?</label><select class="in" id="cpDT" data-cf="descTipo"><option value=""${!d.descTipo ? " selected" : ""}>No</option><option value="pesos"${d.descTipo === "pesos" ? " selected" : ""}>Sí, en pesos</option><option value="pct"${d.descTipo === "pct" ? " selected" : ""}>Sí, en porcentaje</option></select></div>
@@ -2466,7 +2536,7 @@ function openOrder(id, tipo){
   $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false");
   document.body.style.overflow = "hidden";
 }
-function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; pdraft = null; cdraft = null; qdraft = null; mdraft = null; gdraft = null; rdraft = null; cdr = null; if(rpub){ (rpub.urls || []).forEach(u => URL.revokeObjectURL(u)); rpub = null; } }
+function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; pdraft = null; cdraft = null; cpick = null; qdraft = null; mdraft = null; gdraft = null; rdraft = null; cdr = null; if(rpub){ (rpub.urls || []).forEach(u => URL.revokeObjectURL(u)); rpub = null; } }
 function renderSheet(){
   const d = draft, opts = catalogOptions(), sub = subtotal(d);
   const prodOpts = (sel) => prods().map(([id,p]) => `<option value="${id}"${sel===id?" selected":""}>${esc(p.nombre)}</option>`).join("");
@@ -2594,7 +2664,10 @@ document.addEventListener("click", async e => {
   if(a.sub){ invSub = a.sub; render(); return; }
   if(a.perfume){ openPerfume(a.perfume); return; }
   if(a.publicar){ await togglePublicar(a.publicar, t); return; }
-  if(a.cirm){ cdraft.items.splice(+a.cirm, 1); renderCompraSheet(); return; }
+  if(a.cirm){ cdraft.items.splice(+a.cirm, 1); refreshCpItems(); return; }
+  if(a.pkedit && cdraft){ abrirPicker(+a.pkedit); return; }
+  if(a.pk && cpick){ cpick.paso = a.pk; renderPicker(); return; }
+  if(a.pkdest !== undefined && cpick){ elegirDestino(a.pkdest); return; }
   if(a.cdel){ await deleteCompra(a.cdel); return; }
   if(a.cedit){ await editarCompra(a.cedit); return; }
   if(a.csumar){ await sumarCompraManual(a.csumar); return; }
@@ -2647,7 +2720,8 @@ document.addEventListener("click", async e => {
     case "cl-copiar-guion": { const p = datos.redes.find(x => x.id === rpub.id); if(p && p.claude) await copiarTexto(p.claude.guion); break; }
     case "cl-cambios": t.disabled = true; await pedirCambiosClaude(); if(document.body.contains(t)) t.disabled = false; break;
     case "r-borrar": await deletePost(rdraft.id); break;
-    case "ci-add": cdraft.items.push({dest:"pieza|etiqueta", desc:"", qty:"", total:"", precio:""}); renderCompraSheet(); break;
+    case "ci-add": abrirPicker(-1); break;
+    case "pk-cerrar": cerrarPicker(); break;
     case "cerrar": closeModal(); break;
     case "add-item": syncDraftFields(); draft.items.push(makeItem($("#addSel").value)); renderSheet(); break;
     case "leer-wa": {
