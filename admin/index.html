@@ -223,6 +223,12 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .pk-card.tarjeta img, .pk-card.tarjeta .pk-ph{aspect-ratio:4/5}
 .pk-card .pk-ph img, .pk-card .pk-ph .pk-ico{width:auto; aspect-ratio:auto; background:none}
 .pk-card .muted{font-size:.8rem}
+.pk-card{position:relative}
+.pk-card.on{border-color:var(--ambar); box-shadow:0 0 0 1px var(--ambar) inset}
+#qPick .pk-card img{object-fit:contain; background:#fff}
+.pk-llevas{position:absolute; top:12px; right:12px; background:var(--ambar); color:#fff; font-size:.75rem; font-weight:700; padding:2px 8px; border-radius:999px}
+.pk-listo{position:sticky; bottom:-1px; display:flex; justify-content:space-between; align-items:center; gap:10px; margin:14px -4px 0; padding:10px 4px; background:var(--arena); border-top:1px solid var(--linea)}
+.q-th{width:44px; height:44px; flex:0 0 auto; object-fit:contain; border-radius:8px; background:#fff; display:grid; place-items:center; font-size:1.3rem}
 .pk-card:hover, .pk-big:hover{border-color:var(--ambar, #c9883a)}
 .le-toca{background:var(--suave); display:flex; align-items:center; font-weight:700}
 @media (max-width:540px){ .citem{grid-template-columns:1fr 1fr} .citem .wide{grid-column:1/-1} }
@@ -1342,13 +1348,6 @@ function renderCotSheet(){
   const d = qdraft, marcas = [...new Set(qcat.items.map(x => x.marca))];
   $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">${d.id ? "Cotización" : "Cotizar compra"} · ${esc(d.proveedor)}</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
   <p class="hint" style="margin-top:0">${esc(qcat.fuente || "Catálogo")} · precios del ${fmtDate(qcat.actualizado)}. ${esc(qcat.nota || "")}</p>
-  <div class="sec"><h3>Catálogo</h3>
-    <div class="row">
-      <div style="flex:2 1 200px"><label class="f" for="qBusca">Buscar perfume</label><input class="in" id="qBusca" type="search" value="${esc(d.busca)}" placeholder="Ej. Asad, Club de Nuit, Eclaire" autocomplete="off"></div>
-      <div style="flex:1 1 140px"><label class="f" for="qMarca">Marca</label><select class="in" id="qMarca"><option value="">Todas</option>${marcas.map(m => `<option${m === d.marca ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></div>
-    </div>
-    <div id="qRes">${qResultados()}</div>
-  </div>
   <div class="sec"><h3>Tu cotización</h3><div id="qCart">${qCarrito()}</div></div>
   <div class="sec"><h3>Precio, envío y seguro</h3>
     <div class="row">
@@ -1365,26 +1364,47 @@ function renderCotSheet(){
     ${d.id ? `<button type="button" class="btn ghost small" style="justify-self:start" data-qdel="${d.id}">Borrar cotización</button>` : ""}
   </div>`;
 }
-function qResultados(){
-  const d = qdraft, b = normNom(d.busca);
-  const xs = qcat.items.filter(x => (!d.marca || x.marca === d.marca) && (!b || normNom(x.marca + " " + x.nombre).includes(b)));
-  if(!xs.length) return `<p class="empty">No encontré ese perfume en el catálogo.</p>`;
-  const max = 40;
-  return `<ul class="list" style="max-height:320px; overflow:auto">${xs.slice(0, max).map(x => { const en = d.items.find(i => i.cid === x.id), pid = prodDeCatalogo(x);
-    return `<li style="padding:7px 0"><span style="min-width:0"><b>${esc(x.nombre)}</b> <span class="muted" style="font-size:.8rem">${esc(x.marca)}</span>${pid ? ` <span class="tag" style="margin:0 0 0 4px; background:var(--verde-bg); color:var(--verde)">Lo tienes</span>` : ""}<br><span class="muted num" style="font-size:.82rem">Menudeo ${money(x.menudeo)} · Mayoreo ${money(x.mayoreo)}</span></span>
-    <button type="button" class="btn ${en ? "amber" : "ghost"} small" style="flex:0 0 auto" data-qadd="${esc(x.id)}">${en ? `+1 (llevas ${en.qty})` : "+ Agregar"}</button></li>`; }).join("")}</ul>
-  ${xs.length > max ? `<p class="hint">Hay ${xs.length} perfumes. Escribe en el buscador para encontrar el tuyo.</p>` : ""}`;
+const qImg = x => x && x.img ? "/admin/" + x.img : "";
+const qFoto = (x, cls) => qImg(x) ? `<img class="${cls || ""}" src="${esc(qImg(x))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="pk-ph ${cls || ""}" aria-hidden="true">🧴</span>`;
+let qpick = null;
+function abrirQPick(){ qpick = {paso:"marcas", marca:"", busca:""}; renderQPick(); }
+function cerrarQPick(){ qpick = null; const el = $("#qPick"); if(el) el.remove(); document.querySelectorAll("#sheet > *").forEach(e => e.style.display = ""); refreshCot("ct"); }
+function qCardHTML(x){
+  const en = qdraft.items.find(i => i.cid === x.id), pid = prodDeCatalogo(x);
+  return `<button type="button" class="pk-card${en ? " on" : ""}" data-qadd="${esc(x.id)}">${qFoto(x)}<b>${esc(x.nombre)}</b><span class="muted num">Mayoreo ${money(x.mayoreo)} · Menudeo ${money(x.menudeo)}</span>${pid ? `<span class="tag" style="margin:0; background:var(--verde-bg); color:var(--verde); justify-self:start; width:fit-content">Lo tienes</span>` : ""}${en ? `<span class="pk-llevas">Llevas ${en.qty}</span>` : ""}</button>`;
 }
+function qPickBody(){
+  const b = normNom(qpick.busca);
+  if(b){ const xs = qcat.items.filter(x => normNom(x.marca + " " + x.nombre).includes(b));
+    return xs.length ? `<div class="pk-grid">${xs.slice(0, 60).map(qCardHTML).join("")}</div>` : `<p class="empty">No encontré ese perfume en el catálogo.</p>`; }
+  if(qpick.paso === "marca") return `<div class="pk-grid">${qcat.items.filter(x => x.marca === qpick.marca).map(qCardHTML).join("")}</div>`;
+  const marcas = [...new Set(qcat.items.map(x => x.marca))];
+  return `<div class="pk-grid">${marcas.map(m => { const xs = qcat.items.filter(x => x.marca === m), f = xs.find(x => x.img), n = qdraft.items.filter(i => i.marca === m).reduce((s, i) => s + (+i.qty || 0), 0);
+    return `<button type="button" class="pk-card" data-qmarca="${esc(m)}">${qFoto(f)}<b>${esc(m)}</b><span class="muted">${xs.length} perfumes</span>${n ? `<span class="pk-llevas">Llevas ${n}</span>` : ""}</button>`; }).join("")}</div>`;
+}
+function renderQPick(soloCuerpo){
+  if(soloCuerpo){ const c = $("#qPickBody"); if(c){ c.innerHTML = qPickBody(); const t = $("#qPickTot"); if(t) t.textContent = qPickTot(); return; } }
+  const sh = $("#sheet"); let el = $("#qPick");
+  if(!el){ sh.querySelectorAll(":scope > *").forEach(e => e.style.display = "none"); el = document.createElement("div"); el.id = "qPick"; sh.appendChild(el); }
+  const enMarca = qpick.paso === "marca" && !qpick.busca;
+  el.innerHTML = `<div class="sh">${enMarca ? `<button type="button" class="btn ghost small" data-act="qp-marcas" style="flex:0 0 auto">‹ Marcas</button>` : ""}<h2 style="flex:1">${enMarca ? esc(qpick.marca) : `Catálogo ${esc(qdraft.proveedor)}`}</h2><button type="button" class="x" data-act="qp-cerrar" aria-label="Volver a la cotización">×</button></div>
+    <input class="in" id="qPickBusca" type="search" value="${esc(qpick.busca)}" placeholder="Buscar perfume (ej. Asad, Eclaire, 9PM)" autocomplete="off" style="margin-bottom:12px">
+    <div id="qPickBody">${qPickBody()}</div>
+    <div class="pk-listo"><span id="qPickTot" class="num">${qPickTot()}</span><button type="button" class="btn amber" data-act="qp-cerrar">Listo</button></div>`;
+  sh.scrollTop = 0; const m = $("#modal"); if(m) m.scrollTop = 0;
+}
+function qPickTot(){ const t = qTotales(qdraft); return t.piezas ? `${t.piezas} pieza${t.piezas === 1 ? "" : "s"} · ${money(t.sub)}` : "Toca un perfume para agregarlo"; }
 function qCarrito(){
   const d = qdraft;
-  if(!d.items.length) return `<p class="empty">Busca un perfume arriba y tócale “Agregar”.</p>`;
+  const add = `<p style="margin:8px 0 0"><button type="button" class="btn ${d.items.length ? "ghost" : "amber"} small" data-act="qp-abrir">+ Agregar perfume</button></p>`;
+  if(!d.items.length) return `<p class="empty" style="padding-top:0">Todavía no agregas perfumes.</p>` + add;
   return d.items.map((i, k) => { const p = qPrecio(d, i), pid = i.cid ? prodDeCatalogo(i) : null, st = pid && inv.productos[pid] ? +inv.productos[pid].stock.frasco || 0 : null;
     return `<div class="citem">
-    <div class="wide"><b>${esc(i.nombre)}</b> <span class="muted" style="font-size:.8rem">${esc(i.marca)}</span>${st !== null ? `<br><span class="muted" style="font-size:.8rem">Tienes ${st} botella${st === 1 ? "" : "s"}</span>` : ""}</div>
+    <div class="wide" style="display:flex; gap:10px; align-items:center">${qFoto(qcat.items.find(x => x.id === i.cid), "q-th")}<span><b>${esc(i.nombre)}</b> <span class="muted" style="font-size:.8rem">${esc(i.marca)}</span>${st !== null ? `<br><span class="muted" style="font-size:.8rem">Tienes ${st} botella${st === 1 ? "" : "s"}</span>` : ""}</span></div>
     <div><label class="f">Piezas</label><input class="in" type="number" inputmode="numeric" min="1" data-qq="${k}|qty" value="${esc(i.qty)}"></div>
     <div><label class="f">Precio c/u${i.manual ? " (tuyo)" : ""}</label><input class="in" type="number" inputmode="decimal" min="0" step="0.01" data-qq="${k}|precio" value="${p}"></div>
     <div><button type="button" class="x" data-qrm="${k}" aria-label="Quitar">×</button></div>
-    </div>`; }).join("") + `<p class="hint">El precio cambia solo entre menudeo y mayoreo. Si ${esc(d.proveedor)} te da otro precio, escríbelo y se queda fijo.</p>`;
+    </div>`; }).join("") + `<p class="hint">El precio cambia solo entre menudeo y mayoreo. Si ${esc(d.proveedor)} te da otro precio, escríbelo y se queda fijo.</p>` + add;
 }
 function qTotHTML(){
   const d = qdraft, t = qTotales(d), m = qModo(d);
@@ -1396,7 +1416,6 @@ function qTotHTML(){
 }
 function refreshCot(parts = "rct"){
   if(!qdraft) return;
-  if(parts.includes("r")){ const el = $("#qRes"); if(el) el.innerHTML = qResultados(); }
   if(parts.includes("c")){ const el = $("#qCart"); if(el) el.innerHTML = qCarrito(); }
   if(parts.includes("t")){ const el = $("#qTot"); if(el) el.innerHTML = qTotHTML(); }
 }
@@ -2536,7 +2555,7 @@ function openOrder(id, tipo){
   $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false");
   document.body.style.overflow = "hidden";
 }
-function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; pdraft = null; cdraft = null; cpick = null; qdraft = null; mdraft = null; gdraft = null; rdraft = null; cdr = null; if(rpub){ (rpub.urls || []).forEach(u => URL.revokeObjectURL(u)); rpub = null; } }
+function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; pdraft = null; cdraft = null; cpick = null; qdraft = null; qpick = null; mdraft = null; gdraft = null; rdraft = null; cdr = null; if(rpub){ (rpub.urls || []).forEach(u => URL.revokeObjectURL(u)); rpub = null; } }
 function renderSheet(){
   const d = draft, opts = catalogOptions(), sub = subtotal(d);
   const prodOpts = (sel) => prods().map(([id,p]) => `<option value="${id}"${sel===id?" selected":""}>${esc(p.nombre)}</option>`).join("");
@@ -2676,7 +2695,9 @@ document.addEventListener("click", async e => {
   if(a.qopen){ await openCotizacion(a.qopen); return; }
   if(a.qdel){ await borrarCot(a.qdel); return; }
   if(a.qadd && qdraft){ const x = qcat.items.find(z => z.id === a.qadd); if(!x) return; const it = qdraft.items.find(i => i.cid === x.id);
-    if(it) it.qty = (+it.qty || 0) + 1; else qdraft.items.push({cid:x.id, marca:x.marca, nombre:x.nombre, qty:1, precio:""}); refreshCot(); return; }
+    if(it) it.qty = (+it.qty || 0) + 1; else qdraft.items.push({cid:x.id, marca:x.marca, nombre:x.nombre, qty:1, precio:""});
+    if(qpick) renderQPick(true); else refreshCot(); return; }
+  if(a.qmarca && qpick){ qpick.paso = "marca"; qpick.marca = a.qmarca; renderQPick(); return; }
   if(a.qrm && qdraft){ qdraft.items.splice(+a.qrm, 1); refreshCot(); return; }
   if(a.gracias){ openGracias(a.gracias); return; }
   if(a.mdel){ await deleteMerma(a.mdel); return; }
@@ -2713,6 +2734,9 @@ document.addEventListener("click", async e => {
     case "q-wa": if(qdraft) await enviarCotWA(); break;
     case "q-guardar": if(qdraft && await guardarCot()){ render(); renderCotSheet(); toast("Cotización guardada"); } break;
     case "q-compra": if(qdraft) cotACompra(); break;
+    case "qp-abrir": if(qdraft) abrirQPick(); break;
+    case "qp-cerrar": cerrarQPick(); break;
+    case "qp-marcas": if(qpick){ qpick.paso = "marcas"; renderQPick(); } break;
     case "nueva-merma": openMerma(); break;
     case "nueva-pub": openPost(null, redesVista === "semana" ? (redesSemana === lunesDe(today()) ? today() : redesSemana) : ""); break;
     case "r-sugerir": sugerirTexto(); break;
@@ -2822,7 +2846,6 @@ document.addEventListener("change", async e => {
   if(t.id === "redesMeta"){ datos.redesMeta = Math.max(1, +t.value || 4); render(); await save({mensaje:"Meta de publicaciones"}); return; }
   if(t.id === "ventasMes"){ ventasMes = t.value; render(); return; }
   if(a.ci && cdraft){ const [k, f] = a.ci.split("|"); cdraft.items[k][f] = t.value; if(f === "dest") renderCompraSheet(); else refreshCompraCalc(); return; }
-  if(t.id === "qMarca" && qdraft){ qdraft.marca = t.value; refreshCot("r"); return; }
   if(a.qf && qdraft){ qdraft[a.qf] = t.type === "checkbox" ? t.checked : t.value; if(a.qf === "modo") refreshCot("ct"); else refreshCot("t"); return; }
   if(a.qq && qdraft){ refreshCot("ct"); return; }
   if(a.cf && cdraft){ cdraft[a.cf] = t.type === "checkbox" ? t.checked : t.value; syncSeguro(a.cf); refreshCompraCalc(); return; }
@@ -2838,7 +2861,7 @@ document.addEventListener("input", e => {
   if(a.pcosto){ invDraft.piezas.find(z => z.id === a.pcosto).costo = +t.value || 0; updateSavebar(); return; }
   if(a.costo){ const [id,k] = a.costo.split("|"); (invDraft.costos[id] ||= {})[k] = +t.value || 0; updateSavebar(); return; }
   if(a.ci && cdraft){ const [k, f] = a.ci.split("|"); if(f !== "dest"){ cdraft.items[k][f] = t.value; refreshCompraCalc(); } return; }
-  if(t.id === "qBusca" && qdraft){ qdraft.busca = t.value; refreshCot("r"); return; }
+  if(t.id === "qPickBusca" && qpick){ qpick.busca = t.value; const was = !!$("#qPick .sh [data-act='qp-marcas']"), want = qpick.paso === "marca" && !qpick.busca; if(was !== want){ const pos = t.selectionStart; renderQPick(); const b = $("#qPickBusca"); b.focus(); b.setSelectionRange(pos, pos); } else renderQPick(true); return; }
   if(a.qf && qdraft && t.type !== "checkbox"){ qdraft[a.qf] = t.value; refreshCot("t"); return; }
   if(a.qq && qdraft){ const [k, f] = a.qq.split("|"), it = qdraft.items[k]; if(!it) return;
     if(f === "qty") it.qty = t.value; else { it.precio = t.value; it.manual = true; } refreshCot("rt"); return; }
