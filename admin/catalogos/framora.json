@@ -1,4 +1,4 @@
-{"proveedor": "Framora", "actualizado": "2026-12-10", "fuente": "Catálogo Árabes de Framora (Canva)", "nota": "Precio de mayoreo a partir de 5 piezas.", "minMayoreo": 5,"items":[
+{"proveedor": "Framora", "seccion": "Árabes", "actualizado": "2026-12-10", "fuente": "Catálogo Árabes de Framora (Canva)", "nota": "Precio de mayoreo a partir de 5 piezas.", "minMayoreo": 5,"items":[
 {"id": "rasasi-hawas-black", "marca": "Rasasi", "nombre": "Hawas Black", "menudeo": 990, "mayoreo": 740, "img": "catalogos/framora/rasasi-hawas-black.webp"},
 {"id": "rasasi-hawas-fire", "marca": "Rasasi", "nombre": "Hawas Fire", "menudeo": 990, "mayoreo": 840, "img": "catalogos/framora/rasasi-hawas-fire.webp"},
 {"id": "rasasi-hawas-for-him", "marca": "Rasasi", "nombre": "Hawas for Him", "menudeo": 790, "mayoreo": 640, "img": "catalogos/framora/rasasi-hawas-for-him.webp"},
