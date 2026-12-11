@@ -227,6 +227,8 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .pk-card.on{border-color:var(--ambar); box-shadow:0 0 0 1px var(--ambar) inset}
 #qPick .pk-card img{object-fit:contain; background:#fff}
 .pk-llevas{position:absolute; top:12px; right:12px; background:var(--ambar); color:#fff; font-size:.75rem; font-weight:700; padding:2px 8px; border-radius:999px}
+.pk-tabs{display:flex; gap:8px; margin-bottom:12px}
+.pk-tabs .btn{flex:1}
 .pk-listo{position:sticky; bottom:-1px; display:flex; justify-content:space-between; align-items:center; gap:10px; margin:14px -4px 0; padding:10px 4px; background:var(--arena); border-top:1px solid var(--linea)}
 .q-th{width:44px; height:44px; flex:0 0 auto; object-fit:contain; border-radius:8px; background:#fff; display:grid; place-items:center; font-size:1.3rem}
 .pk-card:hover, .pk-big:hover{border-color:var(--ambar, #c9883a)}
@@ -1299,14 +1301,19 @@ async function deleteProveedor(id){
    El catálogo de cada proveedor vive en admin/catalogos/<proveedor>.json (marca, nombre, precio menudeo y mayoreo).
    Las cotizaciones se guardan en datos.cotizaciones y se mandan al proveedor por WhatsApp.
    "Pasar a compra" abre el formulario de compra ya lleno; nada entra al inventario hasta que lo guardes. */
-const CATALOGOS = {framora:"/admin/catalogos/framora.json"};
+/* Cada proveedor puede tener varios catálogos (secciones), p. ej. Framora: Árabes y Diseñador. */
+const CATALOGOS = {framora:["/admin/catalogos/framora.json", "/admin/catalogos/framora-disenador.json"]};
 const catCache = {};
 const catKey = n => (n || "").trim().toLowerCase();
 const tieneCatalogo = n => !!CATALOGOS[catKey(n)];
 async function cargarCatalogo(n){
   const k = catKey(n); if(!CATALOGOS[k]) return null;
   if(!catCache[k]){
-    try{ const r = await fetch(CATALOGOS[k], {cache:"no-cache"}); if(!r.ok) throw new Error(r.status); catCache[k] = await r.json(); }
+    try{
+      const cs = await Promise.all(CATALOGOS[k].map(async u => { const r = await fetch(u, {cache:"no-cache"}); if(!r.ok) throw new Error(r.status); return r.json(); }));
+      const secciones = cs.map(c => c.seccion || "Catálogo");
+      catCache[k] = {...cs[0], fuente:cs.map(c => c.fuente).join(" y "), secciones, items:cs.flatMap(c => c.items.map(x => ({...x, seccion:c.seccion || "Catálogo"})))};
+    }
     catch(e){ toast("No pude abrir el catálogo. Revisa tu internet.", true); return null; }
   }
   return catCache[k];
@@ -1377,9 +1384,10 @@ function qPickBody(){
   const b = normNom(qpick.busca);
   if(b){ const xs = qcat.items.filter(x => normNom(x.marca + " " + x.nombre).includes(b));
     return xs.length ? `<div class="pk-grid">${xs.slice(0, 60).map(qCardHTML).join("")}</div>` : `<p class="empty">No encontré ese perfume en el catálogo.</p>`; }
-  if(qpick.paso === "marca") return `<div class="pk-grid">${qcat.items.filter(x => x.marca === qpick.marca).map(qCardHTML).join("")}</div>`;
-  const marcas = [...new Set(qcat.items.map(x => x.marca))];
-  return `<div class="pk-grid">${marcas.map(m => { const xs = qcat.items.filter(x => x.marca === m), f = xs.find(x => x.img), n = qdraft.items.filter(i => i.marca === m).reduce((s, i) => s + (+i.qty || 0), 0);
+  if(qpick.paso === "marca") return `<div class="pk-grid">${qcat.items.filter(x => x.marca === qpick.marca && x.seccion === (qpick.seccion || qcat.secciones[0])).map(qCardHTML).join("")}</div>`;
+  const sec = qpick.seccion || qcat.secciones[0], marcas = [...new Set(qcat.items.filter(x => x.seccion === sec).map(x => x.marca))];
+  const tabs = qcat.secciones.length > 1 ? `<div class="pk-tabs">${qcat.secciones.map(t => `<button type="button" class="btn ${t === sec ? "amber" : "ghost"}" data-qsec="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : "";
+  return tabs + `<div class="pk-grid">${marcas.map(m => { const xs = qcat.items.filter(x => x.marca === m && x.seccion === sec), f = xs.find(x => x.img), n = qdraft.items.filter(i => i.marca === m).reduce((s, i) => s + (+i.qty || 0), 0);
     return `<button type="button" class="pk-card" data-qmarca="${esc(m)}">${qFoto(f)}<b>${esc(m)}</b><span class="muted">${xs.length} perfumes</span>${n ? `<span class="pk-llevas">Llevas ${n}</span>` : ""}</button>`; }).join("")}</div>`;
 }
 function renderQPick(soloCuerpo){
@@ -2697,6 +2705,7 @@ document.addEventListener("click", async e => {
   if(a.qadd && qdraft){ const x = qcat.items.find(z => z.id === a.qadd); if(!x) return; const it = qdraft.items.find(i => i.cid === x.id);
     if(it) it.qty = (+it.qty || 0) + 1; else qdraft.items.push({cid:x.id, marca:x.marca, nombre:x.nombre, qty:1, precio:""});
     if(qpick) renderQPick(true); else refreshCot(); return; }
+  if(a.qsec && qpick){ qpick.seccion = a.qsec; renderQPick(true); return; }
   if(a.qmarca && qpick){ qpick.paso = "marca"; qpick.marca = a.qmarca; renderQPick(); return; }
   if(a.qrm && qdraft){ qdraft.items.splice(+a.qrm, 1); refreshCot(); return; }
   if(a.gracias){ openGracias(a.gracias); return; }
