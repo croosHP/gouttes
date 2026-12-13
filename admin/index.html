@@ -136,6 +136,12 @@ textarea.in{min-height:90px; resize:vertical}
 .chips{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px}
 .chip{border:1px solid var(--linea); background:var(--blanco); border-radius:99px; padding:6px 12px; font-weight:600; font-size:.85rem; cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--noche); color:var(--arena); border-color:var(--noche)}
+.seg{display:flex; gap:8px}
+.seg label{flex:1; position:relative; border:1px solid var(--linea); background:var(--blanco); border-radius:10px; padding:10px 12px; text-align:center; font-weight:700; cursor:pointer}
+.seg input{position:absolute; opacity:0; pointer-events:none}
+.seg label:has(input:checked){background:var(--noche); color:var(--arena); border-color:var(--noche)}
+.seg label:has(input:focus-visible){outline:2px solid var(--ambar); outline-offset:2px}
+.tag.dis{margin:0; background:#1d1b19; color:#e8c79a; border:1px solid rgba(232,199,154,.35)}
 .order{display:grid; grid-template-columns:1fr auto; gap:6px 12px}
 .order + .order{margin-top:10px}
 .order .who{font-weight:700}
@@ -2221,20 +2227,20 @@ function viewInventario(){
   const d = invDraft;
   const subtabs = `<div class="chips" role="tablist">${[["decants","Decants"],["perfumes","Perfumes"],["piezas","Piezas"],["merma","Merma"]].map(([k,l]) => `<button type="button" class="chip" data-sub="${k}" aria-pressed="${invSub===k}">${l}</button>`).join("")}</div>`;
   if(invSub === "piezas") return subtabs + viewPiezas(d);
-  if(invSub === "perfumes") return subtabs + viewPerfumes(d);
+  if(invSub === "perfumes") return subtabs + lineaChips(d) + viewPerfumes(d);
   if(invSub === "merma") return subtabs + viewMerma();
   const upd = inv.actualizado ? new Date(inv.actualizado).toLocaleString("es-MX",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "nunca desde la app";
-  const dec = Object.entries(d.inv.productos).filter(([id]) => vendeDecants(id));
+  const dec = Object.entries(d.inv.productos).filter(([id]) => vendeDecants(id) && deLinea(id));
   const total = dec.reduce((s,[,p]) => s + DKINDS.reduce((t,[k]) => t + (+p.stock[k]||0), 0), 0);
   const valor = dec.reduce((s,[id,p]) => s + DKINDS.reduce((t,[k]) => t + (+p.stock[k]||0) * (+(d.costos[id]?.[k])||0), 0), 0);
-  return subtabs + `<div class="head"><div><h1>Decants</h1><p>Lo que guardes aquí es lo que ve el sitio. Cuando subes decants de 5 o 10 ml se descuentan sus piezas (frasco, etiqueta, bolsa y tarjeta). Última publicación: ${esc(upd)}</p></div><a class="btn ghost" href="../" target="_blank" rel="noopener">Ver el sitio</a></div>
+  return subtabs + lineaChips(d) + `<div class="head"><div><h1>Decants</h1><p>Lo que guardes aquí es lo que ve el sitio. Cuando subes decants de 5 o 10 ml se descuentan sus piezas (frasco, etiqueta, bolsa y tarjeta). Última publicación: ${esc(upd)}</p></div><a class="btn ghost" href="../" target="_blank" rel="noopener">Ver el sitio</a></div>
   <div class="grid kpis" style="margin-bottom:12px">
     <div class="card kpi"><div class="l">Decants en existencia</div><div class="v num">${total}</div></div>
     <div class="card kpi"><div class="l">Valor a costo</div><div class="v num">${valor ? money(valor) : "—"}</div><div class="s">${valor ? "" : "pon tus costos para verlo"}</div></div>
   </div>
   <div class="invgrid">
   ${dec.map(([id,p]) => `<div class="card prod">
-    <div class="ph"><img src="${esc(imgSrc(catOf(id).img2 || catOf(id).img))}" alt="" onerror="this.style.visibility='hidden'"><div><h3>${esc(p.nombre)}${catOf(id).oculto ? ' <span class="tag low">Sin publicar</span>' : ""}</h3><div class="muted">${esc(p.casa || "")}</div></div></div>
+    <div class="ph"><img src="${esc(imgSrc(catOf(id).img2 || catOf(id).img))}" alt="" onerror="this.style.visibility='hidden'"><div><h3>${esc(p.nombre)}${catOf(id).oculto ? ' <span class="tag low">Sin publicar</span>' : ""}</h3><div class="muted">${esc(p.casa || "")}${esDisenador(id) ? ' <span class="tag dis">Diseñador</span>' : ""}</div></div></div>
     <div><div class="vhead" aria-hidden="true"><span></span><span>Existencia</span><span>Precio</span><span>Costo</span></div>
     ${DKINDS.map(([k,l]) => { const n = +p.stock[k] || 0; return `<div class="vrow"><div class="vname">${l}${n <= 0 ? '<span class="tag out">Agotado</span>' : n <= POCOS ? '<span class="tag low">Pocos</span>' : ""}</div>
       <div class="vcell"><span class="ml">Existencia</span><span class="step"><button type="button" data-step="${id}|${k}|-1" aria-label="Quitar uno de ${esc(p.nombre)} ${l}">−</button><input type="number" inputmode="numeric" data-stock="${id}|${k}" value="${n}" aria-label="Existencia ${esc(p.nombre)} ${l}"><button type="button" data-step="${id}|${k}|1" aria-label="Agregar uno de ${esc(p.nombre)} ${l}">+</button></span></div>
@@ -2245,8 +2251,16 @@ function viewInventario(){
   <p class="hint">El costo es privado: solo se guarda en tus datos, nunca en el sitio. Sirve para calcular tu ganancia.</p>
   <div class="card" style="margin-top:12px"><h2>Movimientos recientes</h2>${movList()}</div>`;
 }
+/* Árabe o Diseñador: catalogo.linea = "arabe" (o vacío) | "disenador" */
+let invLinea = "todos";
+const esDisenador = id => catOf(id).linea === "disenador";
+const deLinea = id => invLinea === "todos" || (invLinea === "disenador") === esDisenador(id);
+function lineaChips(d){
+  const ids = Object.keys(d.inv.productos), nd = ids.filter(esDisenador).length;
+  return `<div class="chips" role="group" aria-label="Tipo de perfume">${[["todos","Todos", ids.length],["arabe","Árabes", ids.length - nd],["disenador","Diseñador", nd]].map(([k,l,n]) => `<button type="button" class="chip" data-linea="${k}" aria-pressed="${invLinea===k}">${l} <span class="num">${n}</span></button>`).join("")}</div>`;
+}
 function viewPerfumes(d){
-  const ps = Object.entries(d.inv.productos);
+  const ps = Object.entries(d.inv.productos).filter(([id]) => deLinea(id));
   const fr = ps.filter(([id]) => vendeFrasco(id));
   const total = fr.reduce((s,[,p]) => s + (+p.stock.frasco || 0), 0);
   const valor = fr.reduce((s,[id,p]) => s + (+p.stock.frasco || 0) * (+(d.costos[id]?.frasco) || 0), 0);
@@ -2258,7 +2272,7 @@ function viewPerfumes(d){
   <div class="invgrid">
   ${ps.map(([id,p]) => { const c = catOf(id), n = +p.stock.frasco || 0; return `<div class="card prod">
     <div class="ph"><img src="${esc(imgSrc(c.img))}" alt="" onerror="this.style.visibility='hidden'"><div style="flex:1; min-width:0"><h3>${esc(p.nombre)}</h3><div class="muted">${esc(p.casa || "")}${c.tag ? " · " + esc(c.tag) : ""}</div>
-      <div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap">${c.oculto ? '<span class="tag low" style="margin:0">Sin publicar</span>' : '<span class="tag" style="margin:0; background:var(--verde-bg); color:var(--verde)">Publicado</span>'}${c.decants === false ? '<span class="tag" style="margin:0; background:var(--suave)">Solo frasco</span>' : ""}${c.frasco === false ? '<span class="tag" style="margin:0; background:var(--suave)">Solo decants</span>' : ""}</div></div>
+      <div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap">${c.linea === "disenador" ? '<span class="tag dis">Diseñador</span>' : ""}${c.oculto ? '<span class="tag low" style="margin:0">Sin publicar</span>' : '<span class="tag" style="margin:0; background:var(--verde-bg); color:var(--verde)">Publicado</span>'}${c.decants === false ? '<span class="tag" style="margin:0; background:var(--suave)">Solo frasco</span>' : ""}${c.frasco === false ? '<span class="tag" style="margin:0; background:var(--suave)">Solo decants</span>' : ""}</div></div>
       <div style="display:flex; flex-direction:column; gap:6px; flex:0 0 auto">
         <button type="button" class="btn ghost small" data-perfume="${esc(id)}">Editar</button>
         <button type="button" class="btn small ${c.oculto ? "amber" : "ghost"}" data-publicar="${esc(id)}">${c.oculto ? "Publicar" : "Quitar de publicar"}</button></div></div>
@@ -2279,7 +2293,7 @@ function openPerfume(id){
   if(isDirty() && !confirm("Tienes cambios de inventario sin guardar. Si sigues se descartan. ¿Seguir?")) return;
   invDraft = null;
   const p = id ? inv.productos[id] : null, c = id ? catOf(id) : {};
-  pdraft = {id, nombre:p?.nombre || "", casa:p?.casa || "", tag:c.tag || "Hombre y Mujer", style:c.style || "Dulces", liq:c.liq || "#c9a06a", fam:c.fam || "", occ:(c.occ || []).join(", "), insp:c.insp || "", pyr:c.pyr || ["","",""],
+  pdraft = {id, linea:(id ? c.linea === "disenador" : invLinea === "disenador") ? "disenador" : "arabe", nombre:p?.nombre || "", casa:p?.casa || "", tag:c.tag || "Hombre y Mujer", style:c.style || "Dulces", liq:c.liq || "#c9a06a", fam:c.fam || "", occ:(c.occ || []).join(", "), insp:c.insp || "", pyr:c.pyr || ["","",""],
     img:c.img || "", img2:c.img2 || "", decants:c.decants !== false, frasco:c.frasco !== false, oculto:!!c.oculto,
     precio:{5:+p?.precio?.[5] || "", 10:+p?.precio?.[10] || "", frasco:+p?.precio?.frasco || ""}, stock:{5:0, 10:0, frasco:0}, tarjetas:0};
   renderPerfumeSheet();
@@ -2290,9 +2304,16 @@ function renderPerfumeSheet(){
   const sel = (id, opts, v) => `<select class="in" id="${id}">${opts.map(o => `<option${o===v?" selected":""}>${esc(o)}</option>`).join("")}${opts.includes(v) ? "" : `<option selected>${esc(v)}</option>`}</select>`;
   $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">${nuevo ? "Agregar perfume" : esc(d.nombre)}</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
   <form id="fPerfume">
+  <div class="sec"><h3>Tipo de perfume</h3>
+    <div class="seg" role="radiogroup" aria-label="Tipo de perfume">
+      <label><input type="radio" name="pfLinea" value="arabe"${d.linea !== "disenador" ? " checked" : ""}> Árabe</label>
+      <label><input type="radio" name="pfLinea" value="disenador"${d.linea === "disenador" ? " checked" : ""}> Diseñador</label>
+    </div>
+    <p class="hint" id="pfLineaHint" style="margin:8px 0 0">${d.linea === "disenador" ? "Perfume original de casa de diseñador (Dior, Chanel, Versace…). En el sitio sale con la etiqueta <b>Diseñador</b>." : "Perfume árabe (Lattafa, Armaf, Rasasi…). En el sitio puedes decir a qué perfume de diseñador se parece."}</p>
+  </div>
   <div class="sec"><h3>Datos</h3><div class="row">
-    <div><label class="f" for="pfN">Nombre</label><input class="in" id="pfN" required value="${esc(d.nombre)}" placeholder="Ej. Asad"></div>
-    <div><label class="f" for="pfC">Casa</label><input class="in" id="pfC" value="${esc(d.casa)}" placeholder="Ej. Lattafa"></div>
+    <div><label class="f" for="pfN">Nombre</label><input class="in" id="pfN" required value="${esc(d.nombre)}" placeholder="${d.linea === "disenador" ? "Ej. Sauvage" : "Ej. Asad"}"></div>
+    <div><label class="f" for="pfC">Casa</label><input class="in" id="pfC" value="${esc(d.casa)}" placeholder="${d.linea === "disenador" ? "Ej. Dior" : "Ej. Lattafa"}"></div>
   </div><div class="row" style="margin-top:10px">
     <div><label class="f" for="pfT">Para</label>${sel("pfT", ["Mujer","Hombre","Hombre y Mujer"], d.tag)}</div>
     <div><label class="f" for="pfS">Estilo (filtro del sitio)</label>${sel("pfS", ["Dulces","Frescos"], d.style)}</div>
@@ -2300,7 +2321,7 @@ function renderPerfumeSheet(){
   </div></div>
   <div class="sec"><h3>Ficha</h3><div class="row">
     <div><label class="f" for="pfF">Familia olfativa</label><input class="in" id="pfF" value="${esc(d.fam)}" placeholder="Ej. Especiado y dulce"></div>
-    <div><label class="f" for="pfI">Inspirado en</label><input class="in" id="pfI" value="${esc(d.insp)}" placeholder="Ej. Sauvage de Dior"></div>
+    <div id="pfIBox"${d.linea === "disenador" ? " hidden" : ""}><label class="f" for="pfI">Inspirado en</label><input class="in" id="pfI" value="${esc(d.insp)}" placeholder="Ej. Sauvage de Dior"></div>
   </div>
   <div style="margin-top:10px"><label class="f" for="pfO">Ideal para (separa con comas)</label><input class="in" id="pfO" value="${esc(d.occ)}" placeholder="la noche, invierno, eventos"></div>
   <div class="row" style="margin-top:10px">
@@ -2354,7 +2375,8 @@ async function savePerfume(){
     };
     const img = f1 ? await up(f1, "") : d.img;
     const img2 = f2 ? await up(f2, "-decant") : d.img2;
-    const cat = {nombre, casa:v("pfC"), tag:v("pfT"), style:v("pfS"), liq:$("#pfL").value, fam:v("pfF"), insp:v("pfI"),
+    const linea = ($("#fPerfume input[name=pfLinea]:checked") || {}).value === "disenador" ? "disenador" : "arabe";
+    const cat = {linea, nombre, casa:v("pfC"), tag:v("pfT"), style:v("pfS"), liq:$("#pfL").value, fam:v("pfF"), insp: linea === "disenador" ? "" : v("pfI"),
       occ:v("pfO").split(",").map(x => x.trim()).filter(Boolean), pyr:[v("pfP0"), v("pfP1"), v("pfP2")], img, img2:img2 || "", decants, frasco, oculto: nuevo ? true : !!d.oculto};
     if(nuevo){
       inv.productos[id] = {nombre, casa:cat.casa, stock:{5:num("pfS5"), 10:num("pfS10"), frasco:num("pfSF")}, precio:{5:num("pfP5"), 10:num("pfP10"), frasco:num("pfPF")}, catalogo:cat};
@@ -2689,6 +2711,7 @@ document.addEventListener("click", async e => {
     p.stock[k] = (+p.stock[k] || 0) + +dd; render(); return;
   }
   if(a.sub){ invSub = a.sub; render(); return; }
+  if(a.linea){ invLinea = a.linea; render(); return; }
   if(a.perfume){ openPerfume(a.perfume); return; }
   if(a.publicar){ await togglePublicar(a.publicar, t); return; }
   if(a.cirm){ cdraft.items.splice(+a.cirm, 1); refreshCpItems(); return; }
@@ -2844,6 +2867,10 @@ document.addEventListener("change", async e => {
     renderSheet(); return; }
   if(a.f && draft){ syncDraftFields(); if(a.f === "envio") renderSheet(); return; }
   if(t.id === "metaMes"){ metaMes = t.value; render(); return; }
+  if(t.name === "pfLinea" && pdraft){ const dis = t.value === "disenador"; pdraft.linea = t.value;
+    $("#pfIBox").hidden = dis; $("#pfN").placeholder = dis ? "Ej. Sauvage" : "Ej. Asad"; $("#pfC").placeholder = dis ? "Ej. Dior" : "Ej. Lattafa";
+    $("#pfLineaHint").innerHTML = dis ? "Perfume original de casa de diseñador (Dior, Chanel, Versace…). En el sitio sale con la etiqueta <b>Diseñador</b>." : "Perfume árabe (Lattafa, Armaf, Rasasi…). En el sitio puedes decir a qué perfume de diseñador se parece.";
+    return; }
   if(a.rred && rdraft){ rdraft.redes = rdraft.redes.filter(r => r !== a.rred); if(t.checked) rdraft.redes.push(a.rred); return; }
   if(a.cl && cdr){ cdr[a.cl] = t.value; return; }
   if(a.clred && cdr){ cdr.redes = cdr.redes.filter(r => r !== a.clred); if(t.checked) cdr.redes.push(a.clred); return; }
