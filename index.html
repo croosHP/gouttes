@@ -124,6 +124,13 @@ section{padding:88px 0}
 .filters{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:1px solid #D6D1C6;background:var(--blanco);color:var(--noche);border-radius:999px;padding:8px 16px;font:inherit;font-size:.88rem;font-weight:500;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--noche);color:var(--arena);border-color:var(--noche)}
+.filtros{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.lineas{display:inline-flex;background:#EFEBE3;border-radius:999px;padding:3px;gap:2px}
+.lineas[hidden]{display:none}
+.lineas button{border:0;background:transparent;color:var(--noche);border-radius:999px;padding:7px 16px;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
+.lineas button[aria-pressed="true"]{background:var(--noche);color:var(--arena)}
+.card .dis{position:absolute;left:14px;top:14px;z-index:1;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:var(--noche);color:#E8C79A;border-radius:999px;padding:4px 10px}
+@media (max-width:720px){.filtros{align-items:flex-start}}
 .shop{display:grid;grid-template-columns:1fr 340px;gap:32px;align-items:start}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:18px;align-items:start}
 .card{background:var(--blanco);border:1px solid var(--linea);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
@@ -362,7 +369,7 @@ footer .logo{margin:0;color:var(--arena)}
     <div class="wrap">
       <div style="padding-bottom:8px">
         <p class="tagline">Goutte à goutte <small>gota a gota</small></p>
-        <h1>Perfumes árabes por mililitro</h1>
+        <h1 id="heroTitulo">Perfumes árabes por mililitro</h1>
         <p class="lead">Prueba Yara, Khamrah, Nebras y más en decants de 5 ml, o llévate el frasco completo. Los decants los preparamos a mano en Chihuahua, uno por uno.</p>
         <div class="ctas">
           <a class="btn amber" href="#catalogo">Ver catálogo</a>
@@ -408,12 +415,19 @@ footer .logo{margin:0;color:var(--arena)}
           <h2>Catálogo</h2>
           <p>Decants para probar o el frasco completo. Agrégalos a tu pedido; al final lo envías por WhatsApp y te confirmamos.</p>
         </div>
+        <div class="filtros">
+        <div class="lineas" id="lineas" role="group" aria-label="Árabes o de diseñador" hidden>
+          <button type="button" data-linea="Todos" aria-pressed="true">Todos</button>
+          <button type="button" data-linea="Árabe" aria-pressed="false">Árabes</button>
+          <button type="button" data-linea="Diseñador" aria-pressed="false">Diseñador</button>
+        </div>
         <div class="filters" role="group" aria-label="Filtrar perfumes">
           <button class="chip" type="button" data-filter="Todos" aria-pressed="true">Todos</button>
           <button class="chip" type="button" data-filter="Mujer" aria-pressed="false">Mujer</button>
           <button class="chip" type="button" data-filter="Hombre" aria-pressed="false">Hombre</button>
           <button class="chip" type="button" data-filter="Dulces" aria-pressed="false">Dulces</button>
           <button class="chip" type="button" data-filter="Frescos" aria-pressed="false">Frescos</button>
+        </div>
         </div>
       </div>
       <div class="shop">
@@ -544,6 +558,7 @@ function applyCatalog(id, v){
   if(c.img2 !== undefined) p.img2 = clean(c.img2) || null;
   p.decants = c.decants !== false;
   p.oculto = !!c.oculto;
+  p.linea = c.linea === "disenador" ? "Diseñador" : "Árabe";
   p.tag ||= "Hombre y Mujer"; p.style ||= ""; p.liq ||= "#c9a06a"; p.fam ||= ""; p.occ ||= ["el día a día"]; p.insp ||= ""; p.pyr ||= ["","",""];
   if(c.frasco === false) delete FRASCO[id]; else if(c.frasco) FRASCO[id] = +(v.precio && v.precio.frasco) || FRASCO[id] || 0;
 }
@@ -677,7 +692,7 @@ function showHero(i){
   document.getElementById("waveA").setAttribute("fill", p.liq);
   document.getElementById("waveB").setAttribute("fill", p.liq);
   document.querySelectorAll("#picker button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.hero) === i));
-  document.getElementById("fichaBody").innerHTML = `<p style="margin:0 0 12px;font-size:.86rem;color:#9E988A">Inspirado en <span style="color:var(--arena)">${p.insp}</span></p>${pyrHTML(p)}
+  document.getElementById("fichaBody").innerHTML = `<p style="margin:0 0 12px;font-size:.86rem;color:#9E988A">${esDis(p) ? `Original de <span style="color:var(--arena)">${p.house}</span>` : p.insp ? `Inspirado en <span style="color:var(--arena)">${p.insp}</span>` : p.house}</p>${pyrHTML(p)}
     <div class="row" style="margin-top:16px"><span class="from num"><small>5 ml</small>${money(p.p[5])}</span>
     ${stockOf(p.id, 5) > 0 ? `<button type="button" class="btn amber" data-add="${p.id}" data-fixed="5">Agregar 5 ml</button>` : `<button type="button" class="btn amber" disabled>Agotado</button>`}</div>`;
 }
@@ -696,7 +711,10 @@ function renderShelf(){
   }).join("");
 }
 
+const esDis = p => p.linea === "Diseñador";
+let linea = "Todos";
 function match(p){
+  if(linea !== "Todos" && (p.linea || "Árabe") !== linea) return false;
   if(filter === "Todos") return true;
   if(filter === "Mujer" || filter === "Hombre") return p.tag.includes(filter);
   return p.style === filter;
@@ -709,7 +727,17 @@ function stockNote(id){
   return "";
 }
 
+/* Árabes y de diseñador: el selector solo aparece cuando hay perfumes de las dos líneas publicados */
+function renderLineas(){
+  const vis = VISIBLES(), hayDis = vis.some(esDis), hayArabe = vis.some(p => !esDis(p));
+  const box = document.getElementById("lineas");
+  box.hidden = !(hayDis && hayArabe);
+  if(box.hidden && linea !== "Todos"){ linea = "Todos"; box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.linea === "Todos")); }
+  document.getElementById("heroTitulo").textContent = hayDis && hayArabe ? "Perfumes árabes y de diseñador por mililitro" : hayDis ? "Perfumes de diseñador por mililitro" : "Perfumes árabes por mililitro";
+}
+
 function renderGrid(){
+  renderLineas();
   const g = document.getElementById("grid");
   g.innerHTML = DECANTS().filter(match).map(p => {
     if(!chosen[p.id]) chosen[p.id] = (stockOf(p.id, 5) > 0 || stockOf(p.id, 10) <= 0) ? 5 : 10;
@@ -717,8 +745,8 @@ function renderGrid(){
     return `<article class="card" id="card-${p.id}">
       <div class="top-part">
         ${p.img
-          ? `<div class="stage has-img${p.img2 ? " has-alt" : ""}"><img class="photo" src="${p.img}" alt="Caja y frasco de ${p.name} de ${p.house}">${p.img2 ? `<img class="photo photo-alt" src="${p.img2}" alt="Decant de ${p.name} junto a su frasco">` : ""}</div>`
-          : `<div class="stage" style="background:linear-gradient(180deg,${tint(p.liq,.10)},${tint(p.liq,.30)})">${vialSVG(p.liq, LEVEL[ml], 190, false)}</div>`}
+          ? `<div class="stage has-img${p.img2 ? " has-alt" : ""}">${esDis(p) ? `<span class="dis">Diseñador</span>` : ""}<img class="photo" src="${p.img}" alt="Caja y frasco de ${p.name} de ${p.house}">${p.img2 ? `<img class="photo photo-alt" src="${p.img2}" alt="Decant de ${p.name} junto a su frasco">` : ""}</div>`
+          : `<div class="stage" style="background:linear-gradient(180deg,${tint(p.liq,.10)},${tint(p.liq,.30)})">${esDis(p) ? `<span class="dis">Diseñador</span>` : ""}${vialSVG(p.liq, LEVEL[ml], 190, false)}</div>`}
         <div class="body-top">
           <h3>${p.name}</h3>
           <p class="occ"><b>Ideal para</b> ${listJoin(p.occ)}.</p>
@@ -727,7 +755,7 @@ function renderGrid(){
         </div>
         <div class="info" id="info-${p.id}"><div class="info-in">
           <span class="i-house">${p.house} · Para ${p.tag.toLowerCase()} · <i>${p.fam}</i></span>
-          <p class="i-insp"><b>Inspirado en</b>${p.insp}</p>
+          ${esDis(p) ? `<p class="i-insp"><b>Original</b>Perfume original de ${p.house}, decantado de su frasco.</p>` : p.insp ? `<p class="i-insp"><b>Inspirado en</b>${p.insp}</p>` : ""}
           ${pyrHTML(p)}
         </div></div>
       </div>
@@ -749,12 +777,12 @@ function renderBottles(){
   document.getElementById("bottles").innerHTML = VISIBLES().filter(p => FRASCO[p.id] && match(p)).map(p => `<article class="card bottle${stockOf(p.id, "frasco") > 0 ? "" : " sold"}">
       <div class="top-part">
         ${p.img
-          ? `<div class="stage has-img"><span class="who">${p.tag}</span><img class="photo" src="${p.img}" alt="Frasco completo de ${p.name} de ${p.house}"></div>`
+          ? `<div class="stage has-img">${esDis(p) ? `<span class="dis">Diseñador</span>` : ""}<span class="who">${p.tag}</span><img class="photo" src="${p.img}" alt="Frasco completo de ${p.name} de ${p.house}"></div>`
           : `<div class="stage" style="background:linear-gradient(180deg,${tint(p.liq,.10)},${tint(p.liq,.30)})">${vialSVG(p.liq, LEVEL[10], 190, false)}</div>`}
         <div class="body-top">
           <h3>${p.name}</h3>
           <p class="occ">${p.house} · <i>${p.fam}</i></p>
-          <p class="occ"><b>Inspirado en</b> ${p.insp}</p>
+          ${esDis(p) ? `<p class="occ"><b>Original</b> de ${p.house}</p>` : p.insp ? `<p class="occ"><b>Inspirado en</b> ${p.insp}</p>` : ""}
         </div>
       </div>
       <div class="buy">
@@ -898,6 +926,13 @@ document.addEventListener("click", e => {
   }
   if(t.dataset.hero){
     clearInterval(heroTimer); showHero(Number(t.dataset.hero)); return;
+  }
+  if(t.dataset.linea){
+    linea = t.dataset.linea;
+    document.querySelectorAll("#lineas button").forEach(b => b.setAttribute("aria-pressed", b === t));
+    renderGrid();
+    renderBottles();
+    return;
   }
   if(t.dataset.filter){
     filter = t.dataset.filter;
