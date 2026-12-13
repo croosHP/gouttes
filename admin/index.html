@@ -181,6 +181,10 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .vname{font-weight:600; display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; min-width:0; overflow-wrap:anywhere}
 .vname .tag{margin-left:0}
 .vcell{min-width:0}
+.vgan{grid-column:1/-1; font-size:.86rem; color:var(--gris); margin-top:-2px}
+.vgan b{font-weight:700}
+.vgan.pos b{color:var(--verde)}
+.vgan.neg b{color:var(--rojo)}
 .vcell .ml{display:none}
 .vrow .step{display:flex; width:100%}
 .vrow .step input{flex:1; min-width:0; width:auto}
@@ -598,6 +602,30 @@ function unitCost(id, kind){
     return {v, known: !!ml && pz.every(Boolean), auto:true};
   }
   return {v:0, known:false, auto:false};
+}
+/* Ganancia por pieza en Inventario: precio − costo (usa lo que estás editando sin guardar). */
+function costoDraft(d, id, kind){
+  const manual = +(d.costos[id]?.[kind]);
+  if(manual) return {v:manual, known:true};
+  if(kind === "5" || kind === "10"){
+    const ml = +(datos.costoMl?.[id]) || 0;
+    const pz = recetaDe(id, kind).filter(pid => !pid.startsWith("granel-")).map(pid => +((d.piezas || datos.piezas).find(x => x.id === pid)?.costo) || 0);
+    return {v: ml * +kind + pz.reduce((a, b) => a + b, 0), known: !!ml && pz.every(Boolean)};
+  }
+  return {v:0, known:false};
+}
+function ganInner(d, id, kind){
+  const precio = +d.inv.productos[id]?.precio?.[kind] || 0, c = costoDraft(d, id, kind);
+  if(!precio) return {cls:"", html:"Ganancia: pon el precio para verla"};
+  if(!c.v) return {cls:"", html:"Ganancia: pon el costo para verla"};
+  const g = precio - c.v, pct = Math.round(g / precio * 100), r = Math.round(g * 10) / 10;
+  const txt = g < 0 ? `Pierdes <b>${money(-r)}</b> por pieza (${pct}%)` : `Ganas <b>${money(r)}</b> por pieza (${pct}% del precio)`;
+  return {cls: g < 0 ? "neg" : "pos", html: txt + (c.known ? "" : " · aún faltan costos de algunas piezas")};
+}
+function ganHTML(d, id, kind){ const g = ganInner(d, id, kind); return `<div class="vgan ${g.cls}" data-gan="${esc(id)}|${kind}">${g.html}</div>`; }
+function refreshGan(id, kind){
+  const el = document.querySelector(`[data-gan="${CSS.escape(id + "|" + kind)}"]`); if(!el || !invDraft) return;
+  const g = ganInner(invDraft, id, kind); el.className = "vgan " + g.cls; el.innerHTML = g.html;
 }
 function costOf(o){
   let c = 0, known = true;
@@ -2245,7 +2273,7 @@ function viewInventario(){
     ${DKINDS.map(([k,l]) => { const n = +p.stock[k] || 0; return `<div class="vrow"><div class="vname">${l}${n <= 0 ? '<span class="tag out">Agotado</span>' : n <= POCOS ? '<span class="tag low">Pocos</span>' : ""}</div>
       <div class="vcell"><span class="ml">Existencia</span><span class="step"><button type="button" data-step="${id}|${k}|-1" aria-label="Quitar uno de ${esc(p.nombre)} ${l}">−</button><input type="number" inputmode="numeric" data-stock="${id}|${k}" value="${n}" aria-label="Existencia ${esc(p.nombre)} ${l}"><button type="button" data-step="${id}|${k}|1" aria-label="Agregar uno de ${esc(p.nombre)} ${l}">+</button></span></div>
       <div class="vcell"><span class="ml">Precio</span><span class="money">$<input type="number" inputmode="numeric" data-precio="${id}|${k}" value="${+p.precio[k] || ""}" aria-label="Precio ${esc(p.nombre)} ${l}"></span></div>
-      <div class="vcell"><span class="ml">Costo</span><span class="money">$<input type="number" inputmode="numeric" data-costo="${id}|${k}" value="${+(d.costos[id]?.[k]) || ""}" placeholder="${(() => { const u = unitCost(id, k); return u.auto && u.v ? "≈" + (Math.round(u.v * 10) / 10) : "—"; })()}" title="Si lo dejas vacío se calcula con tus compras" aria-label="Costo ${esc(p.nombre)} ${l}"></span></div></div>`; }).join("")}
+      <div class="vcell"><span class="ml">Costo</span><span class="money">$<input type="number" inputmode="numeric" data-costo="${id}|${k}" value="${+(d.costos[id]?.[k]) || ""}" placeholder="${(() => { const u = unitCost(id, k); return u.auto && u.v ? "≈" + (Math.round(u.v * 10) / 10) : "—"; })()}" title="Si lo dejas vacío se calcula con tus compras" aria-label="Costo ${esc(p.nombre)} ${l}"></span></div>${ganHTML(d, id, k)}</div>`; }).join("")}
     </div></div>`).join("")}
   </div>
   <p class="hint">El costo es privado: solo se guarda en tus datos, nunca en el sitio. Sirve para calcular tu ganancia.</p>
@@ -2280,7 +2308,7 @@ function viewPerfumes(d){
       <div class="vrow"><div class="vname">Frasco 100 ml${n <= 0 ? '<span class="tag out">Agotado</span>' : n <= POCOS ? '<span class="tag low">Pocos</span>' : ""}</div>
       <div class="vcell"><span class="ml">Existencia</span><span class="step"><button type="button" data-step="${id}|frasco|-1" aria-label="Quitar un frasco de ${esc(p.nombre)}">−</button><input type="number" inputmode="numeric" data-stock="${id}|frasco" value="${n}" aria-label="Frascos de ${esc(p.nombre)}"><button type="button" data-step="${id}|frasco|1" aria-label="Agregar un frasco de ${esc(p.nombre)}">+</button></span></div>
       <div class="vcell"><span class="ml">Precio</span><span class="money">$<input type="number" inputmode="numeric" data-precio="${id}|frasco" value="${+p.precio.frasco || ""}" aria-label="Precio frasco ${esc(p.nombre)}"></span></div>
-      <div class="vcell"><span class="ml">Costo</span><span class="money">$<input type="number" inputmode="numeric" data-costo="${id}|frasco" value="${+(d.costos[id]?.frasco) || ""}" placeholder="—" aria-label="Costo frasco ${esc(p.nombre)}"></span></div></div></div>`}
+      <div class="vcell"><span class="ml">Costo</span><span class="money">$<input type="number" inputmode="numeric" data-costo="${id}|frasco" value="${+(d.costos[id]?.frasco) || ""}" placeholder="—" aria-label="Costo frasco ${esc(p.nombre)}"></span></div>${ganHTML(d, id, "frasco")}</div></div>`}
   </div>`; }).join("")}
   </div>
   <p class="hint">Un perfume nuevo se guarda sin publicar y no sale en el sitio hasta que tocas <b>Publicar</b>, y con <b>Quitar de publicar</b> lo escondes sin borrarlo. Los cambios de existencia y precio se guardan con el botón de abajo.</p>`;
@@ -2890,12 +2918,12 @@ document.addEventListener("change", async e => {
 });
 document.addEventListener("input", e => {
   const t = e.target, a = t.dataset;
-  if(a.stock || a.precio){ const [id,k] = (a.stock || a.precio).split("|"); invDraft.inv.productos[id][a.stock ? "stock" : "precio"][k] = +t.value || 0; updateSavebar(); return; }
+  if(a.stock || a.precio){ const [id,k] = (a.stock || a.precio).split("|"); invDraft.inv.productos[id][a.stock ? "stock" : "precio"][k] = +t.value || 0; if(a.precio) refreshGan(id, k); updateSavebar(); return; }
   if(a.rf && rdraft){ rdraft[a.rf] = t.value; return; }
   if(a.cl && cdr){ cdr[a.cl] = t.value; return; }
   if(a.pstock){ invDraft.piezas.find(z => z.id === a.pstock).stock = +t.value || 0; updateSavebar(); return; }
   if(a.pcosto){ invDraft.piezas.find(z => z.id === a.pcosto).costo = +t.value || 0; updateSavebar(); return; }
-  if(a.costo){ const [id,k] = a.costo.split("|"); (invDraft.costos[id] ||= {})[k] = +t.value || 0; updateSavebar(); return; }
+  if(a.costo){ const [id,k] = a.costo.split("|"); (invDraft.costos[id] ||= {})[k] = +t.value || 0; refreshGan(id, k); updateSavebar(); return; }
   if(a.ci && cdraft){ const [k, f] = a.ci.split("|"); if(f !== "dest"){ cdraft.items[k][f] = t.value; refreshCompraCalc(); } return; }
   if(t.id === "qPickBusca" && qpick){ qpick.busca = t.value; const was = !!$("#qPick .sh [data-act='qp-marcas']"), want = qpick.paso === "marca" && !qpick.busca; if(was !== want){ const pos = t.selectionStart; renderQPick(); const b = $("#qPickBusca"); b.focus(); b.setSelectionRange(pos, pos); } else renderQPick(true); return; }
   if(a.qf && qdraft && t.type !== "checkbox"){ qdraft[a.qf] = t.value; refreshCot("t"); return; }
