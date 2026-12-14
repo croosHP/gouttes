@@ -112,8 +112,8 @@ nav.main a:hover{color:var(--arena)}
 .ficha{display:flex;flex-direction:column;gap:16px;min-width:0}
 .ficha{width:min(440px,100%)}
 /* Barra transparente "Catálogo" pegada abajo de la primera pantalla */
-.barra-cat{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:15px 18px;background:rgba(22,21,15,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid rgba(217,152,79,.35);color:var(--arena);font-family:var(--display);font-size:1.3rem;letter-spacing:.04em;text-decoration:none;transition:background .3s}
-.barra-cat:hover{background:rgba(217,152,79,.22)}
+.barra-cat{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:15px 18px;background:rgba(22,21,15,.08);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border-top:1px solid rgba(217,152,79,.14);color:rgba(246,245,242,.7);font-family:var(--display);font-size:1.3rem;letter-spacing:.04em;text-decoration:none;transition:background .35s,color .35s,border-color .35s,box-shadow .35s}
+.barra-cat:hover,.barra-cat:focus-visible{background:rgba(217,152,79,.24);border-top-color:rgba(217,152,79,.7);color:var(--arena);box-shadow:0 -10px 30px rgba(217,152,79,.18)}
 .barra-cat svg{animation:baja 1.8s ease-in-out infinite}
 @keyframes baja{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}
 #fichaBody{background:rgba(255,255,255,.035);border:1px solid #34312a;border-radius:18px;padding:18px 20px;min-height:250px}
