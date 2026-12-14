@@ -49,7 +49,7 @@ nav.main a:hover{color:var(--arena)}
 .bag b{background:var(--ambar-claro);color:var(--noche);border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:.75rem;padding:0 6px}
 
 /* ---------- Hero ---------- */
-.hero{background:var(--noche);color:var(--arena);position:relative;overflow:hidden}
+.hero{background:var(--noche);color:var(--arena);position:relative;overflow:clip}
 .hero::before{content:"";position:absolute;right:-10%;top:-30%;width:70%;height:160%;background:radial-gradient(closest-side,rgba(217,152,79,.20),rgba(217,152,79,0));pointer-events:none}
 .hero .wrap{display:grid;grid-template-columns:.95fr 1.2fr;gap:44px;align-items:center;padding-top:72px;padding-bottom:0;position:relative}
 .hero .kicker{color:var(--ambar-claro);font-size:.95rem;font-weight:500;margin:0 0 18px}
@@ -69,7 +69,9 @@ nav.main a:hover{color:var(--arena)}
 .facts strong{display:block;font-family:var(--display);font-size:1.9rem;font-weight:500;line-height:1.1;font-variant-numeric:lining-nums}
 .facts span{font-size:.84rem;color:#9E988A}
 /* Patrón geométrico árabe (estrella de 8 puntas) para secciones oscuras */
-.pattern{background-color:var(--noche);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cg fill='none' stroke='%23D9984F' stroke-opacity='.11' stroke-width='1'%3E%3Crect x='18' y='18' width='36' height='36'/%3E%3Crect x='18' y='18' width='36' height='36' transform='rotate(45 36 36)'/%3E%3Cpath d='M0 0l10.5 10.5M72 0L61.5 10.5M0 72l10.5-10.5M72 72L61.5 61.5'/%3E%3Ccircle cx='36' cy='36' r='6'/%3E%3C/g%3E%3C/svg%3E")}
+/* Fondo de gotas (mismo estilo de línea dorada) que van cayendo */
+.pattern{background-color:var(--noche);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='120'%3E%3Cg fill='none' stroke='%23D9984F' stroke-opacity='0.16' stroke-width='7'%3E%3Cpath transform='translate%2814 14%29 scale%280.16%29' d='M50 4C50 4 12 52 12 80a38 38 0 0 0 76 0C88 52 50 4 50 4Z'/%3E%3Cpath transform='translate%2858 72%29 scale%280.12%29' d='M50 4C50 4 12 52 12 80a38 38 0 0 0 76 0C88 52 50 4 50 4Z'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='210'%3E%3Cg fill='none' stroke='%23D9984F' stroke-opacity='0.09' stroke-width='5'%3E%3Cpath transform='translate%28100 30%29 scale%280.26%29' d='M50 4C50 4 12 52 12 80a38 38 0 0 0 76 0C88 52 50 4 50 4Z'/%3E%3Cpath transform='translate%2830 130%29 scale%280.2%29' d='M50 4C50 4 12 52 12 80a38 38 0 0 0 76 0C88 52 50 4 50 4Z'/%3E%3C/g%3E%3C/svg%3E");background-size:90px 120px,160px 210px;animation:llueve 9s linear infinite}
+@keyframes llueve{from{background-position:0 0,0 0}to{background-position:0 120px,0 420px}}
 .tagline{font-family:var(--display);font-style:italic;font-size:1.5rem;color:var(--ambar-claro);margin:0 0 10px;display:flex;align-items:center;gap:12px}
 .tagline small{font-family:var(--body);font-style:normal;font-size:.8rem;color:#8f897c}
 /* Gouti, la mascota, presenta cada perfume junto a su frasco */
@@ -109,6 +111,11 @@ nav.main a:hover{color:var(--arena)}
 .globo.pop{animation:frascoPop .45s ease-out}
 .ficha{display:flex;flex-direction:column;gap:16px;min-width:0}
 .ficha{width:min(440px,100%)}
+/* Barra transparente "Catálogo" pegada abajo de la primera pantalla */
+.barra-cat{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:15px 18px;background:rgba(22,21,15,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid rgba(217,152,79,.35);color:var(--arena);font-family:var(--display);font-size:1.3rem;letter-spacing:.04em;text-decoration:none;transition:background .3s}
+.barra-cat:hover{background:rgba(217,152,79,.22)}
+.barra-cat svg{animation:baja 1.8s ease-in-out infinite}
+@keyframes baja{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}
 #fichaBody{background:rgba(255,255,255,.035);border:1px solid #34312a;border-radius:18px;padding:18px 20px;min-height:250px}
 #fichaBody.entra{animation:entra .55s cubic-bezier(.2,.7,.2,1)}
 @keyframes entra{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
@@ -360,6 +367,8 @@ footer .logo{margin:0;color:var(--arena)}
   .order-close{display:flex;align-items:center;gap:8px;margin:0 0 6px auto;background:transparent;border:1px solid #3d3a30;color:var(--arena);border-radius:999px;padding:7px 14px;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
   .order-close:hover{border-color:var(--ambar-claro)}
   body{padding-bottom:84px}
+  body.en-portada.vacio .order{display:none}
+  body:not(.vacio) .barra-cat{bottom:84px}
 }
 @media (max-width:620px){
   .wrap{padding:0 18px}
@@ -374,7 +383,7 @@ footer .logo{margin:0;color:var(--arena)}
 }
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
-  .hero .liq,.drip.go,.gouti *{animation:none!important}
+  .hero .liq,.drip.go,.gouti *,.pattern,.barra-cat svg{animation:none!important}
   .card .liq,.btn{transition:none}
   .card,.card.open,.card.open .stage .photo{transform:none;transition:none}
   .card.open .info-in *,.more::after{animation:none;transition:none}
@@ -472,6 +481,7 @@ footer .logo{margin:0;color:var(--arena)}
         </div>
       </div>
     </div>
+    <a class="barra-cat" href="#catalogo">Catálogo <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   </section>
 
   <section id="catalogo">
@@ -947,6 +957,7 @@ function renderOrder(){
   document.getElementById("totalMini").textContent = money(total);
   document.getElementById("orderCount").textContent = count === 1 ? "1 pieza" : `${count} piezas`;
   document.getElementById("bagCount").textContent = count;
+  document.body.classList.toggle("vacio", count === 0);
   document.getElementById("emptyMsg").style.display = order.size ? "none" : "block";
   const btn = document.getElementById("waBtn");
   const GROUPS = [["decant","🧪 Decants"],["frasco","🧴 Perfumes completos"],["kit","🎁 Kits"]];
@@ -1073,6 +1084,7 @@ document.addEventListener("change", e => {
 renderPicker();
 showHero(0);
 startHero();
+new IntersectionObserver(([e]) => document.body.classList.toggle("en-portada", e.isIntersecting)).observe(document.querySelector(".barra-cat"));
 renderGrid();
 renderBottles();
 renderKits();
