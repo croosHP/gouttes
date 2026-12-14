@@ -46,6 +46,17 @@ nav.main{display:flex;gap:26px;font-size:.9rem}
 nav.main a{text-decoration:none;color:#B9B3A6}
 nav.main a:hover{color:var(--arena)}
 .bag{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-size:.88rem;font-weight:600;border:1px solid #3d3a30;border-radius:999px;padding:7px 14px 7px 12px}
+.lupa{margin-right:-14px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid #3d3a30;background:none;color:var(--arena);cursor:pointer;transition:border-color .25s,color .25s}
+.lupa:hover,.lupa[aria-expanded="true"]{border-color:var(--ambar-claro);color:var(--ambar-claro)}
+.buscador{border-top:1px solid #2c2a22;background:var(--noche)}
+header.top .buscador .wrap{display:flex;align-items:center;gap:12px;min-height:58px;color:#8f897c}
+/* 16px para que el celular no haga zoom al escribir */
+.buscador input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--arena);font:inherit;font-size:16px;padding:10px 0}
+.buscador input::placeholder{color:#6f6a5e}
+.buscador input{-webkit-appearance:none;appearance:none}
+.buscador input::-webkit-search-cancel-button{display:none}
+.cerrar-busca{background:none;border:0;color:#8f897c;font-size:1rem;cursor:pointer;padding:6px}
+.sin-resultados{grid-column:1/-1;color:var(--gris);padding:24px 0}
 .bag b{background:var(--ambar-claro);color:var(--noche);border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:.75rem;padding:0 6px}
 
 /* ---------- Hero ---------- */
@@ -403,7 +414,15 @@ footer .logo{margin:0;color:var(--arena)}
       <a href="#como-comprar">Cómo comprar</a>
       <a href="#preguntas">Preguntas</a>
     </nav>
+    <button type="button" class="lupa" id="lupaBtn" aria-label="Buscar perfume" aria-expanded="false" aria-controls="buscador"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <a class="bag" href="#pedido"><span>Tu pedido</span><b id="bagCount">0</b></a>
+  </div>
+  <div class="buscador" id="buscador" hidden>
+    <div class="wrap">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="search" id="buscar" placeholder="Busca un perfume, marca o nota (ej. vainilla)" autocomplete="off" enterkeyhint="search" aria-label="Buscar perfume">
+      <button type="button" class="cerrar-busca" id="cerrarBusca" aria-label="Cerrar búsqueda">✕</button>
+    </div>
   </div>
 </header>
 
@@ -413,7 +432,7 @@ footer .logo{margin:0;color:var(--arena)}
       <div style="padding-bottom:8px">
         <p class="tagline">Goutte à goutte <small>gota a gota</small></p>
         <h1 id="heroTitulo">Perfumes por mililitro</h1>
-        <p class="lead">Prueba los perfumes de diseñador y árabes del momento en decants de 5 ml, o llévate el frasco completo. Los preparamos a mano en Chihuahua, uno por uno.</p>
+        <p class="lead">Prueba los perfumes de diseñador y árabes del momento en decants de 5 ml, o llévate el frasco completo.</p>
         <div class="ctas">
           <a class="btn amber" href="#catalogo">Ver catálogo</a>
           <a class="btn line" href="#como-comprar">Cómo comprar</a>
@@ -806,7 +825,10 @@ function renderShelf(){
 
 const esDis = p => p.linea === "Diseñador";
 let linea = "Todos";
+let busqueda = "";
+const norm = t => (t || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function match(p){
+  if(busqueda && !norm([p.name, p.house, p.insp, p.fam, p.tag, p.style, ...(p.pyr || [])].join(" ")).includes(busqueda)) return false;
   if(linea !== "Todos" && (p.linea || "Árabe") !== linea) return false;
   if(filter === "Todos") return true;
   if(filter === "Mujer" || filter === "Hombre") return p.tag.includes(filter);
@@ -858,7 +880,7 @@ function renderGrid(){
         <button type="button" class="btn ink add" data-add="${p.id}"${stockOf(p.id, ml) > 0 ? "" : " disabled"}>${stockOf(p.id, ml) > 0 ? `Agregar ${ml} ml` : "Agotado"}</button>
       </div>
     </article>`;
-  }).join("");
+  }).join("") || (busqueda ? `<p class="sin-resultados">No encontramos perfumes con “${document.getElementById("buscar").value.replace(/[&<>"]/g, "")}”. Prueba con otra palabra o escríbenos por WhatsApp.</p>` : "");
 }
 
 function renderBottles(){
@@ -1003,6 +1025,21 @@ document.getElementById("orderClose").addEventListener("click", () => {
   document.getElementById("pedido").classList.remove("open");
   document.getElementById("orderHead").setAttribute("aria-expanded", "false");
 });
+/* Lupa de búsqueda: filtra el catálogo mientras escribes */
+(() => {
+  const btn = document.getElementById("lupaBtn"), panel = document.getElementById("buscador"), input = document.getElementById("buscar");
+  const irAlCatalogo = () => { const c = document.getElementById("decants"); window.scrollTo({top: c.getBoundingClientRect().top + scrollY - document.querySelector("header.top").offsetHeight - 8, behavior: "smooth"}); };
+  const abrir = abre => { panel.hidden = !abre; btn.setAttribute("aria-expanded", abre); if(abre) input.focus(); else if(input.value){ input.value = ""; busqueda = ""; renderGrid(); renderBottles(); } };
+  btn.addEventListener("click", () => abrir(panel.hidden));
+  document.getElementById("cerrarBusca").addEventListener("click", () => abrir(false));
+  let movido = false;
+  input.addEventListener("input", () => {
+    busqueda = norm(input.value.trim()); renderGrid(); renderBottles();
+    if(busqueda && !movido){ movido = true; irAlCatalogo(); }
+    if(!busqueda) movido = false;
+  });
+  input.addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); input.blur(); irAlCatalogo(); } if(e.key === "Escape") abrir(false); });
+})();
 document.querySelector(".bag").addEventListener("click", e => {
   if(!mobile()) return;
   e.preventDefault();
