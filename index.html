@@ -62,7 +62,8 @@ header.top .buscador .wrap{display:flex;align-items:center;gap:12px;min-height:5
 /* ---------- Hero ---------- */
 .hero{background:var(--noche);color:var(--arena);position:relative;overflow:clip}
 .hero::before{content:"";position:absolute;right:-10%;top:-30%;width:70%;height:160%;background:radial-gradient(closest-side,rgba(217,152,79,.20),rgba(217,152,79,0));pointer-events:none}
-.hero .wrap{display:grid;grid-template-columns:.95fr 1.2fr;gap:44px;align-items:center;padding-top:72px;padding-bottom:0;position:relative}
+.hero .wrap{display:grid;grid-template-columns:.95fr 1.2fr;gap:44px;align-items:start;padding-top:20px;padding-bottom:0;position:relative}
+.hero .wrap > div:first-child{padding-top:56px}
 .hero .kicker{color:var(--ambar-claro);font-size:.95rem;font-weight:500;margin:0 0 18px}
 .hero h1{font-size:clamp(3rem,6vw,5.2rem);letter-spacing:-.01em}
 .hero .lead{color:var(--crema-texto);font-size:1.12rem;max-width:46ch;margin:26px 0 34px}
@@ -86,7 +87,7 @@ header.top .buscador .wrap{display:flex;align-items:center;gap:12px;min-height:5
 .tagline{font-family:var(--display);font-style:italic;font-size:1.5rem;color:var(--ambar-claro);margin:0 0 10px;display:flex;align-items:center;gap:12px}
 .tagline small{font-family:var(--body);font-style:normal;font-size:.8rem;color:#8f897c}
 /* Gouti, la mascota, presenta cada perfume junto a su frasco */
-.gota-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:40px 0 56px}
+.gota-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:12px 0 56px}
 .gouti{position:relative;width:min(340px,86vw);flex:none}
 .gouti svg{width:100%;height:auto;display:block;overflow:visible}
 .gouti .vitrina{filter:drop-shadow(0 26px 50px rgba(217,152,79,.22))}
@@ -358,7 +359,8 @@ footer .logo{margin:0;color:var(--arena)}
   body:has(.order.open) .wa-float{display:none}
 }
 @media (max-width:1000px){
-  .hero .wrap{grid-template-columns:1fr;padding-top:52px}
+  .hero .wrap{grid-template-columns:1fr;padding-top:28px}
+  .hero .wrap > div:first-child{padding-top:0}
   .facts{margin-bottom:36px}
   .shop{grid-template-columns:1fr}
   .kits{grid-template-columns:1fr 1fr}
@@ -366,7 +368,7 @@ footer .logo{margin:0;color:var(--arena)}
   .steps{grid-template-columns:1fr 1fr;row-gap:40px}
   .steps::before{display:none}
   .faq .wrap{grid-template-columns:1fr;gap:20px}
-  .gota-wrap{padding:40px 0 48px}
+  .gota-wrap{padding:16px 0 48px}
   nav.main{display:none}
   /* Pedido como barra fija abajo */
   .order{position:fixed;left:12px;right:12px;bottom:12px;top:auto;z-index:30;box-shadow:0 18px 40px rgba(0,0,0,.35);max-height:calc(100vh - 100px);display:flex;flex-direction:column}
