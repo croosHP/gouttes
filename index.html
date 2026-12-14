@@ -72,15 +72,26 @@ nav.main a:hover{color:var(--arena)}
 .pattern{background-color:var(--noche);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cg fill='none' stroke='%23D9984F' stroke-opacity='.11' stroke-width='1'%3E%3Crect x='18' y='18' width='36' height='36'/%3E%3Crect x='18' y='18' width='36' height='36' transform='rotate(45 36 36)'/%3E%3Cpath d='M0 0l10.5 10.5M72 0L61.5 10.5M0 72l10.5-10.5M72 72L61.5 61.5'/%3E%3Ccircle cx='36' cy='36' r='6'/%3E%3C/g%3E%3C/svg%3E")}
 .tagline{font-family:var(--display);font-style:italic;font-size:1.5rem;color:var(--ambar-claro);margin:0 0 10px;display:flex;align-items:center;gap:12px}
 .tagline small{font-family:var(--body);font-style:normal;font-size:.8rem;color:#8f897c}
-/* La gota: el logo convertido en vitrina */
+/* Gouti, la mascota, presenta cada perfume junto a su frasco */
 .gota-wrap{display:grid;grid-template-columns:auto minmax(260px,1fr);gap:48px;align-items:center;padding:56px 0 64px}
-.gota{position:relative;width:min(270px,62vw)}
-.gota svg.big{width:100%;height:auto;display:block;filter:drop-shadow(0 30px 60px rgba(217,152,79,.18))}
-.gota .wave-fill{transition:fill .9s ease}
-.gota .wave{animation:wave 7s linear infinite}
-@keyframes wave{to{transform:translateX(-100px)}}
-.seal{position:absolute;right:-30px;bottom:6px;width:112px;height:112px;border-radius:50%;background:var(--noche);border:1px solid var(--ambar);display:grid;place-items:center}
-.seal svg{position:absolute;inset:0}
+.gouti{position:relative;width:min(340px,86vw);flex:none}
+.gouti svg{width:100%;height:auto;display:block;overflow:visible}
+.gouti .vitrina{filter:drop-shadow(0 26px 50px rgba(217,152,79,.22))}
+.gouti .frasco{transform-box:fill-box;transform-origin:50% 100%}
+.gouti .frasco.pop{animation:frascoPop .6s cubic-bezier(.3,1.5,.5,1)}
+@keyframes frascoPop{0%{opacity:0;transform:scale(.82) translateY(10px)}100%{opacity:1;transform:none}}
+.gouti .cuerpo{animation:respira 2.4s ease-in-out infinite;transform-box:view-box}
+@keyframes respira{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.gouti .cuerpo.brinca{animation:brinca .55s cubic-bezier(.3,.8,.4,1)}
+@keyframes brinca{0%{transform:translateY(0)}35%{transform:translateY(-16px)}70%{transform:translateY(0)}85%{transform:translateY(-3px)}100%{transform:translateY(0)}}
+.gouti .saluda{transform-origin:72px 206px;transform-box:view-box;animation:saluda 1.6s ease-in-out infinite}
+@keyframes saluda{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+.gouti .ojo{transform-box:fill-box;transform-origin:center;animation:parpadea 3.6s infinite}
+@keyframes parpadea{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.globo{position:absolute;left:0;top:0;max-width:62%;background:var(--arena);color:var(--noche);border-radius:16px;padding:8px 14px;font-size:.88rem;font-weight:600;line-height:1.25;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.globo::after{content:"";position:absolute;left:30px;bottom:-8px;border:9px solid transparent;border-bottom:0;border-top-color:var(--arena)}
+.globo b{font-family:var(--display);font-size:1.05rem;font-weight:600}
+.globo.pop{animation:frascoPop .45s ease-out}
 .ficha{display:flex;flex-direction:column;gap:16px;min-width:0}
 .picker{display:flex;flex-direction:column;border-top:1px solid #34312a}
 .picker button{display:flex;align-items:center;gap:12px;background:none;border:0;border-bottom:1px solid #34312a;color:#8f897c;font-family:var(--display);font-size:1.35rem;padding:9px 0;cursor:pointer;text-align:left;transition:color .3s}
@@ -331,7 +342,7 @@ footer .logo{margin:0;color:var(--arena)}
   section{padding:64px 0}
   .kits,.steps{grid-template-columns:1fr}
   .gota-wrap{grid-template-columns:1fr;justify-items:start}
-  .seal{right:-12px;width:92px;height:92px}
+  .gouti{margin:0 auto}
   .ficha{width:100%}
   .facts{flex-wrap:wrap;gap:16px}
   .facts div{border-right:0;margin-right:0;padding-right:0;flex:1 1 40%}
@@ -340,7 +351,7 @@ footer .logo{margin:0;color:var(--arena)}
 }
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
-  .hero .liq,.gota .wave,.drip.go{animation:none}
+  .hero .liq,.drip.go,.gouti *{animation:none!important}
   .card .liq,.btn{transition:none}
   .card,.card.open,.card.open .stage .photo{transform:none;transition:none}
   .card.open .info-in *,.more::after{animation:none;transition:none}
@@ -382,23 +393,50 @@ footer .logo{margin:0;color:var(--arena)}
         </div>
       </div>
       <div class="gota-wrap">
-        <div class="gota">
-          <svg class="big" viewBox="0 0 100 124" role="img" aria-label="La gota de Gouttes llena con el perfume seleccionado">
-            <defs><clipPath id="dropClip"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z"/></clipPath></defs>
-            <path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="#ffffff" fill-opacity=".04"/>
-            <g clip-path="url(#dropClip)">
-              <path class="wave wave-fill" id="waveB" d="M0 58 q12.5 -5 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 V130 H0 Z" fill="#e0907e" fill-opacity=".45"/>
-              <path class="wave wave-fill" id="waveA" style="animation-duration:5s" d="M0 61 q12.5 4 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 V130 H0 Z" fill="#e0907e"/>
-              <ellipse cx="34" cy="74" rx="3" ry="12" fill="#fff" fill-opacity=".18" transform="rotate(14 34 74)"/>
+        <div class="gouti">
+          <svg viewBox="0 0 360 400" role="img" aria-labelledby="goutiTxt">
+            <defs>
+              <clipPath id="arco"><path d="M150 370V158a96 96 0 0 1 192 0V370Z"/></clipPath>
+              <radialGradient id="cabeza" cx=".36" cy=".42" r=".75"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".45" stop-color="#F5C766"/><stop offset="1" stop-color="#B97A22"/></radialGradient>
+            </defs>
+            <!-- vitrina con el frasco -->
+            <g class="vitrina">
+              <path d="M150 370V158a96 96 0 0 1 192 0V370Z" fill="#fff"/>
+              <g clip-path="url(#arco)"><image id="goutiFoto" class="frasco" href="img/yara.jpg" x="152" y="150" width="188" height="214" preserveAspectRatio="xMidYMid meet"/>
+                <path id="goutiGota" class="frasco" d="M246 170C246 170 204 226 204 258a42 42 0 0 0 84 0C288 226 246 170 246 170Z" fill="#e0907e" visibility="hidden"/></g>
+              <path d="M150 370V158a96 96 0 0 1 192 0V370Z" fill="none" stroke="#D9984F" stroke-width="3"/>
             </g>
-            <path d="M50 50 C50 50 34 72 34 84 a16 16 0 0 0 32 0 C66 72 50 50 50 50 Z" fill="#16150F" fill-opacity=".28"/>
-            <path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="none" stroke="#D9984F" stroke-width="2"/>
+            <ellipse cx="246" cy="378" rx="110" ry="7" fill="#000" fill-opacity=".35"/>
+            <ellipse cx="72" cy="384" rx="44" ry="7" fill="#000" fill-opacity=".35"/>
+            <!-- Gouti -->
+            <g class="cuerpo" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <g stroke="#fffaf0" stroke-width="13">
+                <path d="M72 292 Q62 336 56 376M72 292 Q84 336 90 376M72 292V182"/>
+                <path d="M72 206 Q112 200 146 176"/>
+              </g>
+              <g stroke="#1d1d22" stroke-width="8">
+                <path d="M72 292 Q62 336 56 376M72 292 Q84 336 90 376M72 292V182"/>
+                <path d="M72 206 Q112 200 146 176"/>
+              </g>
+              <g fill="#1d1d22" stroke="#fffaf0" stroke-width="3"><ellipse cx="52" cy="378" rx="12" ry="7"/><ellipse cx="95" cy="378" rx="12" ry="7"/><circle cx="148" cy="174" r="9"/></g>
+              <g class="saluda">
+                <path d="M72 206 Q36 196 28 150" stroke="#fffaf0" stroke-width="13"/>
+                <path d="M72 206 Q36 196 28 150" stroke="#1d1d22" stroke-width="8"/>
+                <circle cx="28" cy="148" r="9" fill="#1d1d22" stroke="#fffaf0" stroke-width="3"/>
+              </g>
+              <!-- cabeza: gota dorada -->
+              <g transform="translate(72 150)">
+                <path d="M0 -66C9 -46 35 -26 35 0A35 35 0 0 1 -35 0C-35 -26 -9 -46 0 -66Z" fill="url(#cabeza)" stroke="#fffaf0" stroke-width="7"/>
+                <path d="M0 -66C9 -46 35 -26 35 0A35 35 0 0 1 -35 0C-35 -26 -9 -46 0 -66Z" fill="url(#cabeza)" stroke="#241a12" stroke-width="2.5"/>
+                <ellipse cx="-17" cy="-19" rx="3.5" ry="8.5" fill="#fff" fill-opacity=".8" transform="rotate(-28 -17 -19)"/>
+                <ellipse cx="-20" cy="9" rx="5.5" ry="3.2" fill="#ff6e6e" fill-opacity=".5"/><ellipse cx="20" cy="9" rx="5.5" ry="3.2" fill="#ff6e6e" fill-opacity=".5"/>
+                <g fill="#111"><ellipse class="ojo" cx="-11" cy="-3" rx="4.6" ry="6"/><ellipse class="ojo" cx="13" cy="-3" rx="4.6" ry="6"/></g>
+                <g fill="#fff"><circle cx="-12.5" cy="-5" r="1.6"/><circle cx="11.5" cy="-5" r="1.6"/></g>
+                <path d="M-8 10Q1 22 10 10Z" fill="#5a1020" stroke="#241a12" stroke-width="1.5"/>
+              </g>
+            </g>
           </svg>
-          <div class="seal" aria-hidden="true">
-            <svg viewBox="0 0 112 112"><defs><path id="sealPath" d="M56 56 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0"/></defs>
-              <text font-family="Manrope, sans-serif" font-size="8.6" font-weight="600" letter-spacing="3.2" fill="#D9984F"><textPath href="#sealPath">GOUTTES · DECANTS · CHIHUAHUA ·</textPath></text></svg>
-            <svg width="26" height="32" viewBox="0 0 100 124" style="position:static"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="none" stroke="#D9984F" stroke-width="7"/><path d="M50 50 C50 50 34 72 34 84 a16 16 0 0 0 32 0 C66 72 50 50 50 50 Z" fill="#D9984F"/></svg>
-          </div>
+          <p class="globo" id="goutiTxt">¡Hola! Te presento <b>Yara</b></p>
         </div>
         <div class="ficha" aria-live="polite">
           <div class="picker" id="picker" role="group" aria-label="Elige un perfume para ver sus notas"></div>
@@ -684,13 +722,26 @@ function pyrHTML(p){
   return `<ul class="pyr">${p.pyr.map((n,i) => `<li>${DROPI(p.liq,S[i])}<b>${L[i]}</b><span>${n}</span></li>`).join("")}</ul>`;
 }
 let heroIdx = 0, heroTimer = null;
+/* Gouti presenta el perfume: cambia el frasco, el globo de texto y da un brinquito */
+function presentaGouti(p){
+  const foto = document.getElementById("goutiFoto"), globo = document.getElementById("goutiTxt"), cuerpo = document.querySelector(".gouti .cuerpo");
+  const nombre = p.name.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const gota = document.getElementById("goutiGota");
+  /* Si un perfume nuevo aún no tiene foto, Gouti presenta una gota de su color */
+  if(p.img) foto.setAttribute("href", p.img);
+  foto.setAttribute("visibility", p.img ? "visible" : "hidden");
+  gota.setAttribute("visibility", p.img ? "hidden" : "visible"); gota.setAttribute("fill", p.liq);
+  globo.innerHTML = `¡Hola! Te presento <b>${nombre}</b>`;
+  [foto, globo, cuerpo].forEach(el => { el.classList.remove("pop", "brinca"); void el.getBoundingClientRect(); });
+  foto.classList.add("pop"); globo.classList.add("pop"); cuerpo.classList.add("brinca");
+}
+document.addEventListener("animationend", e => { if(e.animationName === "brinca") e.target.classList.remove("brinca"); });
 function renderPicker(){
   document.getElementById("picker").innerHTML = DECANTS().map((p,i) => `<button type="button" data-hero="${i}" aria-pressed="${i===heroIdx}"><i style="background:${p.liq}"></i>${p.name}</button>`).join("");
 }
 function showHero(i){
   heroIdx = i; const p = DECANTS()[i]; if(!p) return;
-  document.getElementById("waveA").setAttribute("fill", p.liq);
-  document.getElementById("waveB").setAttribute("fill", p.liq);
+  presentaGouti(p);
   document.querySelectorAll("#picker button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.hero) === i));
   document.getElementById("fichaBody").innerHTML = `<p style="margin:0 0 12px;font-size:.86rem;color:#9E988A">${esDis(p) ? `Original de <span style="color:var(--arena)">${p.house}</span>` : p.insp ? `Inspirado en <span style="color:var(--arena)">${p.insp}</span>` : p.house}</p>${pyrHTML(p)}
     <div class="row" style="margin-top:16px"><span class="from num"><small>5 ml</small>${money(p.p[5])}</span>
