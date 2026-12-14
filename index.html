@@ -73,7 +73,7 @@ nav.main a:hover{color:var(--arena)}
 .tagline{font-family:var(--display);font-style:italic;font-size:1.5rem;color:var(--ambar-claro);margin:0 0 10px;display:flex;align-items:center;gap:12px}
 .tagline small{font-family:var(--body);font-style:normal;font-size:.8rem;color:#8f897c}
 /* Gouti, la mascota, presenta cada perfume junto a su frasco */
-.gota-wrap{display:grid;grid-template-columns:auto minmax(260px,1fr);gap:48px;align-items:center;padding:56px 0 64px}
+.gota-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:40px 0 56px}
 .gouti{position:relative;width:min(340px,86vw);flex:none}
 .gouti svg{width:100%;height:auto;display:block;overflow:visible}
 .gouti .vitrina{filter:drop-shadow(0 26px 50px rgba(217,152,79,.22))}
@@ -91,6 +91,16 @@ nav.main a:hover{color:var(--arena)}
 @keyframes ladea{0%{transform:rotate(0)}40%,70%{transform:rotate(8deg)}100%{transform:rotate(0)}}
 .gouti.presenta .brazo{animation:extiende 1.1s cubic-bezier(.45,0,.25,1)}
 @keyframes extiende{0%{transform:rotate(28deg)}45%,100%{transform:rotate(0)}}
+.gouti .mirada{animation:mira 7s ease-in-out infinite}
+@keyframes mira{0%,30%{transform:translate(0,0)}36%,55%{transform:translate(-2.5px,0)}61%,85%{transform:translate(2.5px,-1px)}92%,100%{transform:translate(0,0)}}
+.gouti .boca{transform-box:fill-box;transform-origin:50% 0}
+.gouti .cejas{transition:transform .3s}
+.gouti.presenta .mirada{animation:miraFrasco 2.2s ease-in-out}
+@keyframes miraFrasco{0%{transform:translate(0,0)}15%,80%{transform:translate(3px,-1px)}100%{transform:translate(0,0)}}
+.gouti.presenta .cejas{animation:cejas 1.6s ease-in-out}
+@keyframes cejas{0%,100%{transform:translateY(0)}15%,60%{transform:translateY(-3.5px)}}
+.gouti.presenta .boca{animation:habla 1.8s ease-in-out}
+@keyframes habla{0%,100%{transform:scaleY(1)}10%,30%,50%,70%{transform:scaleY(.45)}20%,40%,60%,80%{transform:scaleY(1.15)}}
 .gouti .ojo{transform-box:fill-box;transform-origin:center;animation:parpadea 3.6s infinite}
 @keyframes parpadea{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
 .globo{position:absolute;left:0;top:0;max-width:62%;background:var(--arena);color:var(--noche);border-radius:16px;padding:8px 14px;font-size:.88rem;font-weight:600;line-height:1.25;box-shadow:0 10px 24px rgba(0,0,0,.3)}
@@ -98,12 +108,21 @@ nav.main a:hover{color:var(--arena)}
 .globo b{font-family:var(--display);font-size:1.05rem;font-weight:600}
 .globo.pop{animation:frascoPop .45s ease-out}
 .ficha{display:flex;flex-direction:column;gap:16px;min-width:0}
-.picker{display:flex;flex-direction:column;border-top:1px solid #34312a}
-.picker button{display:flex;align-items:center;gap:12px;background:none;border:0;border-bottom:1px solid #34312a;color:#8f897c;font-family:var(--display);font-size:1.35rem;padding:9px 0;cursor:pointer;text-align:left;transition:color .3s}
-.picker button i{width:10px;height:13px;flex:none;clip-path:path('M5 0C5 0 0 6.5 0 9a5 5 0 0 0 10 0C10 6.5 5 0 5 0Z');opacity:.5;transition:opacity .3s}
-.picker button[aria-pressed="true"]{color:var(--arena)}
-.picker button[aria-pressed="true"] i{opacity:1}
-.picker button:hover{color:var(--arena)}
+.ficha{width:min(440px,100%)}
+#fichaBody{background:rgba(255,255,255,.035);border:1px solid #34312a;border-radius:18px;padding:18px 20px;min-height:250px}
+#fichaBody.entra{animation:entra .55s cubic-bezier(.2,.7,.2,1)}
+@keyframes entra{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+.ficha h3{font-family:var(--display);font-size:1.7rem;font-weight:500;margin:0;line-height:1.1}
+.ficha h3 small{font-family:var(--body);font-size:.8rem;color:#8f897c;margin-left:8px;font-weight:500}
+.ficha .notas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:.88rem;color:var(--crema-texto)}
+.ficha .notas li{display:grid;grid-template-columns:70px 1fr;gap:8px}
+.ficha .notas b{font-weight:600;font-size:.78rem;color:#8f897c}
+.heronav{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px}
+.heronav .flecha{width:34px;height:34px;border-radius:50%;border:1px solid #4a463a;background:none;color:var(--arena);font-size:1.1rem;line-height:1;cursor:pointer}
+.heronav .flecha:hover{border-color:var(--ambar-claro)}
+.picker{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;max-width:240px}
+.picker button{width:9px;height:9px;padding:0;border-radius:50%;border:0;background:#4a463a;cursor:pointer;transition:background .3s,transform .3s}
+.picker button[aria-pressed="true"]{background:var(--ambar-claro);transform:scale(1.35)}
 .ficha .pyr{color:var(--crema-texto)}
 .ficha .row{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .ficha .from{font-family:var(--display);font-size:1.6rem}
@@ -346,7 +365,6 @@ footer .logo{margin:0;color:var(--arena)}
   .wrap{padding:0 18px}
   section{padding:64px 0}
   .kits,.steps{grid-template-columns:1fr}
-  .gota-wrap{grid-template-columns:1fr;justify-items:start}
   .gouti{margin:0 auto}
   .ficha{width:100%}
   .facts{flex-wrap:wrap;gap:16px}
@@ -402,6 +420,7 @@ footer .logo{margin:0;color:var(--arena)}
           <svg viewBox="0 0 360 400" role="img" aria-labelledby="goutiTxt">
             <defs>
               <clipPath id="arco"><path d="M150 370V158a96 96 0 0 1 192 0V370Z"/></clipPath>
+              <radialGradient id="foco"><stop offset="0" stop-color="#F3D9A4" stop-opacity=".55"/><stop offset=".6" stop-color="#D9984F" stop-opacity=".18"/><stop offset="1" stop-color="#D9984F" stop-opacity="0"/></radialGradient>
               <radialGradient id="cabeza" cx=".36" cy=".42" r=".75"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".45" stop-color="#F5C766"/><stop offset="1" stop-color="#B97A22"/></radialGradient>
             </defs>
             <!-- vitrina con el frasco -->
@@ -414,33 +433,42 @@ footer .logo{margin:0;color:var(--arena)}
             <ellipse cx="246" cy="378" rx="110" ry="7" fill="#000" fill-opacity=".35"/>
             <ellipse cx="72" cy="384" rx="44" ry="7" fill="#000" fill-opacity=".35"/>
             <!-- Gouti -->
+            <ellipse cx="78" cy="250" rx="92" ry="150" fill="url(#foco)"/>
             <g class="cuerpo" stroke-linecap="round" stroke-linejoin="round" fill="none">
-              <path d="M72 292 Q62 336 56 376M72 292 Q84 336 90 376M72 292V182" stroke="#D9984F" stroke-width="8"/>
-              <g fill="#E8B865"><ellipse cx="52" cy="378" rx="12" ry="7"/><ellipse cx="95" cy="378" rx="12" ry="7"/></g>
+              <path d="M72 292 Q62 336 56 376M72 292 Q84 336 90 376M72 292V182" stroke="#0d0c0a" stroke-width="8"/>
+              <g fill="#0d0c0a"><ellipse cx="52" cy="378" rx="12" ry="7"/><ellipse cx="95" cy="378" rx="12" ry="7"/></g>
               <g class="reposo">
-                <path d="M72 206 Q52 240 46 274" stroke="#D9984F" stroke-width="8"/>
-                <circle cx="46" cy="276" r="8.5" fill="#E8B865"/>
+                <path d="M72 206 Q52 240 46 274" stroke="#0d0c0a" stroke-width="8"/>
+                <circle cx="46" cy="276" r="8.5" fill="#0d0c0a"/>
               </g>
               <g class="brazo">
-                <path d="M72 206 Q112 200 146 176" stroke="#D9984F" stroke-width="8"/>
-                <circle cx="148" cy="174" r="8.5" fill="#E8B865"/>
+                <path d="M72 206 Q112 200 146 176" stroke="#0d0c0a" stroke-width="8"/>
+                <circle cx="148" cy="174" r="8.5" fill="#0d0c0a"/>
               </g>
               <!-- cabeza: gota dorada -->
               <g class="cabeza"><g transform="translate(72 150)">
                 <path d="M0 -66C9 -46 35 -26 35 0A35 35 0 0 1 -35 0C-35 -26 -9 -46 0 -66Z" fill="url(#cabeza)" stroke="#B97A22" stroke-width="1.5"/>
                 <ellipse cx="-17" cy="-19" rx="3.5" ry="8.5" fill="#fff" fill-opacity=".8" transform="rotate(-28 -17 -19)"/>
-                <ellipse cx="-20" cy="9" rx="5.5" ry="3.2" fill="#ff6e6e" fill-opacity=".5"/><ellipse cx="20" cy="9" rx="5.5" ry="3.2" fill="#ff6e6e" fill-opacity=".5"/>
-                <g fill="#111"><ellipse class="ojo" cx="-11" cy="-3" rx="4.6" ry="6"/><ellipse class="ojo" cx="13" cy="-3" rx="4.6" ry="6"/></g>
-                <g fill="#fff"><circle cx="-12.5" cy="-5" r="1.6"/><circle cx="11.5" cy="-5" r="1.6"/></g>
-                <path d="M-8 10Q1 22 10 10Z" fill="#5a1020" stroke="#241a12" stroke-width="1.5"/>
+                <ellipse cx="-21" cy="10" rx="6" ry="3.4" fill="#ff6e6e" fill-opacity=".55"/><ellipse cx="21" cy="10" rx="6" ry="3.4" fill="#ff6e6e" fill-opacity=".55"/>
+                <g class="cejas" stroke="#3a2410" stroke-width="2.4" fill="none"><path d="M-17 -16Q-11 -20 -5 -16"/><path d="M7 -16Q13 -20 19 -16"/></g>
+                <g fill="#fff"><ellipse cx="-11" cy="-4" rx="7" ry="8.5"/><ellipse cx="13" cy="-4" rx="7" ry="8.5"/></g>
+                <g class="mirada">
+                  <g fill="#1a120c"><ellipse class="ojo" cx="-10" cy="-3" rx="4.4" ry="5.4"/><ellipse class="ojo" cx="14" cy="-3" rx="4.4" ry="5.4"/></g>
+                  <g fill="#fff"><circle cx="-11.6" cy="-5.2" r="1.7"/><circle cx="12.4" cy="-5.2" r="1.7"/></g>
+                </g>
+                <g class="boca"><path d="M-9 9Q1 9 11 9Q10 22 1 22Q-8 22 -9 9Z" fill="#5a1020" stroke="#3a2410" stroke-width="1.4"/><path d="M-4 18Q1 15 6 18Q4 21 1 21Q-3 21 -4 18Z" fill="#ff6b7a"/></g>
               </g></g>
             </g>
           </svg>
           <p class="globo" id="goutiTxt">¡Hola! Te presento <b>Yara</b></p>
         </div>
-        <div class="ficha" aria-live="polite">
-          <div class="picker" id="picker" role="group" aria-label="Elige un perfume para ver sus notas"></div>
-          <div id="fichaBody"></div>
+        <div class="ficha">
+          <div id="fichaBody" aria-live="polite"></div>
+          <div class="heronav">
+            <button type="button" class="flecha" data-heronav="-1" aria-label="Perfume anterior">‹</button>
+            <div class="picker" id="picker" role="group" aria-label="Elige un perfume"></div>
+            <button type="button" class="flecha" data-heronav="1" aria-label="Perfume siguiente">›</button>
+          </div>
         </div>
       </div>
     </div>
@@ -736,19 +764,24 @@ function presentaGouti(p){
   foto.classList.add("pop"); globo.classList.add("pop"); gouti.classList.add("presenta");
 }
 function renderPicker(){
-  document.getElementById("picker").innerHTML = DECANTS().map((p,i) => `<button type="button" data-hero="${i}" aria-pressed="${i===heroIdx}"><i style="background:${p.liq}"></i>${p.name}</button>`).join("");
+  document.getElementById("picker").innerHTML = DECANTS().map((p,i) => `<button type="button" data-hero="${i}" aria-pressed="${i===heroIdx}" aria-label="${p.name}"></button>`).join("");
 }
 function showHero(i){
   heroIdx = i; const p = DECANTS()[i]; if(!p) return;
   presentaGouti(p);
   document.querySelectorAll("#picker button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.hero) === i));
-  document.getElementById("fichaBody").innerHTML = `<p style="margin:0 0 12px;font-size:.86rem;color:#9E988A">${esDis(p) ? `Original de <span style="color:var(--arena)">${p.house}</span>` : p.insp ? `Inspirado en <span style="color:var(--arena)">${p.insp}</span>` : p.house}</p>${pyrHTML(p)}
+  const fb = document.getElementById("fichaBody");
+  fb.innerHTML = `<h3>${p.name}<small>${p.house}</small></h3>
+    <p style="margin:6px 0 12px;font-size:.86rem;color:#9E988A">${esDis(p) ? `Original de <span style="color:var(--arena)">${p.house}</span>` : p.insp ? `Inspirado en <span style="color:var(--arena)">${p.insp}</span>` : (p.fam || "")}</p>
+    <ul class="notas">${p.pyr.map((n,k) => n ? `<li><b>${["Salida","Corazón","Fondo"][k]}</b><span>${n}</span></li>` : "").join("")}</ul>
     <div class="row" style="margin-top:16px"><span class="from num"><small>5 ml</small>${money(p.p[5])}</span>
     ${stockOf(p.id, 5) > 0 ? `<button type="button" class="btn amber" data-add="${p.id}" data-fixed="5">Agregar 5 ml</button>` : `<button type="button" class="btn amber" disabled>Agotado</button>`}</div>`;
+  fb.classList.remove("entra"); void fb.offsetWidth; fb.classList.add("entra");
 }
 function startHero(){
+  clearInterval(heroTimer);
   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  heroTimer = setInterval(() => showHero((heroIdx + 1) % DECANTS().length), 4200);
+  heroTimer = setInterval(() => showHero((heroIdx + 1) % DECANTS().length), 6000);
 }
 
 function renderShelf(){
@@ -975,7 +1008,10 @@ document.addEventListener("click", e => {
     t.setAttribute("aria-expanded", open); t.textContent = open ? "Cerrar" : "Ver notas"; return;
   }
   if(t.dataset.hero){
-    clearInterval(heroTimer); showHero(Number(t.dataset.hero)); return;
+    showHero(Number(t.dataset.hero)); startHero(); return;
+  }
+  if(t.dataset.heronav){
+    const n = DECANTS().length; showHero((heroIdx + Number(t.dataset.heronav) + n) % n); startHero(); return;
   }
   if(t.dataset.linea){
     linea = t.dataset.linea;
