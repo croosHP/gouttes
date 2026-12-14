@@ -412,8 +412,8 @@ footer .logo{margin:0;color:var(--arena)}
     <div class="wrap">
       <div style="padding-bottom:8px">
         <p class="tagline">Goutte à goutte <small>gota a gota</small></p>
-        <h1 id="heroTitulo">Perfumes árabes por mililitro</h1>
-        <p class="lead">Prueba Yara, Khamrah, Nebras y más en decants de 5 ml, o llévate el frasco completo. Los decants los preparamos a mano en Chihuahua, uno por uno.</p>
+        <h1 id="heroTitulo">Perfumes por mililitro</h1>
+        <p class="lead">Prueba los perfumes de diseñador y árabes del momento en decants de 5 ml, o llévate el frasco completo. Los preparamos a mano en Chihuahua, uno por uno.</p>
         <div class="ctas">
           <a class="btn amber" href="#catalogo">Ver catálogo</a>
           <a class="btn line" href="#como-comprar">Cómo comprar</a>
@@ -826,7 +826,6 @@ function renderLineas(){
   const box = document.getElementById("lineas");
   box.hidden = !(hayDis && hayArabe);
   if(box.hidden && linea !== "Todos"){ linea = "Todos"; box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.linea === "Todos")); }
-  document.getElementById("heroTitulo").textContent = hayDis && hayArabe ? "Perfumes árabes y de diseñador por mililitro" : hayDis ? "Perfumes de diseñador por mililitro" : "Perfumes árabes por mililitro";
 }
 
 function renderGrid(){
