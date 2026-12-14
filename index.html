@@ -1133,6 +1133,38 @@ loadInventory(true);
   if (WHATSAPP.includes("X")) { a.hidden = true; return; }
   a.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hola Gouttes")}`;
 })();
+/* Contador de visitas: guarda en Supabase cada visita y cada clic en WhatsApp para verlos en /admin.
+   Sin datos personales: un número al azar por navegador (para contar personas distintas), de dónde llegó y si es celular.
+   No cuenta los navegadores donde entraste al admin (ahí se guarda "gouttes-no-contar"). */
+(() => {
+  let ls = null; try { ls = localStorage; } catch (e) {}
+  if (!SUPA_URL || !SUPA_KEY || navigator.webdriver || (ls && ls.getItem("gouttes-no-contar"))) return;
+  let vid = ls && ls.getItem("gouttes-visitante");
+  if (!vid) { vid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); try { ls.setItem("gouttes-visitante", vid); } catch (e) {} }
+  const ua = navigator.userAgent, movil = /Mobi|Android|iPhone|iPad/i.test(ua);
+  const origen = (() => {
+    const utm = new URLSearchParams(location.search).get("utm_source");
+    if (utm) return utm.toLowerCase().slice(0, 60);
+    if (/Instagram/i.test(ua)) return "instagram";
+    if (/FBAN|FBAV|FB_IAB/i.test(ua)) return "facebook";
+    if (/TikTok|musical_ly|Bytedance/i.test(ua)) return "tiktok";
+    let h = ""; try { h = new URL(document.referrer).hostname.replace(/^(www|m|l|lm)\./, ""); } catch (e) {}
+    if (!h || h === location.hostname.replace(/^www\./, "")) return "";
+    for (const k of ["instagram", "facebook", "google", "tiktok", "whatsapp", "youtube", "bing", "twitter", "pinterest"]) if (h.includes(k)) return k;
+    if (h === "t.co" || h === "x.com") return "twitter";
+    if (h === "fb.com" || h === "fb.me") return "facebook";
+    return h.slice(0, 60);
+  })();
+  const contar = tipo => fetch(SUPA_URL + "/rest/v1/visitas", {method: "POST", keepalive: true,
+    headers: {apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal"},
+    body: JSON.stringify({tipo, visitante: vid, origen, movil})}).catch(() => {});
+  // una visita por sesión del navegador (recargar la página no suma otra)
+  let ya = false; try { ya = !!sessionStorage.getItem("gouttes-visita"); sessionStorage.setItem("gouttes-visita", "1"); } catch (e) {}
+  if (!ya) contar("visita");
+  const wa = document.getElementById("waFloat"), pedido = document.getElementById("waBtn");
+  if (wa) wa.addEventListener("click", () => contar("whatsapp"));
+  if (pedido) pedido.addEventListener("click", () => { if (order.size) contar("pedido"); });
+})();
 </script>
 </body>
 </html>
