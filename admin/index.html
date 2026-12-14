@@ -129,6 +129,22 @@ textarea.in{min-height:90px; resize:vertical}
 .bar.vivo > i{background:linear-gradient(90deg, var(--ambar-claro), #f3c98f, var(--ambar-claro)); background-size:200% 100%; animation:clmov 1.6s linear infinite}
 @keyframes clmov{from{background-position:200% 0} to{background-position:0 0}}
 @media (prefers-reduced-motion: reduce){ .bar.vivo > i{animation:none} }
+/* Visitas a la página */
+.vis-top{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px}
+.vis-top > div{background:var(--suave); border-radius:12px; padding:10px 12px; min-width:0}
+.vis-top .l{font-size:.74rem; text-transform:uppercase; letter-spacing:.08em; color:var(--gris); font-weight:600}
+.vis-top .v{font-size:1.6rem; font-weight:700; line-height:1.15}
+.vis-top .s{font-size:.8rem; color:var(--gris)}
+.vis-cmp{font-size:.82rem; margin-top:6px}
+.vis-cmp.up{color:var(--verde)} .vis-cmp.down{color:var(--rojo)}
+.vis-graf{display:flex; align-items:flex-end; gap:3px; height:90px; margin:14px 0 4px; padding-top:4px}
+.vis-graf i{flex:1; min-width:0; background:var(--ambar-claro); border-radius:3px 3px 0 0; min-height:2px; opacity:.85}
+.vis-graf i.hoy{background:var(--ambar); opacity:1}
+.vis-graf i.cero{background:var(--linea)}
+.vis-ejes{display:flex; justify-content:space-between; font-size:.74rem; color:var(--gris)}
+.vis-bajo{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:14px}
+.vis-bajo h3{font-family:var(--body); font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--gris); font-weight:600; margin-bottom:4px}
+@media (max-width:560px){ .vis-top{gap:6px} .vis-top > div{padding:8px} .vis-top .v{font-size:1.3rem} .vis-bajo{grid-template-columns:1fr} }
 .goal{padding:10px 0; border-bottom:1px solid var(--linea)}
 .goal:last-child{border-bottom:0}
 .goal .t{display:flex; justify-content:space-between; gap:8px; font-weight:600}
@@ -718,6 +734,7 @@ function render(){
   hydrateFotos();
   updateSavebar();
   renderSync();
+  if(tab === "inicio") cargarVisitas();
 }
 
 function isDirty(){
@@ -753,6 +770,67 @@ function goalRow(nombre, actual, meta, fmt = x => x){
   const pct = meta > 0 ? Math.min(100, Math.round(actual / meta * 100)) : 0;
   return `<div class="goal"><div class="t">${esc(nombre)} <span class="num">${fmt(actual)} de ${fmt(meta)} · ${pct}%</span></div>
     <div class="bar${pct >= 100 ? " done" : ""}"><i style="width:${pct}%"></i></div></div>`;
+}
+
+/* Visitas a la página: el sitio las guarda en la tabla "visitas" de Supabase y aquí se lee el resumen ya contado
+   (función resumen_visitas, en supabase/visitas.sql). Se vuelve a pedir cada 5 minutos como mucho. */
+let visitas = null, visitasErr = null, visitasCargando = false, visitasHora = 0;
+async function cargarVisitas(forzar){
+  if(visitasCargando || (!forzar && visitasHora && Date.now() - visitasHora < 5 * 60 * 1000)) return;
+  visitasCargando = true;
+  try{
+    visitas = demo ? visitasDemo() : await sb("/rest/v1/rpc/resumen_visitas", {method:"POST", body:{}});
+    visitasErr = null;
+  }catch(e){ visitasErr = e; }
+  visitasCargando = false; visitasHora = Date.now();
+  const el = $("#visitasCard"); if(el) el.innerHTML = visitasHTML();
+}
+function visitasDemo(){
+  const hoy = new Date(), dias = [];
+  for(let i = 29; i >= 0; i--){ const d = new Date(hoy); d.setDate(d.getDate() - i); const n = Math.round(8 + 6 * Math.sin(i / 3) + (29 - i) * .6); dias.push({d:d.toISOString().slice(0,10), visitas:n, unicos:Math.round(n * .8)}); }
+  return {hoy:today(), por_dia:dias, total:612, desde:dias[0].d,
+    periodos:{hoy:{visitas:24, unicos:19, whatsapp:3, pedidos:1}, semana:{visitas:151, unicos:118, whatsapp:17, pedidos:6}, mes:{visitas:270, unicos:205, whatsapp:31, pedidos:11},
+      mes_anterior_al_dia:{visitas:198, unicos:160, whatsapp:22, pedidos:8}},
+    origenes:[{origen:"instagram", visitas:132}, {origen:"directo", visitas:71}, {origen:"facebook", visitas:40}, {origen:"google", visitas:22}, {origen:"tiktok", visitas:5}]};
+}
+const ORIGEN_NOMBRE = {directo:"Directo o WhatsApp", instagram:"Instagram", facebook:"Facebook", google:"Google", tiktok:"TikTok", whatsapp:"WhatsApp", youtube:"YouTube", bing:"Bing", twitter:"X (Twitter)", pinterest:"Pinterest"};
+function visitasHTML(){
+  const tit = `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px"><h2>Visitas a la página</h2>${visitas ? `<button type="button" class="btn ghost small" data-act="visitas-recargar">Actualizar</button>` : ""}</div>`;
+  if(visitasErr){
+    const falta = visitasErr.status === 404 || /resumen_visitas|schema cache/i.test(visitasErr.message || "");
+    return tit + (falta
+      ? `<p class="empty">El contador todavía no está activado. Falta correr <b>supabase/visitas.sql</b> en Supabase (SQL Editor → New query → Run).</p>`
+      : `<p class="empty">No pude leer las visitas: ${esc(visitasErr.message)}. <button type="button" class="btn ghost small" data-act="visitas-recargar">Reintentar</button></p>`);
+  }
+  if(!visitas) return tit + `<p class="empty">Contando visitas…</p>`;
+  const p = visitas.periodos || {}, z = {visitas:0, unicos:0, whatsapp:0, pedidos:0};
+  const hoy = p.hoy || z, sem = p.semana || z, mes = p.mes || z, ant = p.mes_anterior_al_dia;
+  const n = x => Number(x || 0).toLocaleString("es-MX");
+  const pers = x => `${n(x)} ${+x === 1 ? "persona" : "personas"}`;
+  let cmp = "";
+  if(ant && ant.visitas){ const d = Math.round((mes.visitas - ant.visitas) / ant.visitas * 100);
+    cmp = `<div class="vis-cmp ${d >= 0 ? "up" : "down"}">${d >= 0 ? "▲" : "▼"} ${Math.abs(d)}% vs. mismos días del mes pasado</div>`; }
+  const dias = visitas.por_dia || [], max = Math.max(1, ...dias.map(x => +x.visitas || 0));
+  const fd = d => { const [y, mm, dd] = String(d).slice(0,10).split("-"); return `${+dd} ${MESES[+mm-1].slice(0,3).toLowerCase()}`; };
+  const graf = dias.length ? `<div class="vis-graf" role="img" aria-label="Visitas por día, últimos 30 días">${dias.map((x, i) =>
+      `<i class="${i === dias.length - 1 ? "hoy" : ""}${+x.visitas ? "" : " cero"}" style="height:${Math.max(2, Math.round((+x.visitas || 0) / max * 100))}%" title="${fd(x.d)}: ${n(x.visitas)} visitas, ${pers(x.unicos)}"></i>`).join("")}</div>
+    <div class="vis-ejes"><span>${fd(dias[0].d)}</span><span>Últimos 30 días</span><span>Hoy</span></div>` : "";
+  const ori = visitas.origenes || [], totOri = ori.reduce((a, x) => a + (+x.visitas || 0), 0);
+  const conv = mes.unicos ? Math.round(mes.pedidos / mes.unicos * 100) : 0;
+  return tit + `<div class="vis-top">
+      <div><div class="l">Hoy</div><div class="v num">${n(hoy.visitas)}</div><div class="s">${pers(hoy.unicos)}</div></div>
+      <div><div class="l">7 días</div><div class="v num">${n(sem.visitas)}</div><div class="s">${pers(sem.unicos)}</div></div>
+      <div><div class="l">Este mes</div><div class="v num">${n(mes.visitas)}</div><div class="s">${pers(mes.unicos)}</div></div>
+    </div>${cmp}${graf}
+    <div class="vis-bajo">
+      <div><h3>WhatsApp este mes</h3><ul class="list">
+        <li><span>Pedidos enviados desde el carrito</span><span class="num">${n(mes.pedidos)}</span></li>
+        <li><span>Clics en el botón verde</span><span class="num">${n(mes.whatsapp)}</span></li>
+        ${mes.unicos ? `<li><span>Personas que mandaron pedido</span><span class="num muted">${conv}% de las que entraron</span></li>` : ""}
+      </ul></div>
+      <div><h3>De dónde llegan (30 días)</h3>${ori.length ? `<ul class="list">${ori.map(x => `<li><span>${esc(ORIGEN_NOMBRE[x.origen] || x.origen)}</span><span class="num muted">${n(x.visitas)} · ${Math.round(x.visitas / totOri * 100)}%</span></li>`).join("")}</ul>` : `<p class="empty">Todavía no hay visitas registradas.</p>`}</div>
+    </div>
+    <p class="muted" style="font-size:.8rem; margin:10px 0 0">Una visita es cada vez que alguien abre la página (si recarga no cuenta doble). No se cuentan tus visitas desde este celular o compu.${visitas.desde ? ` Contando desde el ${fd(visitas.desde)}.` : ""}</p>`;
 }
 
 function viewInicio(){
@@ -791,6 +869,7 @@ function viewInicio(){
     <div class="card kpi"><div class="l">Ganancia estimada</div><div class="v num">${st.costo ? money(ganancia) : "—"}</div><div class="s">${st.costo ? (st.completo ? (st.merma ? `ventas menos costo y merma (${money(st.merma)})` : "ventas menos costo") : "faltan costos de algunos productos") : "agrega tus costos en Inventario"}</div></div>
   </div>
   <div class="card" style="margin-top:12px"><h2>Ganancias de ${MESES[+m.slice(5,7)-1]}</h2>${gananciasHTML(st)}</div>
+  <div class="card" style="margin-top:12px" id="visitasCard">${visitasHTML()}</div>
   <div class="grid two">
     <div class="card"><h2>Ventas por entregar</h2>
       ${abiertos.length ? abiertos.slice(0, 8).map(orderCard).join("") : `<p class="empty">No tienes ventas pendientes de entregar.</p>`}
@@ -2880,6 +2959,7 @@ document.addEventListener("click", async e => {
       break;
     }
     case "salir": demo = false; showLogin(); break;
+    case "visitas-recargar": visitasErr = null; cargarVisitas(true); break;
     case "desconectar": cerrarSesion(); break;
     case "gr-tarjeta": await mandarTarjetas(); break;
     case "tema": cambiarTema(); break;
@@ -3047,6 +3127,7 @@ function showNuevaClave(err){
   };
 }
 async function start(){
+  try{ localStorage.setItem("gouttes-no-contar", "1"); }catch(e){}   /* el sitio no cuenta tus propias visitas */
   $("#app").innerHTML = `<div class="loading">Cargando tus datos…</div>`;
   try{
     await loadAll();

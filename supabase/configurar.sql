@@ -46,3 +46,5 @@ create policy "admin reemplaza fotos" on storage.objects for update to authentic
 drop policy if exists "admin ve fotos" on storage.objects;
 create policy "admin ve fotos" on storage.objects for select to authenticated
   using (bucket_id in ('fotos', 'evidencias') and public.es_admin());
+
+-- 4) Contador de visitas del sitio: está en supabase/visitas.sql
