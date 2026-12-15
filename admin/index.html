@@ -230,6 +230,8 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .lines li{background:var(--blanco); border:1px solid var(--linea); border-radius:10px; padding:10px; display:grid; grid-template-columns:1fr auto; gap:6px 10px; align-items:center}
 .lines li + li{margin-top:6px}
 .lines .nav{grid-column:1/-1; display:flex; gap:6px; flex-wrap:wrap; font-size:.84rem}
+.lines .tj-line{grid-column:1/-1; display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:.88rem; cursor:pointer}
+.lines .tj-line input{width:18px; height:18px; margin:0}
 .lines .nav select{flex:1 1 140px; min-height:34px; border-radius:8px; border:1px solid var(--linea); background:var(--blanco)}
 .thumbs{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px}
 .thumbs img{width:64px; height:64px; object-fit:cover; border-radius:8px; background:var(--suave); cursor:zoom-in}
@@ -579,6 +581,27 @@ function effect(o){
   }
   return m;
 }
+/* Tarjetas que se entregan con los perfumes de 100 ml (y el frasco del Kit Navidad).
+   Los decants no, porque su tarjeta ya se descontó al armarlos. */
+const tarjetaPid = it => { const [t, a] = (it.code || "").split("|"); return t === "f" ? a : it.nav ? it.nav.frasco : null; };
+const tarjetaStock = pid => +(datos.piezas.find(x => x.id === "tarjeta-" + pid)?.stock) || 0;
+function tarjetasDe(o){
+  const m = {};
+  if(!o || o.estado === "cancelado") return m;
+  for(const it of o.items){ const pid = tarjetaPid(it); if(it.tarjeta && pid){ const k = "tarjeta-" + pid; m[k] = (m[k] || 0) + (+it.qty || 0); } }
+  return m;
+}
+/* Descuenta de Piezas las tarjetas que entrega la venta nueva y regresa las de la vieja. */
+function applyTarjetas(oldO, newO){
+  const a = tarjetasDe(oldO), b = tarjetasDe(newO), cambios = [];
+  for(const id of new Set([...Object.keys(a), ...Object.keys(b)])){
+    const d = (a[id] || 0) - (b[id] || 0); if(!d) continue;
+    const x = datos.piezas.find(z => z.id === id); if(!x) continue;
+    x.stock = (+x.stock || 0) + d;
+    cambios.push({id, kind:"pieza", qty:d});
+  }
+  return cambios;
+}
 /* Devuelve el inventario a lo que el pedido viejo tomó y descuenta lo que toma el nuevo. */
 function applyStock(oldO, newO){
   const a = effect(oldO), b = effect(newO), cambios = [];
@@ -649,6 +672,7 @@ function costOf(o){
     const u = unitCost(comp.id, comp.kind);
     c += u.v * comp.qty * (+it.qty || 0); if(!u.known) known = false;
   }
+  for(const [id, q] of Object.entries(tarjetasDe({...o, estado:""}))) c += (+(datos.piezas.find(x => x.id === id)?.costo) || 0) * q;
   return {c, known};
 }
 const isVenta = o => o.tipo === "venta";
@@ -2643,13 +2667,13 @@ function makeItem(code, qty = 1, precio){
   const [t, a, b] = code.split("|");
   if(t === "d" || t === "f"){
     const p = inv.productos[a];
-    return {code, label: t === "d" ? `Decant ${p.nombre} ${b} ml` : `Perfume ${p.nombre} 100 ml`, qty, precio: precio ?? (+p.precio[b] || 0)};
+    return {code, label: t === "d" ? `Decant ${p.nombre} ${b} ml` : `Perfume ${p.nombre} 100 ml`, qty, precio: precio ?? (+p.precio[b] || 0), ...(t === "f" ? {tarjeta: tarjetaStock(a) > 0} : {})};
   }
   const k = KITS.find(x => x.id === a);
   if(k.navidad){
     const ids = Object.keys(inv.productos);
     const fr = ids[0];
-    return {code, qty, nav:{frasco:fr, d1:ids[1] || fr, d2:ids[2] || fr, descontarFrasco:false}, precio: precio ?? (k.precios[fr] || 0), label:`Kit Navidad con frasco ${pname(fr)}`};
+    return {code, qty, nav:{frasco:fr, d1:ids[1] || fr, d2:ids[2] || fr, descontarFrasco:false}, tarjeta: tarjetaStock(fr) > 0, precio: precio ?? (k.precios[fr] || 0), label:`Kit Navidad con frasco ${pname(fr)}`};
   }
   return {code, label:k.nombre, qty, precio: precio ?? k.precio};
 }
@@ -2693,6 +2717,13 @@ function openOrder(id, tipo){
   document.body.style.overflow = "hidden";
 }
 function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; pdraft = null; cdraft = null; cpick = null; qdraft = null; qpick = null; mdraft = null; gdraft = null; rdraft = null; cdr = null; if(rpub){ (rpub.urls || []).forEach(u => URL.revokeObjectURL(u)); rpub = null; } }
+/* Casilla "Entregar tarjeta" en cada perfume de 100 ml de la venta. */
+function tarjetaLineHTML(it, i, d){
+  const pid = tarjetaPid(it); if(!pid) return "";
+  const antes = tarjetasDe(d._orig)["tarjeta-" + pid] || 0, hay = tarjetaStock(pid) + antes;
+  const nota = hay > 0 ? `tienes ${hay}` : "no tienes tarjetas de este perfume";
+  return `<label class="tj-line"><input type="checkbox" data-itj="${i}"${it.tarjeta ? " checked" : ""}> 💌 Entregar tarjeta de ${esc(pname(pid))} <span class="muted">(${nota})</span></label>`;
+}
 function renderSheet(){
   const d = draft, opts = catalogOptions(), sub = subtotal(d);
   const prodOpts = (sel) => prods().map(([id,p]) => `<option value="${id}"${sel===id?" selected":""}>${esc(p.nombre)}</option>`).join("");
@@ -2714,6 +2745,7 @@ function renderSheet(){
         <button type="button" class="x" data-idel="${i}" aria-label="Quitar ${esc(it.label)}" style="font-size:1.3rem">×</button>
       </div>
       ${it.nav ? `<div class="nav"><label>Frasco <select data-nav="${i}|frasco">${prodOpts(it.nav.frasco)}</select></label><label>Decant 1 <select data-nav="${i}|d1">${prodOpts(it.nav.d1)}</select></label><label>Decant 2 <select data-nav="${i}|d2">${prodOpts(it.nav.d2)}</select></label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-nav="${i}|descontarFrasco"${it.nav.descontarFrasco?" checked":""}> Descontar el frasco de mi inventario</label></div>` : ""}
+      ${tarjetaLineHTML(it, i, d)}
     </li>`).join("")}</ul>
     <div class="row" style="margin-top:8px">
       <div style="flex:3 1 220px"><label class="f" for="addSel">Agregar producto</label><select class="in" id="addSel">${opts.map(([v,l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select></div>
@@ -2753,13 +2785,14 @@ async function saveOrder(){
   const o = clone(d); delete o._orig;
   if(!o.id){ o.id = uid(); o.num = datos.pedidos.reduce((m, x) => Math.max(m, x.num || 0), 0) + 1; o.creado = new Date().toISOString(); datos.pedidos.push(o); }
   else { const i = datos.pedidos.findIndex(x => x.id === o.id); datos.pedidos[i] = o; }
-  const cambios = applyStock(orig, o);
-  logMov(!orig ? "venta" : (o.estado === "cancelado" && orig.estado !== "cancelado") ? "cancelacion" : "edicion", `Venta #${o.num} · ${o.cliente || "sin nombre"}`, cambios);
+  const cambios = applyStock(orig, o), cambiosTj = applyTarjetas(orig, o);
+  logMov(!orig ? "venta" : (o.estado === "cancelado" && orig.estado !== "cancelado") ? "cancelacion" : "edicion", `Venta #${o.num} · ${o.cliente || "sin nombre"}`, [...cambios, ...cambiosTj]);
   const ok = await save({inventario: cambios.length > 0, mensaje: `${orig ? "Editar" : "Nuevo"} pedido #${o.num}`});
   if(!ok){ inv = backupInv; datos = backupDatos; return; }
   invDraft = null;
   closeModal(); render();
-  toast(orig ? "Guardado" : `Venta #${o.num} registrada${cambios.length ? " y descontada del inventario" : ""}`);
+  const nTj = cambiosTj.reduce((s, c) => s - c.qty, 0);
+  toast(orig ? "Guardado" : `Venta #${o.num} registrada${cambios.length ? " y descontada del inventario" : ""}${nTj > 0 ? ` (${nTj} ${nTj > 1 ? "tarjetas" : "tarjeta"})` : ""}`);
   if(!orig && o.estado !== "cancelado" && waLink(o.tel) && perfumesDe(o).length) openGracias(o.id);
 }
 async function setEstado(id, estado){
@@ -2768,8 +2801,8 @@ async function setEstado(id, estado){
   if(o.estado === "cancelado"){ const falta = shortages(o, n); if(falta.length && !confirm("No alcanza el inventario para reactivar:\n• " + falta.join("\n• ") + "\n\n¿Seguir de todos modos?")){ render(); return; } }
   const backupInv = clone(inv), backupDatos = clone(datos), old = clone(o);
   o.estado = estado;
-  const cambios = applyStock(old, o);
-  logMov(estado === "cancelado" ? "cancelacion" : "venta", `Venta #${o.num} · ${o.cliente || "sin nombre"}`, cambios);
+  const cambios = applyStock(old, o), cambiosTj = applyTarjetas(old, o);
+  logMov(estado === "cancelado" ? "cancelacion" : "venta", `Venta #${o.num} · ${o.cliente || "sin nombre"}`, [...cambios, ...cambiosTj]);
   const ok = await save({inventario: cambios.length > 0, mensaje:`Venta #${o.num}: ${estado}`});
   if(!ok){ inv = backupInv; datos = backupDatos; }
   invDraft = null; render();
@@ -2780,8 +2813,8 @@ async function deleteOrder(){
   if(!confirm(`¿Borrar el pedido #${o.num}? ${o.estado !== "cancelado" ? "Lo que tomó regresa al inventario." : ""}`)) return;
   const backupInv = clone(inv), backupDatos = clone(datos);
   datos.pedidos = datos.pedidos.filter(x => x.id !== o.id);
-  const cambios = applyStock(o, null);
-  logMov("cancelacion", `Venta #${o.num} borrada`, cambios);
+  const cambios = applyStock(o, null), cambiosTj = applyTarjetas(o, null);
+  logMov("cancelacion", `Venta #${o.num} borrada`, [...cambios, ...cambiosTj]);
   const ok = await save({inventario: cambios.length > 0, mensaje:`Borrar pedido #${o.num}`});
   if(!ok){ inv = backupInv; datos = backupDatos; return; }
   invDraft = null; closeModal(); render(); toast("Venta borrada");
@@ -2969,6 +3002,7 @@ document.addEventListener("change", async e => {
   const t = e.target, a = t.dataset;
   if(a.estado){ await setEstado(a.estado, t.value); return; }
   if(a.cestado){ await setEstadoCompra(a.cestado, t.value); return; }
+  if(a.itj !== undefined && draft){ syncDraftFields(); draft.items[+a.itj].tarjeta = t.checked; renderSheet(); return; }
   if(a.nav){ syncDraftFields(); const [i, f] = a.nav.split("|"); const it = draft.items[i];
     if(f === "descontarFrasco") it.nav.descontarFrasco = t.checked; else it.nav[f] = t.value;
     if(f === "frasco"){ const k = KITS.find(x => x.navidad); it.precio = k.precios[t.value] || it.precio; it.label = `Kit Navidad con frasco ${pname(t.value)}`; }
