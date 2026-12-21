@@ -680,7 +680,11 @@ function recortar(src){
   });
 }
 /* <img class="pc" data-src="..."> : se muestra cuando ya está recortada */
+/* Fotos de Marco ya sin fondo (caja y frasco). Para agregar otra: súbela a img/frascos/ con el id del perfume. */
+const FOTO_FRASCO = Object.fromEntries(["yara","khamrah","odyssey","nebras","hawas","9-pm","asad","9pm-nigth-out","club-de-nuit-untold","odyssey-mandarin-sky","club-de-nuit-intense-man"].map(id => [id, `img/frascos/${id}.webp`]));
+const tieneFoto = p => !!(FOTO_FRASCO[p.id] || p.img);
 function fotoProducto(p, alt){
+  if(FOTO_FRASCO[p.id]) return `<img class="pc ok" src="${FOTO_FRASCO[p.id]}" alt="${alt}">`;
   const s = p.img.replace(/"/g, "");
   return RECORTE[s] ? `<img class="pc ok" src="${RECORTE[s]}" data-src="${s}" alt="${alt}">` : `<img class="pc" data-src="${s}" alt="${alt}">`;
 }
@@ -699,7 +703,7 @@ function revelaFotos(){
 
 /* Portada: vitrina con hasta 5 frascos. Primero los que tienes en existencia. */
 function renderVitrina(){
-  const con = VISIBLES().filter(p => p.img && FRASCO[p.id]);
+  const con = VISIBLES().filter(p => tieneFoto(p) && FRASCO[p.id]);
   con.sort((a, b) => (stockOf(b.id, "frasco") > 0) - (stockOf(a.id, "frasco") > 0));
   /* todos los frascos, repetidos dos veces para que la cinta dé la vuelta sin brinco */
   const uno = con.map(p => `<a href="#frasco-${p.id}" tabindex="-1">${fotoProducto(p, "")}</a>`).join("");
@@ -758,7 +762,7 @@ function renderGrid(){
     const ml = chosen[p.id];
     const foto = p.img2
       ? `<img class="photo" src="${p.img2}" alt="Decant de ${p.name} junto a su frasco" loading="lazy">`
-      : p.img ? fotoProducto(p, `Caja y frasco de ${p.name} de ${p.house}`) : vialSVG(p.liq, LEVEL[ml], 170, true);
+      : tieneFoto(p) ? fotoProducto(p, `Caja y frasco de ${p.name} de ${p.house}`) : vialSVG(p.liq, LEVEL[ml], 170, true);
     return `<article class="card" id="card-${p.id}">
       <div class="stage">${esDis(p) ? `<span class="dis">Diseñador</span>` : ""}${foto}</div>
       <h3>${p.name}</h3>
@@ -788,7 +792,7 @@ function renderBottles(){
     const prueba = p.decants !== false && (stockOf(p.id, 5) > 0 || stockOf(p.id, 10) > 0);
     return `<article class="frasco" id="frasco-${p.id}">
       <div class="ph">${hay ? "" : `<span class="etq sp">Sobre pedido</span>`}${esDis(p) ? `<span class="etq" style="top:${hay ? 6 : 34}px">Diseñador</span>` : ""}
-        ${p.img ? fotoProducto(p, `Frasco completo de ${p.name} de ${p.house}`) : vialSVG(p.liq, LEVEL[10], 170, true)}</div>
+        ${tieneFoto(p) ? fotoProducto(p, `Frasco completo de ${p.name} de ${p.house}`) : vialSVG(p.liq, LEVEL[10], 170, true)}</div>
       <div class="ped"></div><div class="ped2"></div>
       <span class="casa">${p.house}</span>
       <h3>${p.name}</h3>
