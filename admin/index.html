@@ -260,6 +260,11 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .pk-listo{position:sticky; bottom:-1px; display:flex; justify-content:space-between; align-items:center; gap:10px; margin:14px -4px 0; padding:10px 4px; background:var(--arena); border-top:1px solid var(--linea)}
 .q-th{width:44px; height:44px; flex:0 0 auto; object-fit:contain; border-radius:8px; background:#fff; display:grid; place-items:center; font-size:1.3rem}
 .pk-card:hover, .pk-big:hover{border-color:var(--ambar, #c9883a)}
+.cl-sel{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:10px; margin-bottom:10px; border:1px solid var(--ambar); border-radius:10px; background:var(--blanco)}
+.cl-sug{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+.cl-sug .chip .muted{font-size:.78rem}
+.cl-top{display:grid; gap:10px}
+.cl-n{display:flex; justify-content:space-between; gap:8px}
 .vp-card{display:flex; flex-direction:column; gap:6px; padding:8px; border:1px solid var(--linea); border-radius:12px; background:var(--blanco); position:relative}
 .vp-card.on{border-color:var(--ambar); box-shadow:0 0 0 1px var(--ambar) inset}
 .vp-card > img, .vp-card > .pk-ph{width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:8px; background:var(--suave); display:grid; place-items:center; font-size:2.2rem}
@@ -386,8 +391,29 @@ const FALLBACK_INV = {actualizado:null, productos:{
   nebras:{nombre:"Nebras",casa:"Lattafa",stock:{5:12,10:0,frasco:0},precio:{5:95,10:210,frasco:910}},
   hawas:{nombre:"Hawas Ice",casa:"Rasasi",stock:{5:12,10:0,frasco:0},precio:{5:95,10:210,frasco:940}}
 }};
-const emptyDatos = () => ({version:1, pedidos:[], movimientos:[], costos:{}, metas:{mensual:{}, anual:{}, otras:[]}, piezas:[], compras:[], costoMl:{}, proveedores:[], mermas:[], redes:[], redesMeta:4, cotizaciones:[]});
+const emptyDatos = () => ({version:1, pedidos:[], movimientos:[], costos:{}, metas:{mensual:{}, anual:{}, otras:[]}, piezas:[], compras:[], costoMl:{}, proveedores:[], mermas:[], redes:[], redesMeta:4, cotizaciones:[], clientes:[]});
 const provPorNombre = n => (datos.proveedores || []).find(x => x.nombre.trim().toLowerCase() === (n || "").trim().toLowerCase());
+/* Clientes guardados: datos.clientes [{id,nombre,tel,correo}]. Una venta "general" no guarda cliente. */
+const telDig = t => String(t || "").replace(/\D/g, "").slice(-10);
+const nomKey = n => String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+function buscarCliente({id, nombre, tel, correo}){
+  const cs = datos.clientes || [];
+  return (id && cs.find(c => c.id === id))
+    || (telDig(tel).length >= 7 && cs.find(c => telDig(c.tel) === telDig(tel)))
+    || (correo && cs.find(c => (c.correo || "").toLowerCase() === correo.trim().toLowerCase()))
+    || (nomKey(nombre) && !telDig(tel) && cs.find(c => nomKey(c.nombre) === nomKey(nombre)))
+    || (nomKey(nombre) && cs.find(c => nomKey(c.nombre) === nomKey(nombre) && !telDig(c.tel)));
+}
+/* Crea o actualiza el cliente y regresa su id. Lo nuevo que escribas reemplaza a lo guardado; lo vacío no borra nada. */
+function guardarCliente(x){
+  const nombre = (x.nombre || "").trim(), tel = (x.tel || "").trim(), correo = (x.correo || "").trim();
+  if(!nombre && !telDig(tel) && !correo) return "";
+  let c = buscarCliente(x);
+  if(!c){ c = {id:uid(), nombre:"", tel:"", correo:""}; datos.clientes.push(c); }
+  if(nombre) c.nombre = nombre; if(tel) c.tel = tel; if(correo) c.correo = correo;
+  return c.id;
+}
+const clienteDe = o => o && o.clienteId ? (datos.clientes || []).find(c => c.id === o.clienteId) : null;
 /* Inventario de piezas: lo que se usa para armar un decant. Cada decant nuevo de 5 o 10 ml consume
    1 frasco de su tamaño, 1 etiqueta, 1 bolsa de terciopelo y 1 tarjeta de su perfume. */
 const PIEZA_MIN = 10;
@@ -399,6 +425,9 @@ function ensurePiezas(){
   if(!Array.isArray(datos.mermas)) datos.mermas = [];
   if(!Array.isArray(datos.cotizaciones)) datos.cotizaciones = [];
   if(!datos.metas.anual) datos.metas.anual = {};
+  if(!Array.isArray(datos.clientes)) datos.clientes = [];
+  // los clientes de ventas anteriores entran a tu lista de clientes
+  for(const o of datos.pedidos || []){ if(o.clienteId || o.general || !((o.cliente || "").trim() || telDig(o.tel))) continue; o.clienteId = guardarCliente({nombre:o.cliente, tel:o.tel, correo:o.correo || ""}); }
   // los proveedores de compras anteriores entran a tu lista
   for(const c of datos.compras){ const n = (c.proveedor || "").trim(); if(n && !provPorNombre(n)) datos.proveedores.push({id:uid(), nombre:n, tel:"", seguroPct:0, notas:""}); }
   const has = id => datos.piezas.some(x => x.id === id);
@@ -1043,12 +1072,13 @@ function viewVentas(){
     : pedFiltro === "entregadas" ? delMes.filter(o => o.estado === "entregado")
     : delMes.filter(o => o.estado !== "cancelado");
   let os = base.slice().sort((a,b) => b.fecha.localeCompare(a.fecha) || b.num - a.num);
-  if(q) os = os.filter(o => (o.cliente + " " + o.tel + " " + o.items.map(i=>i.label).join(" ") + " #" + o.num).toLowerCase().includes(q));
+  if(q) os = os.filter(o => (o.cliente + " " + o.tel + " " + (o.correo || "") + " " + o.items.map(i=>i.label).join(" ") + " #" + o.num).toLowerCase().includes(q));
   const F = [["todas", "Todas", delMes.filter(o => o.estado !== "cancelado").length], ["abiertas", "Por entregar", datos.pedidos.filter(abierta).length],
     ["entregadas", "Entregadas", delMes.filter(o => o.estado === "entregado").length], ["canceladas", "Canceladas", delMes.filter(o => o.estado === "cancelado").length]];
   return `<div class="head"><div><h1>Ventas</h1><p>Todo lo que vendes: pedidos que te llegan por WhatsApp desde el sitio y ventas directas. Al registrar una venta se descuenta del inventario y el sitio se actualiza solo.</p></div>
     <div class="row" style="flex:0 0 auto; gap:8px"><select class="in" id="ventasMes" style="max-width:200px" aria-label="Mes">${monthOptions(ventasMes)}</select><button type="button" class="btn amber" data-act="nueva-venta">+ Registrar venta</button></div></div>
   <div class="card" style="margin-bottom:12px">${gananciasHTML(st)}</div>
+  ${topClientesHTML()}
   <div class="chips">${F.map(([k,l,n]) => `<button type="button" class="chip" data-filtro="${k}" aria-pressed="${pedFiltro===k}">${l} <span class="num">${n}</span></button>`).join("")}</div>
   <div class="searchrow"><input class="in" type="search" id="busca" placeholder="Buscar por cliente, teléfono o perfume" value="${esc(pedBusca)}"></div>
   ${os.length ? os.map(o => orderCard(o, true)).join("") : `<div class="card"><p class="empty">${q || pedFiltro !== "todas" ? "No hay ventas con este filtro." : `No hay ventas en ${monthName(ventasMes)}. Cuando te llegue un pedido por WhatsApp, toca “Registrar venta” y pega el mensaje.`}</p></div>`}`;
@@ -1748,7 +1778,7 @@ function waLink(tel){
 function orderCard(o, conGanancia){
   const wa = waLink(o.tel), r = conGanancia ? costOf(o) : null, g = r ? subtotal(o) - r.c : 0;
   return `<div class="card order" style="padding:12px">
-    <div><div class="who">#${o.num} · ${esc(o.cliente || (isVenta(o) ? "Venta directa" : "Sin nombre"))}${isVenta(o) && o.cliente ? ' <span class="tag" style="background:var(--suave)">Venta directa</span>' : ""}</div>
+    <div><div class="who">#${o.num} · ${esc(o.cliente || (o.general ? "Venta general" : isVenta(o) ? "Venta directa" : "Sin nombre"))}${isVenta(o) && o.cliente ? ' <span class="tag" style="background:var(--suave)">Venta directa</span>' : ""}</div>
       <div class="meta">${fmtDate(o.fecha)} · ${o.entrega === "domicilio" ? "A domicilio" : "Punto de encuentro"} · ${esc((PAGOS.find(p=>p[0]===o.pago)||["",""])[1])}</div></div>
     <div class="total num">${money(totalOf(o))}${r && r.c && o.estado !== "cancelado" ? `<div style="font-size:.8rem;font-weight:600;color:${g >= 0 ? "var(--verde)" : "var(--rojo)"}">ganas ${money(g)}</div>` : ""}</div>
     <div class="items">${itemsText(o)}${o.notas ? `<br><span class="muted">${esc(o.notas)}</span>` : ""}</div>
@@ -2796,8 +2826,9 @@ function parseWhatsApp(txt){
 
 function openOrder(id, tipo){
   const o = id ? datos.pedidos.find(x => x.id === id) : null;
-  draft = o ? clone(o) : {id:null, fecha:today(), cliente:"", tel:"", entrega:"punto", envio:0, pago: tipo === "venta" ? "efectivo" : "transferencia", estado: tipo === "venta" ? "entregado" : "pendiente", items:[], notas:"", ...(tipo === "venta" ? {tipo:"venta"} : {})};
+  draft = o ? clone(o) : {id:null, fecha:today(), cliente:"", tel:"", entrega:"punto", envio:0, pago: tipo === "venta" ? "efectivo" : "transferencia", estado: tipo === "venta" ? "entregado" : "pendiente", items:[], notas:"", correo:"", ...(tipo === "venta" ? {tipo:"venta"} : {})};
   draft._orig = o ? clone(o) : null;
+  draft._modo = o && !o.general && (o.clienteId || (o.cliente || "").trim() || telDig(o.tel)) ? "cliente" : "general";
   renderSheet();
   if(!o) abrirVPick();
   $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false");
@@ -2861,6 +2892,47 @@ function renderVPick(soloCuerpo){
     <div class="pk-listo"><span id="vPickTot" class="num">${vpTot()}</span><button type="button" class="btn amber" data-act="vp-cerrar">Listo</button></div>`;
   sh.scrollTop = 0; const m = $("#modal"); if(m) m.scrollTop = 0;
 }
+/* Sección Cliente: venta general (sin datos) o con datos del cliente, que se guardan para la próxima. */
+function clienteSecHTML(d){
+  const gen = d._modo !== "cliente", c = clienteDe(d);
+  const tabs = `<div class="pk-tabs"><button type="button" class="btn small ${gen ? "amber" : "ghost"}" data-vmodo="general" aria-pressed="${gen}">Venta general</button><button type="button" class="btn small ${gen ? "ghost" : "amber"}" data-vmodo="cliente" aria-pressed="${!gen}">Con datos del cliente</button></div>`;
+  const fecha = `<div><label class="f" for="od">Fecha</label><input class="in" id="od" type="date" data-f="fecha" value="${esc(d.fecha)}"></div>`;
+  if(gen) return `<div class="sec"><h3>Cliente</h3>${tabs}<p class="muted" style="font-size:.86rem; margin:0 0 8px">No se guarda quién compró. Úsala para ventas rápidas.</p><div class="row">${fecha}</div></div>`;
+  const n = c ? clienteStats().get(c.id) : null;
+  const guardado = c ? `<div class="cl-sel"><span>✓ <b>${esc(c.nombre || c.tel)}</b> <span class="muted">· cliente guardado${n && n.compras ? ` · ${n.compras} compra${n.compras === 1 ? "" : "s"}, ${money(n.total)}` : ""}</span></span><button type="button" class="btn ghost small" data-act="cl-otro">Otro cliente</button></div>` : "";
+  const buscar = !c && datos.clientes.length ? `<label class="f" for="clBusca">Buscar cliente guardado</label><input class="in" id="clBusca" type="search" placeholder="Nombre, teléfono o correo" autocomplete="off"><div class="cl-sug" id="clSug">${clSugHTML("")}</div><p class="muted" style="font-size:.82rem; margin:10px 0 4px">O escribe uno nuevo; se guarda al registrar la venta.</p>` : "";
+  return `<div class="sec"><h3>Cliente</h3>${tabs}${guardado}${buscar}<div class="row">
+    <div><label class="f" for="oc">Nombre</label><input class="in" id="oc" data-f="cliente" value="${esc(d.cliente)}" autocomplete="off"></div>
+    <div><label class="f" for="ot">WhatsApp</label><input class="in" id="ot" data-f="tel" inputmode="tel" value="${esc(d.tel)}" placeholder="614 123 4567"></div>
+    <div><label class="f" for="ocr">Correo</label><input class="in" id="ocr" data-f="correo" type="email" inputmode="email" value="${esc(d.correo || "")}" placeholder="opcional" autocomplete="off"></div>
+    ${fecha}
+  </div></div>`;
+}
+function clSugHTML(q){
+  const k = nomKey(q), dg = telDig(q), st = clienteStats();
+  let cs = datos.clientes.filter(c => !q || (k && nomKey(c.nombre + " " + (c.correo || "")).includes(k)) || (dg.length >= 3 && telDig(c.tel).includes(dg)));
+  cs.sort((a, b) => ((st.get(b.id) || {}).ultima || "").localeCompare((st.get(a.id) || {}).ultima || ""));
+  if(!cs.length) return `<span class="muted" style="font-size:.84rem">No encontré a nadie con eso.</span>`;
+  return cs.slice(0, 6).map(c => `<button type="button" class="chip" data-clpick="${c.id}">${esc(c.nombre || c.tel)}${c.nombre && c.tel ? ` <span class="muted">${esc(c.tel)}</span>` : ""}</button>`).join("");
+}
+/* Lo que lleva comprado cada cliente (sin canceladas), opcionalmente solo en un periodo. */
+function clienteStats(filtro){
+  const m = new Map();
+  for(const o of datos.pedidos){ if(!o.clienteId || o.estado === "cancelado" || (filtro && !filtro(o))) continue;
+    const x = m.get(o.clienteId) || {total:0, compras:0, ultima:""}; x.total += subtotal(o); x.compras++; if(o.fecha > x.ultima) x.ultima = o.fecha; m.set(o.clienteId, x); }
+  return m;
+}
+let cliPeriodo = "anio";
+function topClientesHTML(){
+  const y = ventasMes.slice(0, 4), f = cliPeriodo === "mes" ? (o => monthOf(o.fecha) === ventasMes) : cliPeriodo === "anio" ? (o => (o.fecha || "").startsWith(y)) : null;
+  const st = clienteStats(f), xs = [...st.entries()].sort((a, b) => b[1].total - a[1].total).slice(0, 8), max = xs.length ? xs[0][1].total : 0;
+  const gen = datos.pedidos.filter(o => !o.clienteId && o.estado !== "cancelado" && (!f || f(o))), genTot = gen.reduce((s, o) => s + subtotal(o), 0);
+  const P = [["mes", monthName(ventasMes)], ["anio", y], ["todo", "Siempre"]];
+  return `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px"><h3 style="margin:0">Clientes que más te compran</h3><div class="chips" style="margin:0">${P.map(([k, l]) => `<button type="button" class="chip" data-clper="${k}" aria-pressed="${cliPeriodo === k}">${esc(l)}</button>`).join("")}</div></div>
+    ${xs.length ? `<div class="cl-top">${xs.map(([id, x], i) => { const c = datos.clientes.find(z => z.id === id) || {}; return `<div class="cl-row"><div class="cl-n"><b>${i + 1}. ${esc(c.nombre || c.tel || "Cliente")}</b><span class="num">${money(x.total)}</span></div><div class="bar"><i style="width:${max ? Math.max(3, Math.round(x.total / max * 100)) : 0}%"></i></div><div class="muted" style="font-size:.78rem">${x.compras} compra${x.compras === 1 ? "" : "s"} · última ${fmtDate(x.ultima)}</div></div>`; }).join("")}</div>`
+      : `<p class="empty" style="padding:6px 0">Todavía no hay ventas con datos del cliente en este periodo. Al registrar una venta elige “Con datos del cliente”.</p>`}
+    ${gen.length ? `<p class="muted" style="font-size:.8rem; margin:8px 0 0">Ventas generales (sin cliente): ${gen.length} · ${money(genTot)}</p>` : ""}</div>`;
+}
 function renderSheet(){
   const d = draft, sub = subtotal(d);
   const prodOpts = (sel) => prods().map(([id,p]) => `<option value="${id}"${sel===id?" selected":""}>${esc(p.nombre)}</option>`).join("");
@@ -2868,11 +2940,7 @@ function renderSheet(){
   ${d.id ? "" : `<details class="how"><summary>¿Te llegó por WhatsApp desde el sitio? Pega el mensaje</summary>
     <textarea class="in" id="waTxt" placeholder="Pega aquí el mensaje que te llegó del sitio (Hola Gouttes, quiero hacer este pedido…)"></textarea>
     <p style="margin:6px 0 0"><button type="button" class="btn small" data-act="leer-wa">Leer pedido</button></p></details>`}
-  <div class="sec"><h3>Cliente</h3><div class="row">
-    <div><label class="f" for="oc">Nombre</label><input class="in" id="oc" data-f="cliente" value="${esc(d.cliente)}" autocomplete="off"></div>
-    <div><label class="f" for="ot">WhatsApp</label><input class="in" id="ot" data-f="tel" inputmode="tel" value="${esc(d.tel)}" placeholder="614 123 4567"></div>
-    <div><label class="f" for="od">Fecha</label><input class="in" id="od" type="date" data-f="fecha" value="${esc(d.fecha)}"></div>
-  </div></div>
+  ${clienteSecHTML(d)}
   <div class="sec"><h3>Productos</h3>
     <ul class="lines">${d.items.map((it, i) => `<li>
       <div><b>${esc(it.label)}</b><div class="muted" style="font-size:.82rem">${compsOf(it).map(c => `${esc(pname(c.id))} ${kindLabel(c.kind)}`).join(" + ")}</div></div>
@@ -2926,7 +2994,11 @@ async function saveOrder(){
     d.gasto = g;
   }
   const backupInv = clone(inv), backupDatos = clone(datos);
-  const o = clone(d); delete o._orig;
+  const o = clone(d); delete o._orig; delete o._modo;
+  if(d._modo === "cliente"){
+    o.general = false; o.clienteId = guardarCliente({id:d.clienteId, nombre:o.cliente, tel:o.tel, correo:o.correo});
+    if(!o.clienteId){ toast("Escribe el nombre, WhatsApp o correo del cliente, o elige Venta general.", true); return; }
+  } else { o.general = true; o.cliente = ""; o.tel = ""; o.correo = ""; delete o.clienteId; }
   if(!o.id){ o.id = uid(); o.num = datos.pedidos.reduce((m, x) => Math.max(m, x.num || 0), 0) + 1; o.creado = new Date().toISOString(); datos.pedidos.push(o); }
   else { const i = datos.pedidos.findIndex(x => x.id === o.id); datos.pedidos[i] = o; }
   const cambios = applyStock(orig, o), cambiosTj = [...applyTarjetas(orig, o), ...applyExtras(orig, o)];
@@ -3012,6 +3084,9 @@ document.addEventListener("click", async e => {
   if(a.qadd && qdraft){ const x = qcat.items.find(z => z.id === a.qadd); if(!x) return; const it = qdraft.items.find(i => i.cid === x.id);
     if(it) it.qty = (+it.qty || 0) + 1; else qdraft.items.push({cid:x.id, marca:x.marca, nombre:x.nombre, qty:1, precio:""});
     if(qpick) renderQPick(true); else refreshCot(); return; }
+  if(a.vmodo && draft){ syncDraftFields(); draft._modo = a.vmodo; renderSheet(); return; }
+  if(a.clpick && draft){ syncDraftFields(); const c = datos.clientes.find(z => z.id === a.clpick); if(c){ draft.clienteId = c.id; draft.cliente = c.nombre; draft.tel = c.tel; draft.correo = c.correo || ""; } renderSheet(); return; }
+  if(a.clper){ cliPeriodo = a.clper; render(); return; }
   if(a.vadd && vpick){ vpAdd(a.vadd); renderVPick(true); return; }
   if(a.vrm && vpick){ vpRm(a.vrm); renderVPick(true); return; }
   if(a.vlinea && vpick){ vpick.linea = a.vlinea; renderVPick(); return; }
@@ -3068,11 +3143,13 @@ document.addEventListener("click", async e => {
     case "cerrar": closeModal(); break;
     case "vp-abrir": if(draft){ syncDraftFields(); abrirVPick(); } break;
     case "vp-cerrar": cerrarVPick(); break;
+    case "cl-otro": if(draft){ syncDraftFields(); delete draft.clienteId; draft.cliente = ""; draft.tel = ""; draft.correo = ""; renderSheet(); } break;
     case "leer-wa": {
       syncDraftFields();
       const items = parseWhatsApp($("#waTxt").value);
       if(!items.length){ toast("No encontré productos en ese mensaje. Revisa que esté completo.", true); break; }
       draft.items.push(...items);
+      draft._modo = "cliente";
       if(draft.items.length === items.length && isVenta(draft)){ delete draft.tipo; draft.estado = "pendiente"; draft.pago = "transferencia"; }
       renderSheet();
       toast(`Leí ${items.length} producto${items.length>1?"s":""}. Agrega el nombre y teléfono del cliente.`);
@@ -3187,6 +3264,7 @@ document.addEventListener("input", e => {
   if(a.pcosto){ invDraft.piezas.find(z => z.id === a.pcosto).costo = +t.value || 0; updateSavebar(); return; }
   if(a.costo){ const [id,k] = a.costo.split("|"); (invDraft.costos[id] ||= {})[k] = +t.value || 0; refreshGan(id, k); updateSavebar(); return; }
   if(a.ci && cdraft){ const [k, f] = a.ci.split("|"); if(f !== "dest"){ cdraft.items[k][f] = t.value; refreshCompraCalc(); } return; }
+  if(t.id === "clBusca" && draft){ const el = $("#clSug"); if(el) el.innerHTML = clSugHTML(t.value); return; }
   if(t.id === "vPickBusca" && vpick){ vpick.busca = t.value; renderVPick(true); return; }
   if(t.id === "qPickBusca" && qpick){ qpick.busca = t.value; const was = !!$("#qPick .sh [data-act='qp-marcas']"), want = qpick.paso === "marca" && !qpick.busca; if(was !== want){ const pos = t.selectionStart; renderQPick(); const b = $("#qPickBusca"); b.focus(); b.setSelectionRange(pos, pos); } else renderQPick(true); return; }
   if(a.qf && qdraft && t.type !== "checkbox"){ qdraft[a.qf] = t.value; refreshCot("t"); return; }
