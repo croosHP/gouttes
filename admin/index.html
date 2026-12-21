@@ -413,6 +413,85 @@ function devolucionDe(bajas){
 }
 const piezaNombre = id => (datos.piezas.find(x => x.id === id) || {nombre:id}).nombre;
 
+/* Frascos compartidos (dic 2026): los decants ya no se arman por perfume. Los frascos vacíos de 5 y 10 ml
+   son de todos: si hay 76 frascos de 5 ml, cada perfume muestra hasta 76 decants de 5 ml, topado por los ml
+   de perfume para decantar que tengas de él. stock[5|10] de cada perfume se calcula aquí y p.calc guarda
+   el último valor calculado; si algo bajó stock[k] directo (venta, merma), la diferencia se cobra al
+   frasco vacío y a los ml del perfume, y si subió (cancelación) se regresan. La etiqueta, la bolsa y la
+   tarjeta se preguntan al registrar la venta (o.gasto). */
+const disponibleDe = (piezasArr, pid, k) => {
+  const pz = id => +(piezasArr.find(x => x.id === id)?.stock) || 0;
+  return Math.max(0, Math.min(pz("frasco-" + k), Math.floor(pz("granel-" + pid) / +k)));
+};
+function syncDecants(invObj = inv, piezasArr = datos.piezas){
+  const usados = {};
+  const mover = (id, q) => { const x = piezasArr.find(z => z.id === id); if(!x || !q) return; x.stock = (+x.stock || 0) + q; usados[id] = (usados[id] || 0) + q; };
+  for(const [pid, p] of Object.entries(invObj.productos)){
+    if(catOf(pid).decants === false && !p.calc) continue;
+    p.stock = p.stock || {};
+    for(const [k] of DKINDS){
+      const ahora = +p.stock[k] || 0;
+      // primera vez: los decants que ya estaban armados regresan su frasco y su perfume al fondo común
+      const antes = p.calc ? (+p.calc[k] || 0) : 0;
+      const d = ahora - antes;
+      if(d){ mover("frasco-" + k, d); mover("granel-" + pid, d * +k); }
+    }
+  }
+  for(const [pid, p] of Object.entries(invObj.productos)){
+    if(catOf(pid).decants === false){ if(p.calc){ p.stock[5] = 0; p.stock[10] = 0; p.calc = {5:0, 10:0}; } continue; }
+    for(const [k] of DKINDS) p.stock[k] = disponibleDe(piezasArr, pid, k);
+    p.calc = {5:p.stock[5], 10:p.stock[10]};
+  }
+  return Object.entries(usados).filter(([, q]) => q).map(([id, q]) => ({id, kind:"pieza", qty:q}));
+}
+/* Etiqueta, bolsa y tarjeta que se gastaron en los decants de una venta (según lo que contestaste). */
+function decantsDe(o){
+  const m = {};
+  if(!o || o.estado === "cancelado") return m;
+  for(const [key, q] of Object.entries(effect(o))){ const [id, kind] = key.split("|"); if(kind === "5" || kind === "10") m[id] = (m[id] || 0) + q; }
+  return m;
+}
+function extrasDe(o){
+  const m = {}, g = o?.gasto; if(!g) return m;
+  for(const [pid, q] of Object.entries(decantsDe(o))){
+    if(q <= 0) continue;
+    if(g.etiqueta) m.etiqueta = (m.etiqueta || 0) + q;
+    if(g.bolsa) m.bolsa = (m.bolsa || 0) + q;
+    if(g.tarjeta) m["tarjeta-" + pid] = (m["tarjeta-" + pid] || 0) + q;
+  }
+  return m;
+}
+function applyExtras(oldO, newO){
+  const a = extrasDe(oldO), b = extrasDe(newO), cambios = [];
+  for(const id of new Set([...Object.keys(a), ...Object.keys(b)])){
+    const d = (a[id] || 0) - (b[id] || 0); if(!d) continue;
+    const x = datos.piezas.find(z => z.id === id); if(!x) continue;
+    x.stock = (+x.stock || 0) + d;
+    cambios.push({id, kind:"pieza", qty:d});
+  }
+  return cambios;
+}
+/* Pregunta qué se gastó en los decants de la venta. Devuelve {etiqueta, bolsa, tarjeta} o null si cierras. */
+function preguntarGasto(n, previo){
+  const g = previo || {etiqueta:true, bolsa:true, tarjeta:true};
+  return new Promise(res => {
+    $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">¿Qué gastaste en ${n === 1 ? "el decant" : `los ${n} decants`}?</h2><button type="button" class="x" data-g="" aria-label="Cerrar">×</button></div>
+      <p style="margin:0 0 12px">El frasco vacío y el perfume se descuentan solos. Marca lo que también usaste${n > 1 ? " (cuenta 1 por decant)" : ""}.</p>
+      <div class="grid" style="gap:10px;margin-bottom:14px">
+        ${[["etiqueta","🏷️ Etiqueta"],["bolsa","👝 Bolsa de terciopelo"],["tarjeta","💌 Tarjeta del perfume"]].map(([k, l]) => `<label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" data-gk="${k}"${g[k] ? " checked" : ""} style="width:22px;height:22px"> ${l}</label>`).join("")}
+      </div>
+      <button type="button" class="btn amber wide" data-g="ok">Listo</button>`;
+    $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false");
+    const h = e => {
+      const b = e.target.closest("[data-g]"); if(!b && e.target.id !== "modal") return;
+      e.stopPropagation(); $("#modal").removeEventListener("click", h, true);
+      if(!b || !b.dataset.g) return res(null);
+      const r = {}; document.querySelectorAll("#sheet [data-gk]").forEach(c => r[c.dataset.gk] = c.checked); res(r);
+    };
+    $("#modal").addEventListener("click", h, true);
+  });
+}
+
 /* ---------- utilidades ---------- */
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -547,6 +626,10 @@ async function save({inventario = false, mensaje = "Actualizar datos"} = {}){
   if(saving){ toast("Espera, se está guardando…"); return false; }
   saving = true; renderSync("Guardando…");
   try{
+    const antesSync = JSON.stringify(inv.productos);
+    const usados = syncDecants();
+    if(usados.length) logMov("piezas", "Frascos y perfume de decants", usados);
+    if(JSON.stringify(inv.productos) !== antesSync) inventario = true;
     if(inventario) inv.actualizado = new Date().toISOString();
     if(demo){ safeLS.set(DEMO_KEY, {inv, datos}); }
     else{
@@ -2267,7 +2350,7 @@ function icsRed(r){
 /* ---------- merma: lo que se pierde (se rompe, se derrama, se evapora, muestras) ---------- */
 const MOTIVOS_M = [["roto","Se rompió"],["derrame","Se derramó"],["evaporo","Se evaporó"],["muestra","Muestra o regalo"],["caduco","Se echó a perder"],["otro","Otro"]];
 function mermaOpciones(){
-  return [["Decants armados", prods().filter(([id]) => vendeDecants(id)).flatMap(([id,p]) => DKINDS.map(([k,l]) => [`dec|${id}|${k}`, `Decant ${p.nombre} ${l}`]))],
+  return [["Decants", prods().filter(([id]) => vendeDecants(id)).flatMap(([id,p]) => DKINDS.map(([k,l]) => [`dec|${id}|${k}`, `Decant ${p.nombre} ${l}`]))],
     ["Perfume completo", prods().filter(([id]) => vendeFrasco(id)).map(([id,p]) => [`dec|${id}|frasco`, `Frasco 100 ml ${p.nombre}`])],
     ["Perfume para decantar (ml)", datos.piezas.filter(x => x.grupo === "granel").map(x => [`pieza|${x.id}`, x.nombre])],
     ["Piezas", datos.piezas.filter(x => x.grupo !== "granel").map(x => [`pieza|${x.id}`, x.nombre])]];
@@ -2362,19 +2445,18 @@ function viewInventario(){
   if(invSub === "merma") return subtabs + viewMerma();
   const upd = inv.actualizado ? new Date(inv.actualizado).toLocaleString("es-MX",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "nunca desde la app";
   const dec = Object.entries(d.inv.productos).filter(([id]) => vendeDecants(id) && deLinea(id));
-  const total = dec.reduce((s,[,p]) => s + DKINDS.reduce((t,[k]) => t + (+p.stock[k]||0), 0), 0);
-  const valor = dec.reduce((s,[id,p]) => s + DKINDS.reduce((t,[k]) => t + (+p.stock[k]||0) * (+(d.costos[id]?.[k])||0), 0), 0);
-  return subtabs + lineaChips(d) + `<div class="head"><div><h1>Decants</h1><p>Lo que guardes aquí es lo que ve el sitio. Cuando subes decants de 5 o 10 ml se descuentan sus piezas (frasco, etiqueta, bolsa y tarjeta). Última publicación: ${esc(upd)}</p></div><a class="btn ghost" href="../" target="_blank" rel="noopener">Ver el sitio</a></div>
+  const fr5 = +(d.piezas.find(x => x.id === "frasco-5")?.stock) || 0, fr10 = +(d.piezas.find(x => x.id === "frasco-10")?.stock) || 0;
+  return subtabs + lineaChips(d) + `<div class="head"><div><h1>Decants</h1><p>Los disponibles salen de tus frascos vacíos, que son de todos los perfumes, topados por los ml que tengas de cada perfume (pestaña Piezas). Cada venta descuenta un frasco y el perfume. Aquí cambias precios y costos. Última publicación: ${esc(upd)}</p></div><a class="btn ghost" href="../" target="_blank" rel="noopener">Ver el sitio</a></div>
   <div class="grid kpis" style="margin-bottom:12px">
-    <div class="card kpi"><div class="l">Decants en existencia</div><div class="v num">${total}</div></div>
-    <div class="card kpi"><div class="l">Valor a costo</div><div class="v num">${valor ? money(valor) : "—"}</div><div class="s">${valor ? "" : "pon tus costos para verlo"}</div></div>
+    <div class="card kpi"><div class="l">Frascos vacíos de 5 ml</div><div class="v num">${fr5}</div><div class="s">para todos los perfumes</div></div>
+    <div class="card kpi"><div class="l">Frascos vacíos de 10 ml</div><div class="v num">${fr10}</div><div class="s">para todos los perfumes</div></div>
   </div>
   <div class="invgrid">
   ${dec.map(([id,p]) => `<div class="card prod">
     <div class="ph"><img src="${esc(imgSrc(catOf(id).img2 || catOf(id).img))}" alt="" onerror="this.style.visibility='hidden'"><div><h3>${esc(p.nombre)}${catOf(id).oculto ? ' <span class="tag low">Sin publicar</span>' : ""}</h3><div class="muted">${esc(p.casa || "")}${esDisenador(id) ? ' <span class="tag dis">Diseñador</span>' : ""}</div></div></div>
-    <div><div class="vhead" aria-hidden="true"><span></span><span>Existencia</span><span>Precio</span><span>Costo</span></div>
-    ${DKINDS.map(([k,l]) => { const n = +p.stock[k] || 0; return `<div class="vrow"><div class="vname">${l}${n <= 0 ? '<span class="tag out">Agotado</span>' : n <= POCOS ? '<span class="tag low">Pocos</span>' : ""}</div>
-      <div class="vcell"><span class="ml">Existencia</span><span class="step"><button type="button" data-step="${id}|${k}|-1" aria-label="Quitar uno de ${esc(p.nombre)} ${l}">−</button><input type="number" inputmode="numeric" data-stock="${id}|${k}" value="${n}" aria-label="Existencia ${esc(p.nombre)} ${l}"><button type="button" data-step="${id}|${k}|1" aria-label="Agregar uno de ${esc(p.nombre)} ${l}">+</button></span></div>
+    <div><div class="vhead" aria-hidden="true"><span></span><span>Disponibles</span><span>Precio</span><span>Costo</span></div>
+    ${DKINDS.map(([k,l]) => { const n = disponibleDe(d.piezas, id, k), sinPerfume = disponibleDe([{id:"frasco-" + k, stock:1e9}, ...d.piezas.filter(x => x.id.startsWith("granel-"))], id, k) <= 0; return `<div class="vrow"><div class="vname">${l}${n <= 0 ? `<span class="tag out">${sinPerfume ? "Sin perfume" : "Sin frascos"}</span>` : n <= POCOS ? '<span class="tag low">Pocos</span>' : ""}</div>
+      <div class="vcell"><span class="ml">Disponibles</span><b class="num" style="font-size:1.1rem">${n}</b></div>
       <div class="vcell"><span class="ml">Precio</span><span class="money">$<input type="number" inputmode="numeric" data-precio="${id}|${k}" value="${+p.precio[k] || ""}" aria-label="Precio ${esc(p.nombre)} ${l}"></span></div>
       <div class="vcell"><span class="ml">Costo</span><span class="money">$<input type="number" inputmode="numeric" data-costo="${id}|${k}" value="${+(d.costos[id]?.[k]) || ""}" placeholder="${(() => { const u = unitCost(id, k); return u.auto && u.v ? "≈" + (Math.round(u.v * 10) / 10) : "—"; })()}" title="Si lo dejas vacío se calcula con tus compras" aria-label="Costo ${esc(p.nombre)} ${l}"></span></div>${ganHTML(d, id, k)}</div>`; }).join("")}
     </div></div>`).join("")}
@@ -2469,11 +2551,9 @@ function renderPerfumeSheet(){
     <div class="row" style="margin-top:8px">
       <div><label class="f" for="pfP5">Precio 5 ml</label><input class="in" id="pfP5" type="number" inputmode="numeric" value="${d.precio[5]}"></div>
       <div><label class="f" for="pfP10">Precio 10 ml</label><input class="in" id="pfP10" type="number" inputmode="numeric" value="${d.precio[10]}"></div>
-      ${nuevo ? `<div><label class="f" for="pfS5">Decants de 5 ml que ya tienes</label><input class="in" id="pfS5" type="number" inputmode="numeric" min="0" value="0"></div>
-      <div><label class="f" for="pfS10">Decants de 10 ml que ya tienes</label><input class="in" id="pfS10" type="number" inputmode="numeric" min="0" value="0"></div>
-      <div><label class="f" for="pfTj">Tarjetas de este perfume que tienes</label><input class="in" id="pfTj" type="number" inputmode="numeric" min="0" value="0"></div>` : ""}
+      ${nuevo ? `<div><label class="f" for="pfTj">Tarjetas de este perfume que tienes</label><input class="in" id="pfTj" type="number" inputmode="numeric" min="0" value="0"></div>` : ""}
     </div>
-    ${nuevo ? `<p class="hint">Los decants que pongas aquí descuentan frasco, etiqueta, bolsa y tarjeta del inventario de piezas, igual que en la pestaña Decants.</p>` : ""}
+    ${nuevo ? `<p class="hint">Los decants disponibles salen solos de tus frascos vacíos y del perfume para decantar que registres en Piezas.</p>` : ""}
     <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-top:12px"><input type="checkbox" id="pfFr"${d.frasco?" checked":""}> Frasco completo de 100 ml</label>
     <div class="row" style="margin-top:8px">
       <div><label class="f" for="pfPF">Precio frasco</label><input class="in" id="pfPF" type="number" inputmode="numeric" value="${d.precio.frasco}"></div>
@@ -2558,11 +2638,10 @@ function viewPiezas(d){
   const ml = d.piezas.filter(x => x.grupo === "granel").reduce((s,x) => s + (+x.stock || 0), 0);
   const valor = d.piezas.reduce((s,x) => s + (+x.stock || 0) * (+x.costo || 0), 0);
   const posibles = Object.entries(d.inv.productos).filter(([pid]) => vendeDecants(pid)).map(([pid,p]) => {
-    const n = k => Math.max(0, Math.min(...recetaDe(pid, k).map(id => Math.floor((+(d.piezas.find(x => x.id === id)?.stock) || 0) / cantDe(id, k)))));
-    const falta = k => recetaDe(pid, k).filter(id => Math.floor((+(d.piezas.find(x => x.id === id)?.stock) || 0) / cantDe(id, k)) === n(k)).map(id => id.startsWith("granel-") ? "perfume" : piezaNombre(id).toLowerCase().replace(/^tarjeta .*/, "tarjeta"));
-    return `<li><span>${esc(p.nombre)}${n("5") === 0 && n("10") === 0 ? `<br><span class="muted" style="font-size:.8rem">Falta: ${esc([...new Set(falta("5"))].join(", "))}</span>` : ""}</span><span class="num muted">${n("5")} de 5 ml · ${n("10")} de 10 ml</span></li>`;
+    const n5 = disponibleDe(d.piezas, pid, "5"), n10 = disponibleDe(d.piezas, pid, "10"), ml = +(d.piezas.find(x => x.id === "granel-" + pid)?.stock) || 0;
+    return `<li><span>${esc(p.nombre)}${!ml ? `<br><span class="muted" style="font-size:.8rem">Falta: perfume para decantar</span>` : ""}</span><span class="num muted">${n5} de 5 ml · ${n10} de 10 ml</span></li>`;
   }).join("");
-  return `<div class="head"><div><h1>Piezas</h1><p>Perfume para decantar (en ml), frascos vacíos, etiquetas, bolsas y tarjetas. Se descuentan solos cuando agregas decants.</p></div></div>
+  return `<div class="head"><div><h1>Piezas</h1><p>Perfume para decantar (en ml), frascos vacíos, etiquetas, bolsas y tarjetas. El frasco y el perfume se descuentan solos con cada venta de decant; la etiqueta, la bolsa y la tarjeta, según lo que contestes al registrarla.</p></div></div>
   <div class="grid kpis" style="margin-bottom:12px">
     <div class="card kpi"><div class="l">Piezas en total</div><div class="v num">${tot}</div></div>
     <div class="card kpi"><div class="l">Perfume para decantar</div><div class="v num">${ml} ml</div></div>
@@ -2580,7 +2659,7 @@ function viewPiezas(d){
       </div>`; }).join("")}
     </div>
     <div class="grid" style="align-content:start">
-      <div class="card"><h2>Te alcanza para armar</h2><ul class="list">${posibles}</ul><p class="hint">Según el perfume que tienes para decantar y tus frascos, etiquetas, bolsas y tarjetas.</p></div>
+      <div class="card"><h2>Decants disponibles en el sitio</h2><ul class="list">${posibles}</ul><p class="hint">Tus frascos vacíos son de todos los perfumes; cada uno llega hasta donde le alcance su perfume para decantar.</p></div>
       <div class="card"><h2>Agregar otra pieza</h2>
         <form id="fPieza" class="row">
           <div style="flex-basis:100%"><label class="f" for="pzN">Nombre</label><input class="in" id="pzN" required placeholder="Ej. Caja de regalo"></div>
@@ -2781,17 +2860,26 @@ async function saveOrder(){
   const orig = d._orig;
   const falta = shortages(orig, d);
   if(falta.length && !confirm("No alcanza el inventario para:\n• " + falta.join("\n• ") + "\n\n¿Registrar de todos modos? El stock quedará en negativo.")) return;
+  /* Decants nuevos en la venta: pregunta si se gastó etiqueta, bolsa y tarjeta. */
+  const decNuevos = decantsDe(d), decAntes = decantsDe(orig);
+  const nDec = Object.values(decNuevos).reduce((a, b) => a + b, 0);
+  const cambioDec = JSON.stringify(Object.entries(decNuevos).sort()) !== JSON.stringify(Object.entries(decAntes).sort());
+  if(nDec > 0 && (cambioDec || !d.gasto)){
+    const g = await preguntarGasto(nDec, d.gasto);
+    if(!g){ renderSheet(); return; }
+    d.gasto = g;
+  }
   const backupInv = clone(inv), backupDatos = clone(datos);
   const o = clone(d); delete o._orig;
   if(!o.id){ o.id = uid(); o.num = datos.pedidos.reduce((m, x) => Math.max(m, x.num || 0), 0) + 1; o.creado = new Date().toISOString(); datos.pedidos.push(o); }
   else { const i = datos.pedidos.findIndex(x => x.id === o.id); datos.pedidos[i] = o; }
-  const cambios = applyStock(orig, o), cambiosTj = applyTarjetas(orig, o);
+  const cambios = applyStock(orig, o), cambiosTj = [...applyTarjetas(orig, o), ...applyExtras(orig, o)];
   logMov(!orig ? "venta" : (o.estado === "cancelado" && orig.estado !== "cancelado") ? "cancelacion" : "edicion", `Venta #${o.num} · ${o.cliente || "sin nombre"}`, [...cambios, ...cambiosTj]);
   const ok = await save({inventario: cambios.length > 0, mensaje: `${orig ? "Editar" : "Nuevo"} pedido #${o.num}`});
-  if(!ok){ inv = backupInv; datos = backupDatos; return; }
+  if(!ok){ inv = backupInv; datos = backupDatos; renderSheet(); return; }
   invDraft = null;
   closeModal(); render();
-  const nTj = cambiosTj.reduce((s, c) => s - c.qty, 0);
+  const nTj = cambiosTj.filter(c => c.id.startsWith("tarjeta-")).reduce((s, c) => s - c.qty, 0);
   toast(orig ? "Guardado" : `Venta #${o.num} registrada${cambios.length ? " y descontada del inventario" : ""}${nTj > 0 ? ` (${nTj} ${nTj > 1 ? "tarjetas" : "tarjeta"})` : ""}`);
   if(!orig && o.estado !== "cancelado" && waLink(o.tel) && perfumesDe(o).length) openGracias(o.id);
 }
@@ -2801,7 +2889,7 @@ async function setEstado(id, estado){
   if(o.estado === "cancelado"){ const falta = shortages(o, n); if(falta.length && !confirm("No alcanza el inventario para reactivar:\n• " + falta.join("\n• ") + "\n\n¿Seguir de todos modos?")){ render(); return; } }
   const backupInv = clone(inv), backupDatos = clone(datos), old = clone(o);
   o.estado = estado;
-  const cambios = applyStock(old, o), cambiosTj = applyTarjetas(old, o);
+  const cambios = applyStock(old, o), cambiosTj = [...applyTarjetas(old, o), ...applyExtras(old, o)];
   logMov(estado === "cancelado" ? "cancelacion" : "venta", `Venta #${o.num} · ${o.cliente || "sin nombre"}`, [...cambios, ...cambiosTj]);
   const ok = await save({inventario: cambios.length > 0, mensaje:`Venta #${o.num}: ${estado}`});
   if(!ok){ inv = backupInv; datos = backupDatos; }
@@ -2813,7 +2901,7 @@ async function deleteOrder(){
   if(!confirm(`¿Borrar el pedido #${o.num}? ${o.estado !== "cancelado" ? "Lo que tomó regresa al inventario." : ""}`)) return;
   const backupInv = clone(inv), backupDatos = clone(datos);
   datos.pedidos = datos.pedidos.filter(x => x.id !== o.id);
-  const cambios = applyStock(o, null), cambiosTj = applyTarjetas(o, null);
+  const cambios = applyStock(o, null), cambiosTj = [...applyTarjetas(o, null), ...applyExtras(o, null)];
   logMov("cancelacion", `Venta #${o.num} borrada`, [...cambios, ...cambiosTj]);
   const ok = await save({inventario: cambios.length > 0, mensaje:`Borrar pedido #${o.num}`});
   if(!ok){ inv = backupInv; datos = backupDatos; return; }
@@ -3166,6 +3254,10 @@ async function start(){
   try{
     await loadAll();
     $("#app").innerHTML = ""; render();
+    /* Primera vez con frascos compartidos (o piezas que cambiaron sin recalcular): publica los disponibles. */
+    const prueba = clone(inv), pzPrueba = clone(datos.piezas);
+    syncDecants(prueba, pzPrueba);
+    if(JSON.stringify(prueba.productos) !== JSON.stringify(inv.productos) && await save({inventario:true, mensaje:"Frascos compartidos"})) render();
   }catch(e){
     if(e.status === 401){ olvidarSesion(); showLogin("Tu sesión venció. Entra de nuevo."); return; }
     olvidarSesion();
