@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Gouttes CUU · Perfumes originales en Chihuahua</title>
 <meta name="description" content="Perfumes árabes y de diseñador originales en Chihuahua: frasco completo de 100 ml o decants de 5 y 10 ml para probarlos primero.">
 <meta name="theme-color" content="#0B0A09">
@@ -25,7 +25,7 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;touch-action:manipulation;-webkit-text-size-adjust:100%}
 html,body{margin:0}
 body{background:var(--negro);color:var(--crema);font-family:var(--body);font-weight:300;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
@@ -1014,6 +1014,9 @@ renderBottles();
 renderKits();
 renderOrder();
 loadInventory(true);
+/* Sin zoom en el celular: iPhone ignora user-scalable=no, así que se bloquean el pellizco y el doble toque */
+document.addEventListener("gesturestart", e => e.preventDefault());
+document.addEventListener("touchmove", e => { if(e.touches.length > 1) e.preventDefault(); }, {passive: false});
 /* Botón flotante de WhatsApp */
 (() => {
   const a = document.getElementById("waFloat");
