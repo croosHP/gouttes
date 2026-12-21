@@ -260,6 +260,22 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .pk-listo{position:sticky; bottom:-1px; display:flex; justify-content:space-between; align-items:center; gap:10px; margin:14px -4px 0; padding:10px 4px; background:var(--arena); border-top:1px solid var(--linea)}
 .q-th{width:44px; height:44px; flex:0 0 auto; object-fit:contain; border-radius:8px; background:#fff; display:grid; place-items:center; font-size:1.3rem}
 .pk-card:hover, .pk-big:hover{border-color:var(--ambar, #c9883a)}
+.vp-card{display:flex; flex-direction:column; gap:6px; padding:8px; border:1px solid var(--linea); border-radius:12px; background:var(--blanco); position:relative}
+.vp-card.on{border-color:var(--ambar); box-shadow:0 0 0 1px var(--ambar) inset}
+.vp-card > img, .vp-card > .pk-ph{width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:8px; background:var(--suave); display:grid; place-items:center; font-size:2.2rem}
+.vp-card .muted{font-size:.78rem}
+.vp-card > .pk-ph.vp-kit{aspect-ratio:3/1; font-size:1.8rem}
+.vp-sizes{display:grid; gap:6px}
+.vp-size{display:flex; align-items:center; gap:4px}
+.vp-add{flex:1; min-width:0; display:flex; justify-content:space-between; align-items:center; gap:6px; min-height:40px; padding:6px 10px; border:1px solid var(--linea); border-radius:10px; background:var(--suave); color:inherit; font:inherit; font-size:.86rem; cursor:pointer; text-align:left}
+.vp-add:hover{border-color:var(--ambar)}
+.vp-add b{font-weight:700}
+.vp-add small{display:block; font-size:.72rem; color:var(--gris)}
+.vp-add.cero{opacity:.55}
+.vp-add.on{background:var(--ambar); border-color:var(--ambar); color:#fff}
+.vp-add.on small{color:#fff}
+.vp-rm{flex:0 0 auto; width:30px; min-height:40px; border:1px solid var(--linea); border-radius:10px; background:var(--blanco); color:inherit; font-size:1.2rem; cursor:pointer}
+.vp-h{font-family:var(--body); font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--gris); margin:16px 0 8px}
 .le-toca{background:var(--suave); display:flex; align-items:center; font-weight:700}
 @media (max-width:540px){ .citem{grid-template-columns:1fr 1fr} .citem .wide{grid-column:1/-1} }
 .unit{font-size:.84rem; color:var(--verde); font-weight:700; grid-column:1/-1}
@@ -2733,15 +2749,6 @@ function viewMetas(){
 
 /* ---------- formulario de pedido ---------- */
 let draft = null;
-function catalogOptions(){
-  const o = [];
-  for(const [id,p] of prods()){
-    if(vendeDecants(id)){ o.push([`d|${id}|5`, `Decant ${p.nombre} 5 ml`]); o.push([`d|${id}|10`, `Decant ${p.nombre} 10 ml`]); }
-    if(vendeFrasco(id)) o.push([`f|${id}|frasco`, `Perfume ${p.nombre} 100 ml`]);
-  }
-  for(const k of KITS) o.push([`k|${k.id}`, k.nombre]);
-  return o;
-}
 function makeItem(code, qty = 1, precio){
   const [t, a, b] = code.split("|");
   if(t === "d" || t === "f"){
@@ -2792,10 +2799,11 @@ function openOrder(id, tipo){
   draft = o ? clone(o) : {id:null, fecha:today(), cliente:"", tel:"", entrega:"punto", envio:0, pago: tipo === "venta" ? "efectivo" : "transferencia", estado: tipo === "venta" ? "entregado" : "pendiente", items:[], notas:"", ...(tipo === "venta" ? {tipo:"venta"} : {})};
   draft._orig = o ? clone(o) : null;
   renderSheet();
+  if(!o) abrirVPick();
   $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false");
   document.body.style.overflow = "hidden";
 }
-function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; pdraft = null; cdraft = null; cpick = null; qdraft = null; qpick = null; mdraft = null; gdraft = null; rdraft = null; cdr = null; if(rpub){ (rpub.urls || []).forEach(u => URL.revokeObjectURL(u)); rpub = null; } }
+function closeModal(){ $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden","true"); document.body.style.overflow = ""; draft = null; pdraft = null; cdraft = null; cpick = null; qdraft = null; qpick = null; mdraft = null; vpick = null; gdraft = null; rdraft = null; cdr = null; if(rpub){ (rpub.urls || []).forEach(u => URL.revokeObjectURL(u)); rpub = null; } }
 /* Casilla "Entregar tarjeta" en cada perfume de 100 ml de la venta. */
 function tarjetaLineHTML(it, i, d){
   const pid = tarjetaPid(it); if(!pid) return "";
@@ -2803,8 +2811,58 @@ function tarjetaLineHTML(it, i, d){
   const nota = hay > 0 ? `tienes ${hay}` : "no tienes tarjetas de este perfume";
   return `<label class="tj-line"><input type="checkbox" data-itj="${i}"${it.tarjeta ? " checked" : ""}> 💌 Entregar tarjeta de ${esc(pname(pid))} <span class="muted">(${nota})</span></label>`;
 }
+/* Selector visual de productos para la venta: fotos de cada perfume con botones por tamaño. */
+let vpick = null;
+function abrirVPick(){ vpick = {busca:"", linea:"todos"}; renderVPick(); }
+function cerrarVPick(){ vpick = null; const el = $("#vPick"); if(el) el.remove(); if(draft) renderSheet(); }
+const vpCount = code => draft ? draft.items.filter(i => i.code === code).reduce((s, i) => s + (+i.qty || 0), 0) : 0;
+function vpAdd(code){
+  if(!draft) return;
+  const it = code !== "k|kit-navidad" && draft.items.find(i => i.code === code);
+  if(it) it.qty = (+it.qty || 0) + 1; else draft.items.push(makeItem(code));
+}
+function vpRm(code){
+  if(!draft) return;
+  for(let i = draft.items.length - 1; i >= 0; i--){ const it = draft.items[i]; if(it.code !== code) continue;
+    if((+it.qty || 0) > 1) it.qty = +it.qty - 1; else draft.items.splice(i, 1); return; }
+}
+function vpSizeHTML(code, nombre, precio, hay, corto){
+  const n = vpCount(code);
+  const sub = hay === null ? "" : hay > 0 ? `Tienes ${hay}` : "Agotado";
+  return `<div class="vp-size"><button type="button" class="vp-add${n ? " on" : hay !== null && hay <= 0 ? " cero" : ""}" data-vadd="${esc(code)}" aria-label="Agregar ${esc(nombre)}"><span>${esc(corto || nombre)}${sub ? `<small>${sub}</small>` : ""}</span><b class="num">${n ? `×${n}` : money(precio)}</b></button>${n ? `<button type="button" class="vp-rm" data-vrm="${esc(code)}" aria-label="Quitar uno de ${esc(nombre)}">−</button>` : ""}</div>`;
+}
+function vpBody(){
+  const b = normNom(vpick.busca), lineas = new Set(prods().map(([id]) => esDisenador(id) ? "disenador" : "arabe"));
+  const xs = prods().filter(([id, p]) => (vendeDecants(id) || vendeFrasco(id))
+    && (vpick.linea === "todos" || lineas.size < 2 || (esDisenador(id) ? "disenador" : "arabe") === vpick.linea)
+    && (!b || normNom(p.nombre + " " + (p.casa || "")).includes(b)));
+  const hayDe = id => ["5","10","frasco"].reduce((s, k) => s + Math.max(0, stockOf(id, k)), 0);
+  xs.sort((a, c) => (hayDe(c[0]) > 0) - (hayDe(a[0]) > 0));
+  const card = ([id, p]) => {
+    const img = imgSrc(catOf(id).img2 || catOf(id).img), en = draft.items.some(i => compsOf(i).some(c => c.id === id) && !i.code.startsWith("k|"));
+    const sizes = (vendeDecants(id) ? ["5","10"].map(k => vpSizeHTML(`d|${id}|${k}`, `Decant ${p.nombre} ${k} ml`, +p.precio[k] || 0, stockOf(id, k), `${k} ml`)).join("") : "")
+      + (vendeFrasco(id) ? vpSizeHTML(`f|${id}|frasco`, `Botella ${p.nombre} 100 ml`, +p.precio.frasco || 0, stockOf(id, "frasco"), "Botella") : "");
+    return `<div class="vp-card${en ? " on" : ""}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="pk-ph" aria-hidden="true">🧴</span>`}<div><b>${esc(p.nombre)}</b>${p.casa ? `<div class="muted">${esc(p.casa)}</div>` : ""}</div><div class="vp-sizes">${sizes}</div></div>`;
+  };
+  const kits = b ? [] : KITS.map(k => `<div class="vp-card${vpCount("k|" + k.id) ? " on" : ""}"><span class="pk-ph vp-kit" aria-hidden="true">🎁</span><div><b>${esc(k.nombre)}</b><div class="muted">${k.navidad ? "Frasco y 2 decants que eliges después" : k.comps.map(pname).join(", ")}</div></div><div class="vp-sizes">${vpSizeHTML("k|" + k.id, k.nombre, k.navidad ? Math.min(...Object.values(k.precios)) : k.precio, null, k.navidad ? "Desde" : "Agregar")}</div></div>`);
+  return (xs.length ? `<div class="pk-grid" style="grid-template-columns:repeat(auto-fill, minmax(150px, 1fr))">${xs.map(card).join("")}</div>` : `<p class="empty">No encontré ese perfume.</p>`)
+    + (kits.length ? `<h3 class="vp-h">Kits</h3><div class="pk-grid" style="grid-template-columns:repeat(auto-fill, minmax(150px, 1fr))">${kits.join("")}</div>` : "");
+}
+function vpTot(){ const n = draft.items.reduce((s, i) => s + (+i.qty || 0), 0); return n ? `${n} producto${n === 1 ? "" : "s"} · ${money(subtotal(draft))}` : "Toca un tamaño para agregarlo"; }
+function renderVPick(soloCuerpo){
+  if(soloCuerpo){ const c = $("#vPickBody"); if(c){ const y = $("#modal") ? $("#modal").scrollTop : 0; c.innerHTML = vpBody(); $("#vPickTot").textContent = vpTot(); if($("#modal")) $("#modal").scrollTop = y; return; } }
+  const sh = $("#sheet"); let el = $("#vPick");
+  if(!el){ sh.querySelectorAll(":scope > *").forEach(e => e.style.display = "none"); el = document.createElement("div"); el.id = "vPick"; sh.appendChild(el); }
+  const lineas = new Set(prods().map(([id]) => esDisenador(id) ? "disenador" : "arabe"));
+  el.innerHTML = `<div class="sh"><h2 style="flex:1">¿Qué vendiste?</h2><button type="button" class="x" data-act="vp-cerrar" aria-label="Volver a la venta">×</button></div>
+    ${prods().length > 6 ? `<input class="in" id="vPickBusca" type="search" value="${esc(vpick.busca)}" placeholder="Buscar perfume" autocomplete="off" style="margin-bottom:12px">` : ""}
+    ${lineas.size > 1 ? `<div class="pk-tabs">${[["todos","Todos"],["arabe","Árabes"],["disenador","Diseñador"]].map(([k, l]) => `<button type="button" class="btn small ${vpick.linea === k ? "amber" : "ghost"}" data-vlinea="${k}">${l}</button>`).join("")}</div>` : ""}
+    <div id="vPickBody">${vpBody()}</div>
+    <div class="pk-listo"><span id="vPickTot" class="num">${vpTot()}</span><button type="button" class="btn amber" data-act="vp-cerrar">Listo</button></div>`;
+  sh.scrollTop = 0; const m = $("#modal"); if(m) m.scrollTop = 0;
+}
 function renderSheet(){
-  const d = draft, opts = catalogOptions(), sub = subtotal(d);
+  const d = draft, sub = subtotal(d);
   const prodOpts = (sel) => prods().map(([id,p]) => `<option value="${id}"${sel===id?" selected":""}>${esc(p.nombre)}</option>`).join("");
   $("#sheet").innerHTML = `<div class="sh"><h2 id="mTitle">${d.id ? `Venta #${d.num}` : "Registrar venta"}</h2><button type="button" class="x" data-act="cerrar" aria-label="Cerrar">×</button></div>
   ${d.id ? "" : `<details class="how"><summary>¿Te llegó por WhatsApp desde el sitio? Pega el mensaje</summary>
@@ -2826,10 +2884,8 @@ function renderSheet(){
       ${it.nav ? `<div class="nav"><label>Frasco <select data-nav="${i}|frasco">${prodOpts(it.nav.frasco)}</select></label><label>Decant 1 <select data-nav="${i}|d1">${prodOpts(it.nav.d1)}</select></label><label>Decant 2 <select data-nav="${i}|d2">${prodOpts(it.nav.d2)}</select></label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-nav="${i}|descontarFrasco"${it.nav.descontarFrasco?" checked":""}> Descontar el frasco de mi inventario</label></div>` : ""}
       ${tarjetaLineHTML(it, i, d)}
     </li>`).join("")}</ul>
-    <div class="row" style="margin-top:8px">
-      <div style="flex:3 1 220px"><label class="f" for="addSel">Agregar producto</label><select class="in" id="addSel">${opts.map(([v,l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select></div>
-      <div style="flex:0 0 auto"><button type="button" class="btn ghost" data-act="add-item">Agregar</button></div>
-    </div>
+    ${d.items.length ? "" : `<p class="empty" style="padding-top:0">Todavía no agregas productos.</p>`}
+    <p style="margin:8px 0 0"><button type="button" class="btn ${d.items.length ? "ghost" : "amber"}" data-act="vp-abrir">+ Agregar productos</button></p>
   </div>
   <div class="sec"><h3>Entrega y pago</h3><div class="row">
     <div><label class="f" for="oe">Entrega</label><select class="in" id="oe" data-f="entrega"><option value="punto"${d.entrega==="punto"?" selected":""}>Punto de encuentro</option><option value="domicilio"${d.entrega==="domicilio"?" selected":""}>A domicilio</option></select></div>
@@ -2956,6 +3012,9 @@ document.addEventListener("click", async e => {
   if(a.qadd && qdraft){ const x = qcat.items.find(z => z.id === a.qadd); if(!x) return; const it = qdraft.items.find(i => i.cid === x.id);
     if(it) it.qty = (+it.qty || 0) + 1; else qdraft.items.push({cid:x.id, marca:x.marca, nombre:x.nombre, qty:1, precio:""});
     if(qpick) renderQPick(true); else refreshCot(); return; }
+  if(a.vadd && vpick){ vpAdd(a.vadd); renderVPick(true); return; }
+  if(a.vrm && vpick){ vpRm(a.vrm); renderVPick(true); return; }
+  if(a.vlinea && vpick){ vpick.linea = a.vlinea; renderVPick(); return; }
   if(a.qsec && qpick){ qpick.seccion = a.qsec; renderQPick(true); return; }
   if(a.qmarca && qpick){ qpick.paso = "marca"; qpick.marca = a.qmarca; renderQPick(); return; }
   if(a.qrm && qdraft){ qdraft.items.splice(+a.qrm, 1); refreshCot(); return; }
@@ -3007,7 +3066,8 @@ document.addEventListener("click", async e => {
     case "ci-add": abrirPicker(-1); break;
     case "pk-cerrar": cerrarPicker(); break;
     case "cerrar": closeModal(); break;
-    case "add-item": syncDraftFields(); draft.items.push(makeItem($("#addSel").value)); renderSheet(); break;
+    case "vp-abrir": if(draft){ syncDraftFields(); abrirVPick(); } break;
+    case "vp-cerrar": cerrarVPick(); break;
     case "leer-wa": {
       syncDraftFields();
       const items = parseWhatsApp($("#waTxt").value);
@@ -3127,6 +3187,7 @@ document.addEventListener("input", e => {
   if(a.pcosto){ invDraft.piezas.find(z => z.id === a.pcosto).costo = +t.value || 0; updateSavebar(); return; }
   if(a.costo){ const [id,k] = a.costo.split("|"); (invDraft.costos[id] ||= {})[k] = +t.value || 0; refreshGan(id, k); updateSavebar(); return; }
   if(a.ci && cdraft){ const [k, f] = a.ci.split("|"); if(f !== "dest"){ cdraft.items[k][f] = t.value; refreshCompraCalc(); } return; }
+  if(t.id === "vPickBusca" && vpick){ vpick.busca = t.value; renderVPick(true); return; }
   if(t.id === "qPickBusca" && qpick){ qpick.busca = t.value; const was = !!$("#qPick .sh [data-act='qp-marcas']"), want = qpick.paso === "marca" && !qpick.busca; if(was !== want){ const pos = t.selectionStart; renderQPick(); const b = $("#qPickBusca"); b.focus(); b.setSelectionRange(pos, pos); } else renderQPick(true); return; }
   if(a.qf && qdraft && t.type !== "checkbox"){ qdraft[a.qf] = t.value; refreshCot("t"); return; }
   if(a.qq && qdraft){ const [k, f] = a.qq.split("|"), it = qdraft.items[k]; if(!it) return;
