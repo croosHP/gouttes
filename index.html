@@ -3,425 +3,309 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gouttes CUU</title>
+<title>Gouttes CUU · Perfumes originales en Chihuahua</title>
+<meta name="description" content="Perfumes árabes y de diseñador originales en Chihuahua: frasco completo de 100 ml o decants de 5 y 10 ml para probarlos primero.">
+<meta name="theme-color" content="#0B0A09">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  /* Perfumería de noche: secciones oscuras (hero, kits, pie) alternan con arena clara (catálogo, pasos).
-     El elemento memorable: frascos graduados cuyo líquido sube a 5 o 10 ml al elegir tamaño. Todo alineado a la izquierda. */
-  --noche:#16150F;
-  --noche-2:#211F18;
-  --ambar-claro:#D9984F;
-  --ambar:#A8641F;
-  --arena:#F6F5F2;
-  --blanco:#FFFFFF;
-  --linea:#E4E1DA;
-  --gris:#6D6A62;
-  --crema-texto:#CFC9BC;
+  /* Galería de noche: fondo casi negro, dorado fino y los frascos recortados flotando con luz cálida. */
+  --negro:#0B0A09;
+  --negro-2:#131210;
+  --negro-3:#1A1814;
+  --oro:#C8A36A;
+  --oro-claro:#E8D3A6;
+  --crema:#EEE7DA;
+  --gris:#8E877B;
+  --linea:rgba(200,163,106,.2);
   --display:"Cormorant Garamond", Garamond, Georgia, serif;
   --body:"Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
-  color-scheme:light;
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 html,body{margin:0}
-body{background:var(--arena);color:var(--noche);font-family:var(--body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
-a{color:inherit}
+body{background:var(--negro);color:var(--crema);font-family:var(--body);font-weight:300;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
 img,svg{max-width:100%}
-h1,h2,h3{font-family:var(--display);font-weight:500;line-height:1.02;margin:0;text-wrap:balance;font-variant-numeric:lining-nums}
-.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:400;line-height:1.02;margin:0;text-wrap:balance;font-variant-numeric:lining-nums}
+.wrap{max-width:1240px;margin:0 auto;padding:0 32px}
 .num{font-variant-numeric:lining-nums tabular-nums}
-:focus-visible{outline:2px solid var(--ambar-claro);outline-offset:3px}
+:focus-visible{outline:1px solid var(--oro);outline-offset:3px}
+section{padding:110px 0}
+[id]{scroll-margin-top:84px}
+.ey{font-size:.7rem;letter-spacing:.42em;text-transform:uppercase;color:var(--oro);font-weight:400}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:16px 34px;font:inherit;font-size:.7rem;font-weight:500;letter-spacing:.26em;text-transform:uppercase;border:1px solid var(--oro);color:var(--oro);background:transparent;cursor:pointer;transition:background .25s,color .25s,border-color .25s}
+.btn:hover{background:rgba(200,163,106,.1)}
+.btn.oro{background:var(--oro);color:var(--negro)}
+.btn.oro:hover{background:var(--oro-claro);border-color:var(--oro-claro)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
 
 /* ---------- Encabezado ---------- */
-header.top{background:var(--noche);color:var(--arena);position:sticky;top:0;z-index:20;border-bottom:1px solid #2c2a22}
-header.top .wrap{display:flex;align-items:center;gap:28px;min-height:70px}
-.logo{display:flex;align-items:center;gap:12px;text-decoration:none;margin-right:auto}
-.logo .name{font-family:var(--display);font-size:1.55rem;letter-spacing:.14em;font-weight:500}
-.logo .city{display:flex;align-items:center;gap:6px;font-size:.62rem;font-weight:600;letter-spacing:.42em;color:var(--ambar-claro)}
-.logo .city::before{content:"";width:14px;height:1px;background:var(--ambar-claro)}
-nav.main{display:flex;gap:26px;font-size:.9rem}
-nav.main a{text-decoration:none;color:#B9B3A6}
-nav.main a:hover{color:var(--arena)}
-.bag{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-size:.88rem;font-weight:600;border:1px solid #3d3a30;border-radius:999px;padding:7px 14px 7px 12px}
-.lupa{margin-right:-14px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid #3d3a30;background:none;color:var(--arena);cursor:pointer;transition:border-color .25s,color .25s}
-.lupa:hover,.lupa[aria-expanded="true"]{border-color:var(--ambar-claro);color:var(--ambar-claro)}
-.buscador{border-top:1px solid #2c2a22;background:var(--noche)}
-header.top .buscador .wrap{display:flex;align-items:center;gap:12px;min-height:58px;color:#8f897c}
+header.top{position:sticky;top:0;z-index:20;background:rgba(11,10,9,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--linea)}
+header.top .wrap{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:74px}
+nav.main{display:flex;gap:30px;font-size:.68rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gris)}
+nav.main a:hover{color:var(--crema)}
+.logo{font-family:var(--display);font-size:1.7rem;letter-spacing:.5em;padding-left:.5em;color:var(--oro-claro);text-align:center;line-height:1}
+.logo small{display:block;font-family:var(--body);font-size:.5rem;letter-spacing:.6em;color:var(--gris);margin-top:4px}
+.acciones{display:flex;justify-content:flex-end;align-items:center;gap:18px}
+.lupa{display:grid;place-items:center;width:38px;height:38px;border:0;background:none;color:var(--gris);cursor:pointer;transition:color .25s}
+.lupa:hover,.lupa[aria-expanded="true"]{color:var(--oro)}
+.bag{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;font-size:.68rem;letter-spacing:.24em;text-transform:uppercase;color:var(--oro)}
+.bag b{font-weight:500}
+.buscador{border-top:1px solid var(--linea)}
+header.top .buscador .wrap{display:flex;align-items:center;gap:12px;min-height:58px;color:var(--gris)}
 /* 16px para que el celular no haga zoom al escribir */
-.buscador input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--arena);font:inherit;font-size:16px;padding:10px 0}
+.buscador input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--crema);font:inherit;font-size:16px;padding:10px 0;-webkit-appearance:none;appearance:none}
 .buscador input::placeholder{color:#6f6a5e}
-.buscador input{-webkit-appearance:none;appearance:none}
 .buscador input::-webkit-search-cancel-button{display:none}
-.cerrar-busca{background:none;border:0;color:#8f897c;font-size:1rem;cursor:pointer;padding:6px}
-.sin-resultados{grid-column:1/-1;color:var(--gris);padding:24px 0}
-.bag b{background:var(--ambar-claro);color:var(--noche);border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:.75rem;padding:0 6px}
+.cerrar-busca{background:none;border:0;color:var(--gris);font-size:1rem;cursor:pointer;padding:6px}
+.sin-resultados{grid-column:1/-1;color:var(--gris);text-align:center;padding:24px 0}
 
-/* ---------- Hero ---------- */
-.hero{background:var(--noche);color:var(--arena);position:relative;overflow:clip}
-.hero::before{content:"";position:absolute;right:-10%;top:-30%;width:70%;height:160%;background:radial-gradient(closest-side,rgba(217,152,79,.20),rgba(217,152,79,0));pointer-events:none}
-.hero .wrap{display:grid;grid-template-columns:.95fr 1.2fr;gap:44px;align-items:start;padding-top:20px;padding-bottom:0;position:relative}
-.hero .wrap > div:first-child{padding-top:56px}
-.hero .kicker{color:var(--ambar-claro);font-size:.95rem;font-weight:500;margin:0 0 18px}
-.hero h1{font-size:clamp(3rem,6vw,5.2rem);letter-spacing:-.01em}
-.hero .lead{color:var(--crema-texto);font-size:1.12rem;max-width:46ch;margin:26px 0 34px}
-.ctas{display:flex;gap:12px;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:13px 24px;font:inherit;font-weight:600;font-size:.95rem;cursor:pointer;text-decoration:none;border:1px solid transparent;transition:background .2s,color .2s,border-color .2s}
-.btn.amber{background:var(--ambar-claro);color:var(--noche)}
-.btn.amber:hover{background:#e6a862}
-.btn.line{border-color:#4a463a;color:var(--arena);background:transparent}
-.btn.line:hover{border-color:var(--ambar-claro)}
-.btn.ink{background:var(--noche);color:var(--arena)}
-.btn.ink:hover{background:#2b2920}
-.facts{display:flex;gap:0;margin:56px 0 64px;border-top:1px solid #2f2c24;padding-top:22px}
-.facts div{padding-right:28px;margin-right:28px;border-right:1px solid #2f2c24}
-.facts div:last-child{border-right:0;margin-right:0;padding-right:0}
-.facts strong{display:block;font-family:var(--display);font-size:1.9rem;font-weight:500;line-height:1.1;font-variant-numeric:lining-nums}
-.facts span{font-size:.84rem;color:#9E988A}
-/* Patrón geométrico árabe (estrella de 8 puntas) para secciones oscuras */
-/* Fondo de gotas (mismo estilo de línea dorada) que van cayendo */
-.pattern{background-color:var(--noche);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='120'%3E%3Cg fill='none' stroke='%23D9984F' stroke-opacity='0.16' stroke-width='7'%3E%3Cpath transform='translate%2814 14%29 scale%280.16%29' d='M50 4C50 4 12 52 12 80a38 38 0 0 0 76 0C88 52 50 4 50 4Z'/%3E%3Cpath transform='translate%2858 72%29 scale%280.12%29' d='M50 4C50 4 12 52 12 80a38 38 0 0 0 76 0C88 52 50 4 50 4Z'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='210'%3E%3Cg fill='none' stroke='%23D9984F' stroke-opacity='0.09' stroke-width='5'%3E%3Cpath transform='translate%28100 30%29 scale%280.26%29' d='M50 4C50 4 12 52 12 80a38 38 0 0 0 76 0C88 52 50 4 50 4Z'/%3E%3Cpath transform='translate%2830 130%29 scale%280.2%29' d='M50 4C50 4 12 52 12 80a38 38 0 0 0 76 0C88 52 50 4 50 4Z'/%3E%3C/g%3E%3C/svg%3E");background-size:90px 120px,160px 210px;animation:llueve 9s linear infinite}
-@keyframes llueve{from{background-position:0 0,0 0}to{background-position:0 120px,0 420px}}
-.tagline{font-family:var(--display);font-style:italic;font-size:1.5rem;color:var(--ambar-claro);margin:0 0 10px;display:flex;align-items:center;gap:12px}
-.tagline small{font-family:var(--body);font-style:normal;font-size:.8rem;color:#8f897c}
-/* Gouti, la mascota, presenta cada perfume junto a su frasco */
-.gota-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:12px 0 56px}
-.gouti{position:relative;width:min(340px,86vw);flex:none}
-.gouti svg{width:100%;height:auto;display:block;overflow:visible}
-.gouti .vitrina{filter:drop-shadow(0 26px 50px rgba(217,152,79,.22))}
-.gouti .frasco{transform-box:fill-box;transform-origin:50% 100%}
-.gouti .frasco.pop{animation:frascoPop .6s cubic-bezier(.3,1.5,.5,1)}
-@keyframes frascoPop{0%{opacity:0;transform:scale(.82) translateY(10px)}100%{opacity:1;transform:none}}
-/* Animación suave: se mece despacio y, al cambiar de perfume, inclina la cabeza y extiende la mano hacia el frasco */
-.gouti .cuerpo{transform-box:view-box;transform-origin:72px 380px;animation:mece 5s ease-in-out infinite}
-@keyframes mece{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
-.gouti .cabeza{transform-box:view-box;transform-origin:72px 186px}
-.gouti .brazo{transform-box:view-box;transform-origin:72px 206px}
-.gouti .reposo{transform-box:view-box;transform-origin:72px 206px;animation:reposo 5s ease-in-out infinite}
-@keyframes reposo{0%,100%{transform:rotate(2deg)}50%{transform:rotate(-2deg)}}
-.gouti.presenta .cabeza{animation:ladea 1.1s cubic-bezier(.45,0,.25,1)}
-@keyframes ladea{0%{transform:rotate(0)}40%,70%{transform:rotate(8deg)}100%{transform:rotate(0)}}
-.gouti.presenta .brazo{animation:extiende 1.1s cubic-bezier(.45,0,.25,1)}
-@keyframes extiende{0%{transform:rotate(28deg)}45%,100%{transform:rotate(0)}}
-.gouti .mirada{animation:mira 7s ease-in-out infinite}
-@keyframes mira{0%,30%{transform:translate(0,0)}36%,55%{transform:translate(-2.5px,0)}61%,85%{transform:translate(2.5px,-1px)}92%,100%{transform:translate(0,0)}}
-.gouti .boca{transform-box:fill-box;transform-origin:50% 0}
-.gouti .cejas{transition:transform .3s}
-.gouti.presenta .mirada{animation:miraFrasco 2.2s ease-in-out}
-@keyframes miraFrasco{0%{transform:translate(0,0)}15%,80%{transform:translate(3px,-1px)}100%{transform:translate(0,0)}}
-.gouti.presenta .cejas{animation:cejas 1.6s ease-in-out}
-@keyframes cejas{0%,100%{transform:translateY(0)}15%,60%{transform:translateY(-3.5px)}}
-.gouti.presenta .boca{animation:habla 1.8s ease-in-out}
-@keyframes habla{0%,100%{transform:scaleY(1)}10%,30%,50%,70%{transform:scaleY(.45)}20%,40%,60%,80%{transform:scaleY(1.15)}}
-.gouti .ojo{transform-box:fill-box;transform-origin:center;animation:parpadea 3.6s infinite}
-@keyframes parpadea{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-.globo{position:absolute;left:0;top:0;max-width:62%;background:var(--arena);color:var(--noche);border-radius:16px;padding:8px 14px;font-size:.88rem;font-weight:600;line-height:1.25;box-shadow:0 10px 24px rgba(0,0,0,.3)}
-.globo::after{content:"";position:absolute;left:30px;bottom:-8px;border:9px solid transparent;border-bottom:0;border-top-color:var(--arena)}
-.globo b{font-family:var(--display);font-size:1.05rem;font-weight:600}
-.globo.pop{animation:frascoPop .45s ease-out}
-.ficha{display:flex;flex-direction:column;gap:16px;min-width:0}
-.ficha{width:min(440px,100%)}
-/* Barra transparente "Catálogo" pegada abajo de la primera pantalla */
-.barra-cat{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:15px 18px;background:rgba(22,21,15,.08);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border-top:1px solid rgba(217,152,79,.14);color:rgba(246,245,242,.7);font-family:var(--display);font-size:1.3rem;letter-spacing:.04em;text-decoration:none;transition:background .35s,color .35s,border-color .35s,box-shadow .35s}
-.barra-cat:hover,.barra-cat:focus-visible{background:rgba(217,152,79,.24);border-top-color:rgba(217,152,79,.7);color:var(--arena);box-shadow:0 -10px 30px rgba(217,152,79,.18)}
-.barra-cat svg{animation:baja 1.8s ease-in-out infinite}
-@keyframes baja{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}
-#fichaBody{background:rgba(255,255,255,.035);border:1px solid #34312a;border-radius:18px;padding:18px 20px;min-height:250px}
-#fichaBody.entra{animation:entra .55s cubic-bezier(.2,.7,.2,1)}
-@keyframes entra{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
-.ficha h3{font-family:var(--display);font-size:1.7rem;font-weight:500;margin:0;line-height:1.1}
-.ficha h3 small{font-family:var(--body);font-size:.8rem;color:#8f897c;margin-left:8px;font-weight:500}
-.ficha .notas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:.88rem;color:var(--crema-texto)}
-.ficha .notas li{display:grid;grid-template-columns:70px 1fr;gap:8px}
-.ficha .notas b{font-weight:600;font-size:.78rem;color:#8f897c}
-.heronav{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px}
-.heronav .flecha{width:34px;height:34px;border-radius:50%;border:1px solid #4a463a;background:none;color:var(--arena);font-size:1.1rem;line-height:1;cursor:pointer}
-.heronav .flecha:hover{border-color:var(--ambar-claro)}
-.picker{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;max-width:240px}
-.picker button{width:9px;height:9px;padding:0;border-radius:50%;border:0;background:#4a463a;cursor:pointer;transition:background .3s,transform .3s}
-.picker button[aria-pressed="true"]{background:var(--ambar-claro);transform:scale(1.35)}
-.ficha .pyr{color:var(--crema-texto)}
-.ficha .row{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.ficha .from{font-family:var(--display);font-size:1.6rem}
-.ficha .from small{font-family:var(--body);font-size:.8rem;color:#8f897c;margin-right:6px}
-/* Pirámide olfativa con gotas */
-.pyr{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:.88rem}
-.pyr li{display:grid;grid-template-columns:18px 70px 1fr;align-items:baseline;gap:6px}
-.pyr svg{align-self:center}
-.pyr b{font-weight:600;font-size:.78rem;color:var(--gris)}
-.dark .pyr b,.ficha .pyr b{color:#8f897c}
-/* Gota que cae al agregar */
-.drip{opacity:0;transform-box:fill-box}
-.drip.go{animation:drip .75s cubic-bezier(.5,0,.8,.6)}
-@keyframes drip{0%{opacity:0;transform:translateY(0)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(var(--fall,60px))}}
-.card .liq.ripple{animation:ripple .5s ease-out}
-@keyframes ripple{40%{filter:brightness(1.25)}}
-/* Pie con la marca en grande */
-.wordmark{font-family:var(--display);font-weight:500;letter-spacing:.2em;font-size:clamp(3.4rem,13vw,10.5rem);line-height:1;color:var(--arena);margin:0 0 28px;display:flex;align-items:center;gap:.25em;opacity:.92}
-.wordmark svg{width:.42em;height:auto;flex:none}
-.shelf{align-self:end;display:flex;align-items:flex-end;justify-content:center;gap:clamp(8px,2vw,22px);padding:30px 0 0;position:relative}
-.shelf::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:linear-gradient(#2a2720,#16150F);border-top:1px solid #4a463a}
-.shelf figure{margin:0 0 14px;display:flex;flex-direction:column;align-items:center;gap:10px;position:relative;z-index:1}
-.shelf figcaption{font-family:var(--display);font-size:1.05rem;color:var(--crema-texto);white-space:nowrap}
-.hero .liq{animation:fill 1.6s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d,0s)}
-@keyframes fill{from{transform:scaleY(.06)}}
+/* ---------- Portada: vitrina ---------- */
+.hero{text-align:center;padding:70px 0 0;background:radial-gradient(ellipse 60% 50% at 50% 82%,rgba(200,163,106,.18),transparent 70%)}
+.hero h1{font-size:clamp(3rem,7vw,6.6rem);margin:22px 0 20px;line-height:.98}
+.hero h1 i,.probar h2 i{color:var(--oro)}
+.hero .lead{color:var(--gris);font-size:1.06rem;max-width:560px;margin:0 auto 36px;line-height:1.7}
+.ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.vitrina{max-width:1100px;margin:64px auto 0;padding:0 30px}
+.repisa{display:flex;justify-content:center;align-items:flex-end;gap:2.6vw;min-height:200px}
+.repisa a{display:block}
+.repisa img{display:block;width:auto;-webkit-box-reflect:below 0 linear-gradient(transparent 74%,rgba(255,255,255,.13))}
+.repisa .s img{height:170px}.repisa .m img{height:220px}.repisa .l img{height:270px}
+.cristal{height:16px;margin-top:-1px;background:linear-gradient(180deg,rgba(232,211,166,.32),rgba(232,211,166,.04));border-top:1px solid var(--oro-claro)}
+.base{height:56px;background:linear-gradient(180deg,#17150f,var(--negro));border-top:1px solid var(--linea)}
+.sellos{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--linea)}
+.sellos div{padding:28px 10px;text-align:center;border-right:1px solid var(--linea)}
+.sellos div:last-child{border-right:0}
+.sellos b{display:block;font-family:var(--display);font-weight:500;font-size:1.5rem;color:var(--oro-claro);font-variant-numeric:lining-nums}
+.sellos span{font-size:.78rem;color:var(--gris)}
 
-/* ---------- Secciones ---------- */
-section{padding:88px 0}
-.head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:36px}
-.head h2{font-size:clamp(2.4rem,4.6vw,3.6rem)}
-.head p{color:var(--gris);margin:12px 0 0;max-width:52ch}
+/* Fotos de producto: se recortan solas (sin fondo blanco) y aparecen al estar listas */
+img.pc{opacity:0;transition:opacity .5s ease;filter:drop-shadow(0 22px 26px rgba(0,0,0,.75))}
+img.pc.ok{opacity:1}
+img.pc.raw{border-radius:6px;filter:none}
 
-/* ---------- Catálogo ---------- */
-.filters{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:1px solid #D6D1C6;background:var(--blanco);color:var(--noche);border-radius:999px;padding:8px 16px;font:inherit;font-size:.88rem;font-weight:500;cursor:pointer}
-.chip[aria-pressed="true"]{background:var(--noche);color:var(--arena);border-color:var(--noche)}
-.filtros{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
-.lineas{display:inline-flex;background:#EFEBE3;border-radius:999px;padding:3px;gap:2px}
+/* ---------- Encabezados de sección y filtros ---------- */
+.head{text-align:center;margin-bottom:60px}
+.head h2{font-size:clamp(2.6rem,5vw,3.8rem);margin-top:14px}
+.head p{color:var(--gris);margin:14px auto 0;max-width:56ch}
+.filtros{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:30px}
+.lineas,.filters{display:flex;gap:26px;flex-wrap:wrap;justify-content:center}
 .lineas[hidden]{display:none}
-.lineas button{border:0;background:transparent;color:var(--noche);border-radius:999px;padding:7px 16px;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
-.lineas button[aria-pressed="true"]{background:var(--noche);color:var(--arena)}
-.card .dis{position:absolute;left:14px;top:14px;z-index:1;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:var(--noche);color:#E8C79A;border-radius:999px;padding:4px 10px}
-@media (max-width:720px){.filtros{align-items:flex-start}}
-.shop{display:grid;grid-template-columns:1fr 340px;gap:32px;align-items:start}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:18px;align-items:start}
-.card{background:var(--blanco);border:1px solid var(--linea);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
-.card .stage{height:250px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:22px;position:relative}
-.card .fam{position:absolute;left:18px;top:16px;font-family:var(--display);font-style:italic;font-size:1.1rem;color:var(--noche);opacity:.8}
-.card .who{position:absolute;right:16px;top:16px;font-size:.75rem;font-weight:600;background:rgba(255,255,255,.75);border-radius:999px;padding:3px 10px}
-.card .stage.has-img{background:#fff;padding:44px 16px 12px;align-items:center}
-.card .stage .photo{max-width:100%;max-height:100%;object-fit:contain;display:block}
-.card .has-img .who{background:#F6F5F2}
-.brandlogo{position:absolute;left:50%;top:52%;transform:translate(-62%,-50%);width:150px;height:150px;object-fit:cover;-webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent 100%);mask-image:radial-gradient(closest-side,#000 72%,transparent 100%)}
-.mini-vial{position:absolute;right:20px;bottom:16px}
-.top-part{position:relative;display:flex;flex-direction:column;flex:1;outline-offset:-3px}
-.body-top{padding:18px 22px 6px;display:flex;flex-direction:column;gap:6px;flex:1}
-.body-top h3{font-size:1.9rem}
-.body-top .occ{margin:0;font-size:.9rem;color:var(--gris)}
-.body-top .occ b{color:var(--ambar);font-weight:600}
-.more{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-top:8px;background:transparent;border:1px solid var(--ambar-claro);color:var(--ambar);border-radius:999px;padding:6px 14px 6px 16px;font:inherit;font-size:.82rem;font-weight:600;cursor:pointer;transition:background .25s,color .25s,border-color .25s,transform .15s}
-.more::after{content:"+";font-size:1.15rem;line-height:1;display:inline-block;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
-.more:hover{background:var(--ambar-claro);color:var(--noche)}
-.more:active{transform:scale(.94)}
-.card.open .more{background:var(--noche);color:var(--arena);border-color:var(--noche)}
-.card.open .more::after{transform:rotate(135deg)}
-/* Apertura de notas: la tarjeta se levanta y las notas caen una por una */
-.card{transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s ease,border-color .4s ease}
-.card.open{transform:translateY(-6px);box-shadow:0 22px 44px rgba(22,21,15,.14);border-color:var(--ambar-claro)}
-.card .stage .photo{transition:transform .6s cubic-bezier(.2,.8,.2,1)}
-.card.open .stage .photo{transform:scale(1.05)}
-@keyframes rise{from{opacity:0;transform:translateY(12px)}}
-@keyframes pop{0%{transform:translateY(-14px) scale(.3);opacity:0}60%{transform:translateY(2px) scale(1.15);opacity:1}100%{transform:none}}
-.card.open .info-in > :not(.pyr){animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
-.card.open .info-in > :nth-child(2){animation-delay:.08s}
-.card.open .info .pyr li{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
-.card.open .info .pyr li svg{animation:pop .6s cubic-bezier(.3,1.4,.5,1) both}
-.card.open .info .pyr li:nth-child(1),.card.open .info .pyr li:nth-child(1) svg{animation-delay:.18s}
-.card.open .info .pyr li:nth-child(2),.card.open .info .pyr li:nth-child(2) svg{animation-delay:.3s}
-.card.open .info .pyr li:nth-child(3),.card.open .info .pyr li:nth-child(3) svg{animation-delay:.42s}
-.info{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s ease}
-.info-in{overflow:hidden;min-height:0;margin:0 22px;display:flex;flex-direction:column;gap:8px;opacity:0;transition:opacity .35s ease}
-.card.open .info{grid-template-rows:1fr}
-.card.open .info-in{opacity:1}
-.info-in::before{content:"";display:block;height:1px;background:var(--linea);margin-top:12px}
-.info .i-house{font-size:.8rem;color:var(--gris)}
-.info .i-house i{font-family:var(--display);font-size:1.05rem;color:var(--ambar)}
-.info .i-insp{margin:0;font-size:.9rem;color:var(--noche);border-left:2px solid var(--ambar-claro);padding-left:10px;display:flex;flex-direction:column}
-.info .i-insp b{font-size:.74rem;font-weight:600;color:var(--gris)}
-.info .pyr{font-size:.86rem;color:#3F3C34;gap:8px;padding-bottom:4px}
-.info .pyr li{grid-template-columns:16px 1fr;column-gap:8px;row-gap:0}
-.info .pyr li svg{grid-row:1/3}
-.buy{padding:8px 22px 22px;display:flex;flex-direction:column;gap:10px}
-.card .body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:10px;flex:1}
-.card .house{font-size:.82rem;color:var(--gris);font-weight:500}
-.card h3{font-size:1.85rem;margin-top:-4px}
-.card .pyr{margin:2px 0 2px}
-.card .occ{margin:0;font-size:.86rem;color:var(--gris);flex:1}
-.card .occ b{color:var(--ambar);font-weight:600}
-.sizes{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--linea);border-radius:10px;overflow:hidden;margin-top:6px}
-.size{background:var(--blanco);border:0;font:inherit;cursor:pointer;padding:10px 6px;text-align:center;color:var(--noche);display:flex;flex-direction:column;align-items:center;line-height:1.25}
-.size+.size{border-left:1px solid var(--linea)}
-.size .p{font-weight:700;font-size:1.02rem;font-variant-numeric:lining-nums tabular-nums}
-.size .m{font-size:.76rem;color:var(--gris)}
-.size[aria-pressed="true"]{background:var(--noche);color:var(--arena)}
-.size[aria-pressed="true"] .m{color:var(--ambar-claro)}
-.add{width:100%;margin-top:4px}
-.liq{transform-box:fill-box;transform-origin:bottom}
-.card .liq{transition:transform .7s cubic-bezier(.3,.7,.2,1)}
-/* Subsecciones del catálogo: decants y frascos completos */
-.cat{display:flex;flex-direction:column;min-width:0}
-.sub{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:0 0 18px;scroll-margin-top:90px}
-.sub h3{font-size:clamp(1.9rem,3vw,2.4rem)}
-.sub p{margin:0;color:var(--gris);font-size:.92rem}
-#frascos{margin-top:56px;padding-top:32px;border-top:1px solid var(--linea)}
-.bottle .occ i{font-family:var(--display);font-size:1.02rem;color:var(--ambar)}
-.bprice{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border:1px solid var(--linea);border-radius:10px;padding:10px 14px;margin-top:6px}
-.bprice .p{font-weight:700;font-size:1.1rem}
-.bprice .m{font-size:.76rem;color:var(--gris)}
-.bottles-note{font-size:.82rem;color:var(--gris);margin:14px 0 0}
-/* Agotado */
-.tagsold{align-self:center;font-family:var(--body);font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:var(--noche);color:var(--ambar-claro);border-radius:999px;padding:3px 10px}
-.size:disabled{cursor:not-allowed;background:#F6F5F2;color:#A9A59C}
-.size:disabled .m{color:var(--ambar);font-weight:600}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-/* Segunda foto al pasar el mouse */
-.stage.has-alt .photo-alt{position:absolute;left:16px;right:16px;top:44px;bottom:12px;width:calc(100% - 32px);height:calc(100% - 56px);object-fit:contain;background:#fff;opacity:0;transition:opacity .45s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
-@media (hover:hover){.card:hover .stage.has-alt .photo-alt{opacity:1}}
-.stage.has-alt.alt .photo-alt{opacity:1}
-.stocknote{align-self:flex-start;font-size:.75rem;font-weight:700;border-radius:999px;padding:3px 10px;margin-top:2px}
-.stocknote.low{background:#FBEFD9;color:var(--ambar)}
-.stocknote.out{background:var(--noche);color:var(--ambar-claro)}
-.qty button:disabled{opacity:.35;cursor:not-allowed}
-.bottle.sold .photo{filter:grayscale(.7);opacity:.6}
-.bottle.sold .bprice .p{text-decoration:line-through;color:var(--gris)}
+.lineas button,.filters button{background:none;border:0;border-bottom:1px solid transparent;padding:0 0 6px;font:inherit;font-size:.68rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gris);cursor:pointer}
+.lineas button{font-size:.74rem;color:var(--crema)}
+.lineas button[aria-pressed="true"],.filters button[aria-pressed="true"]{color:var(--oro);border-bottom-color:var(--oro)}
+.lineas button:hover,.filters button:hover{color:var(--oro-claro)}
 
-/* Pedido */
-.order{position:sticky;top:94px;background:var(--noche);color:var(--arena);border-radius:16px;overflow:hidden}
-.order-head{width:100%;display:flex;align-items:baseline;gap:10px;background:none;border:0;color:inherit;font:inherit;padding:22px 24px 6px;cursor:default;text-align:left}
-.order-head .t{font-family:var(--display);font-size:1.8rem;margin-right:auto}
-.order-head .c{font-size:.82rem;color:#9E988A}
-.order-head .mt{display:none}
-.order-body{padding:6px 24px 24px}
-.order-close{display:none}
-.order ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.order li{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:.92rem;border-bottom:1px solid #2f2c24;padding:12px 0}
-.order li .meta{color:#9E988A;font-size:.78rem;margin-left:auto}
+/* ---------- Perfumes (frasco completo) en pedestal ---------- */
+.frascos{display:grid;grid-template-columns:repeat(4,1fr);gap:64px 30px}
+.frasco{text-align:center;display:flex;flex-direction:column;align-items:center}
+.frasco .ph{height:220px;width:100%;display:flex;align-items:flex-end;justify-content:center;position:relative}
+.frasco .ph img{max-height:180px;max-width:84%}
+.frasco .ph svg{height:170px}
+.ped{height:12px;width:76%;background:linear-gradient(180deg,#3a3022,#1a1610);border-top:1px solid var(--oro);box-shadow:0 18px 30px rgba(200,163,106,.1)}
+.ped2{height:40px;width:68%;background:linear-gradient(180deg,#16130f,var(--negro));border-left:1px solid var(--linea);border-right:1px solid var(--linea)}
+.etq{position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:.6rem;letter-spacing:.24em;text-transform:uppercase;white-space:nowrap;padding:5px 10px;border:1px solid var(--linea);color:var(--gris);background:var(--negro)}
+.etq.sp{color:var(--oro);border-color:rgba(200,163,106,.5)}
+.frasco .casa{display:block;margin-top:18px;font-size:.62rem;letter-spacing:.3em;text-transform:uppercase;color:var(--oro)}
+.frasco h3{font-size:1.75rem;margin:8px 0 4px}
+.frasco .fam{font-family:var(--display);font-style:italic;font-size:1.08rem;color:var(--gris)}
+.frasco .insp{font-size:.78rem;color:var(--gris);margin-top:2px}
+.frasco .precio{margin-top:12px;font-size:.72rem;letter-spacing:.1em;color:var(--gris)}
+.frasco .precio b{font-family:var(--display);font-weight:500;font-size:1.6rem;letter-spacing:0;color:var(--oro-claro);margin-right:6px}
+.linkbtn{background:none;border:0;border-bottom:1px solid var(--oro);padding:0 0 4px;margin-top:14px;font:inherit;font-size:.64rem;letter-spacing:.3em;text-transform:uppercase;color:var(--crema);cursor:pointer}
+.linkbtn:hover{color:var(--oro-claro)}
+.prueba{display:block;margin-top:12px;font-size:.78rem;color:var(--gris)}
+.prueba a{color:var(--oro);border-bottom:1px solid rgba(200,163,106,.35)}
+.nota-frascos{text-align:center;color:var(--gris);font-size:.82rem;margin:56px auto 0;max-width:60ch}
+
+/* ---------- ¿Quieres probarlos? (decants) ---------- */
+.probar{background:linear-gradient(180deg,#14110c,var(--negro) 60%);border-top:1px solid var(--linea)}
+.intro{display:grid;grid-template-columns:1fr 1.1fr;gap:6vw;align-items:center;margin-bottom:80px}
+.intro h2{font-size:clamp(2.6rem,5vw,4.2rem);margin-top:16px}
+.intro p{color:var(--gris);font-size:1.05rem;line-height:1.8;margin:22px 0 30px;max-width:46ch}
+.datos{display:flex;gap:34px;margin-bottom:34px}
+.datos div{font-size:.8rem;color:var(--gris);line-height:1.4}
+.datos b{display:block;font-family:var(--display);font-size:2rem;font-weight:400;color:var(--oro-claro);font-variant-numeric:lining-nums}
+.collage{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;height:460px}
+.collage[hidden]{display:none}
+.collage figure{margin:0;position:relative;border:1px solid var(--linea);padding:6px;min-height:0}
+.collage img{width:100%;height:100%;object-fit:cover;display:block}
+.collage .col{display:grid;gap:12px;grid-template-rows:1fr 1fr;min-height:0}
+.collage figcaption{position:absolute;left:18px;bottom:18px;background:rgba(11,10,9,.85);border:1px solid var(--linea);padding:7px 12px;font-size:.6rem;letter-spacing:.24em;text-transform:uppercase;color:var(--oro)}
+.decants{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--linea);border-left:1px solid var(--linea)}
+.card{background:var(--negro);border-right:1px solid var(--linea);border-bottom:1px solid var(--linea);display:flex;flex-direction:column;padding:16px 16px 20px;position:relative}
+.card .stage{aspect-ratio:4/5;background:var(--negro-2);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.card .stage img.photo{width:100%;height:100%;object-fit:cover}
+.card .stage img.pc{width:auto;height:auto;max-width:78%;max-height:70%;object-fit:contain}
+.card .stage svg{height:170px}
+.card .dis{position:absolute;top:10px;left:10px;font-size:.58rem;letter-spacing:.22em;text-transform:uppercase;padding:4px 8px;background:var(--negro);color:var(--oro);border:1px solid var(--linea)}
+.card h3{font-size:1.6rem;margin:18px 0 4px}
+.card .occ{font-size:.78rem;color:var(--gris);margin:0}
+.stocknote{align-self:flex-start;font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;margin-top:8px;color:var(--oro)}
+.stocknote.out{color:var(--gris)}
+.more{align-self:flex-start;background:none;border:0;padding:0;margin-top:10px;font:inherit;font-size:.64rem;letter-spacing:.24em;text-transform:uppercase;color:var(--oro);cursor:pointer}
+.more::after{content:" +"}
+.card.open .more::after{content:""}
+.info{display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--linea);font-size:.8rem;color:var(--gris)}
+.card.open .info{display:block}
+.info .i-house{display:block;color:var(--crema);margin-bottom:6px}
+.info .i-insp{margin:0 0 8px}.info .i-insp b{color:var(--oro);font-weight:500;margin-right:6px}
+.pyr{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.pyr li{display:grid;grid-template-columns:16px 62px 1fr;gap:6px;align-items:center}
+.pyr b{font-weight:500;color:var(--crema);font-size:.74rem}
+.buy{margin-top:auto;padding-top:16px}
+.sizes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.size{background:none;border:1px solid var(--linea);color:var(--gris);padding:8px 4px;font:inherit;font-size:.68rem;cursor:pointer;text-align:center;line-height:1.3}
+.size .p{display:block;font-family:var(--display);font-size:1.25rem;font-weight:500;color:var(--oro-claro);font-variant-numeric:lining-nums}
+.size[aria-pressed="true"]{border-color:var(--oro);color:var(--crema)}
+.size:disabled{opacity:.4;cursor:not-allowed}
+.card .add{width:100%;padding:13px 10px}
+
+/* ---------- Pedido: barra abajo y panel ---------- */
+.order{position:fixed;right:24px;bottom:24px;z-index:30;width:min(400px,calc(100vw - 24px));background:var(--negro-3);border:1px solid rgba(200,163,106,.35);box-shadow:0 24px 60px rgba(0,0,0,.6);max-height:calc(100vh - 110px);display:flex;flex-direction:column}
+body.vacio .order:not(.open){display:none}
+.order-head{width:100%;display:flex;align-items:center;gap:12px;background:none;border:0;color:inherit;font:inherit;padding:14px 20px;cursor:pointer;text-align:left}
+.order-head .t{font-family:var(--display);font-size:1.4rem;margin-right:auto}
+.order-head .c{font-size:.78rem;color:var(--gris)}
+.order-head .mt{font-family:var(--display);font-size:1.4rem;color:var(--oro-claro)}
+.order-body{display:none;overflow:auto;padding:0 20px 20px}
+.order.open .order-body{display:block}
+.order-close{display:flex;align-items:center;gap:8px;margin:0 0 6px auto;background:transparent;border:1px solid var(--linea);color:var(--crema);padding:6px 12px;font:inherit;font-size:.72rem;cursor:pointer}
+.order ul{list-style:none;margin:0;padding:0}
+.order li{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:.88rem;border-bottom:1px solid var(--linea);padding:12px 0}
+.order li .meta{color:var(--gris);font-size:.76rem;margin-left:auto}
 .qty{display:flex;gap:8px;align-items:center;grid-column:1/-1}
-.qty button{width:28px;height:28px;border:1px solid #3d3a30;background:transparent;color:var(--arena);border-radius:50%;cursor:pointer;font:inherit;line-height:1}
-.qty button:hover{border-color:var(--ambar-claro)}
+.qty button{width:28px;height:28px;border:1px solid var(--linea);background:transparent;color:var(--crema);cursor:pointer;font:inherit;line-height:1}
+.qty button:hover{border-color:var(--oro)}
+.qty button:disabled{opacity:.35;cursor:not-allowed}
 .total{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0}
-.total span:first-child{color:#9E988A;font-size:.9rem}
-.total span:last-child{font-family:var(--display);font-size:2.2rem;font-variant-numeric:lining-nums tabular-nums}
+.total span:first-child{color:var(--gris);font-size:.86rem}
+.total span:last-child{font-family:var(--display);font-size:2.2rem;color:var(--oro-claro);font-variant-numeric:lining-nums tabular-nums}
 .order .btn{width:100%}
-.empty{color:#9E988A;font-size:.92rem;margin:4px 0 0}
-.aviso-pedido{background:#3A1F1B;color:#F2C9C2;border:1px solid #6b3a32;border-radius:10px;padding:10px 12px;font-size:.88rem;margin:0 0 10px}
+.empty{color:var(--gris);font-size:.9rem;margin:4px 0 0}
+.aviso-pedido{background:#2e1c17;color:#F2C9C2;border:1px solid #6b3a32;padding:10px 12px;font-size:.84rem;margin:0 0 10px}
 .aviso-pedido[hidden]{display:none}
-.note{font-size:.8rem;color:#9E988A;margin:12px 0 0}
+.note{font-size:.78rem;color:var(--gris);margin:12px 0 0}
 
-/* ---------- Kits ---------- */
-.dark{background:var(--noche);color:var(--arena)}
-.dark .head p{color:#B9B3A6}
-.kits{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:20px;align-items:stretch}
-.kit{background:var(--noche-2);border:1px solid #2f2c24;border-radius:16px;padding:26px;display:flex;flex-direction:column;gap:14px}
-.kit.special{background:linear-gradient(160deg,#2a2116,#1d1a13 60%);border-color:var(--ambar)}
-.box{height:150px;border-radius:10px;background:#0f0e0a;border:1px solid #34312a;display:flex;align-items:center;justify-content:center;gap:10px;position:relative;overflow:hidden;box-shadow:inset 0 0 0 8px #191813}
-.box .lid{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;font-family:var(--display);letter-spacing:.14em;font-size:.82rem;color:var(--crema-texto)}
-.box .ribbon-h{position:absolute;left:0;right:0;top:50%;height:22px;margin-top:-11px;background:linear-gradient(#e3a964,#b97728)}
-.box .ribbon-v{position:absolute;top:0;bottom:0;left:50%;width:22px;margin-left:-11px;background:linear-gradient(90deg,#e3a964,#b97728)}
-.box .bow{position:relative;z-index:1}
-.kit .flag{align-self:flex-start;font-size:.78rem;font-weight:600;color:var(--noche);background:var(--ambar-claro);border-radius:999px;padding:3px 12px}
-.kit h3{font-size:2rem}
-.kit .price{font-family:var(--display);font-size:2.6rem;line-height:1;font-variant-numeric:lining-nums tabular-nums}
-.kit .price small{font-family:var(--body);font-size:.85rem;color:#9E988A;margin-right:6px}
-.kit .save{font-size:.85rem;color:var(--ambar-claro);margin:-6px 0 0}
-.kit ul{margin:0;padding:0;list-style:none;color:var(--crema-texto);font-size:.92rem;flex:1;display:flex;flex-direction:column;gap:6px}
-.kit li{display:flex;gap:10px;align-items:center}
-.kit li i{width:9px;height:9px;border-radius:50%;flex:none}
-.pick{font-size:.82rem;color:#9E988A}
-.select{font:inherit;padding:11px 12px;border:1px solid #3d3a30;border-radius:10px;background:#16150F;color:var(--arena)}
-.kit .note{margin:0}
+/* ---------- Kits (oculto por ahora) ---------- */
+.kits{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.kit{background:var(--negro-2);border:1px solid var(--linea);padding:26px;display:flex;flex-direction:column;gap:14px}
+.kit .price{font-family:var(--display);font-size:2.4rem}
+.kit ul{margin:0;padding:0;list-style:none;color:var(--gris);font-size:.9rem;flex:1}
+.kit li i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.box{height:120px;display:flex;align-items:center;justify-content:center;gap:8px;position:relative;background:var(--negro);border:1px solid var(--linea)}
+.box .lid,.box .ribbon-h,.box .ribbon-v,.box .bow{display:none}
+.select{font:inherit;padding:10px;background:var(--negro);color:var(--crema);border:1px solid var(--linea)}
 
-/* ---------- Pasos ---------- */
-.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;position:relative}
-.steps::before{content:"";position:absolute;left:22px;right:22px;top:22px;height:1px;background:#D6D1C6}
-.step{position:relative}
-.step .n{width:44px;height:44px;border-radius:50%;background:var(--noche);color:var(--ambar-claro);display:grid;place-items:center;font-family:var(--display);font-size:1.4rem;font-variant-numeric:lining-nums;margin-bottom:18px;box-shadow:0 0 0 8px var(--arena)}
-.step h3{font-size:1.6rem;margin-bottom:8px}
-.step p{margin:0;color:var(--gris);font-size:.95rem;max-width:30ch}
+/* ---------- Cómo comprar ---------- */
+.pasos{background:var(--negro-2);border-top:1px solid var(--linea);border-bottom:1px solid var(--linea)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:40px;text-align:center}
+.step .n{font-family:var(--display);font-size:3rem;color:var(--oro);line-height:1;font-variant-numeric:lining-nums}
+.step h3{font-size:1.6rem;margin:10px 0 6px}
+.step p{margin:0 auto;color:var(--gris);font-size:.9rem;max-width:28ch}
 
 /* ---------- Preguntas ---------- */
-.faq{background:var(--blanco)}
-.faq .wrap{display:grid;grid-template-columns:1fr 1.5fr;gap:48px}
-.faq h2{font-size:clamp(2.4rem,4.6vw,3.6rem)}
+.faq .wrap{display:grid;grid-template-columns:1fr 1.5fr;gap:60px}
+.faq h2{font-size:clamp(2.4rem,4.6vw,3.6rem);margin-top:14px}
 .faq aside p{color:var(--gris);max-width:34ch}
 details{border-bottom:1px solid var(--linea);padding:18px 0}
 details:first-child{border-top:1px solid var(--linea)}
-summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary{cursor:pointer;font-weight:400;list-style:none;display:flex;justify-content:space-between;gap:16px}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"+";font-family:var(--display);font-size:1.6rem;line-height:.8;color:var(--ambar)}
+summary::after{content:"+";font-family:var(--display);font-size:1.5rem;line-height:.8;color:var(--oro)}
 details[open] summary::after{content:"−"}
 details p{color:var(--gris);margin:10px 0 0;max-width:62ch}
 
 /* ---------- Pie ---------- */
-footer{background:var(--noche);color:#9E988A;padding:48px 0;font-size:.86rem}
-footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
-footer .logo{margin:0;color:var(--arena)}
+footer{border-top:1px solid var(--linea);padding:70px 0 120px;text-align:center;color:var(--gris);font-size:.8rem}
+footer .logo{font-size:2.6rem;display:inline-block;margin-bottom:18px}
+footer p{margin:6px 0}
+
+/* Botón flotante de WhatsApp */
+.wa-float{position:fixed;right:24px;bottom:24px;z-index:31;width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;display:grid;place-items:center;box-shadow:0 10px 26px rgba(0,0,0,.4);transition:transform .2s}
+.wa-float:hover{transform:scale(1.07)}
+body:not(.vacio) .wa-float{bottom:96px}
+body:has(.order.open) .wa-float{display:none}
+.wa-float svg{width:30px;height:30px}
 
 /* ---------- Responsivo ---------- */
-/* Botón flotante de WhatsApp */
-.wa-float{position:fixed;right:20px;bottom:24px;z-index:31;width:58px;height:58px;border-radius:50%;background:#25D366;color:#fff;display:grid;place-items:center;box-shadow:0 10px 26px rgba(0,0,0,.28);text-decoration:none;transition:transform .2s}
-.wa-float:hover{transform:scale(1.07)}
-.wa-float svg{width:32px;height:32px}
 @media (max-width:1000px){
-  .wa-float{right:16px;bottom:92px;width:54px;height:54px}
-  body:has(.order.open) .wa-float{display:none}
-}
-@media (max-width:1000px){
-  .hero .wrap{grid-template-columns:1fr;padding-top:28px}
-  .hero .wrap > div:first-child{padding-top:0}
-  .facts{margin-bottom:36px}
-  .shop{grid-template-columns:1fr}
-  .kits{grid-template-columns:1fr 1fr}
-  .kit.special{grid-column:1/-1}
+  .frascos,.decants{grid-template-columns:repeat(3,1fr)}
+  .intro{grid-template-columns:1fr;gap:40px}
+  .collage{order:-1;height:360px}
   .steps{grid-template-columns:1fr 1fr;row-gap:40px}
-  .steps::before{display:none}
   .faq .wrap{grid-template-columns:1fr;gap:20px}
-  .gota-wrap{padding:16px 0 48px}
-  nav.main{display:none}
-  /* Pedido como barra fija abajo */
-  .order{position:fixed;left:12px;right:12px;bottom:12px;top:auto;z-index:30;box-shadow:0 18px 40px rgba(0,0,0,.35);max-height:calc(100vh - 100px);display:flex;flex-direction:column}
-  .order-head{cursor:pointer;padding:14px 20px;align-items:center}
-  .order-head .t{font-size:1.3rem}
-  .order-head .mt{display:inline;font-family:var(--display);font-size:1.4rem;font-variant-numeric:lining-nums}
-  .order-body{display:none;overflow:auto}
-  .order.open .order-body{display:block}
-  .order-close{display:flex;align-items:center;gap:8px;margin:0 0 6px auto;background:transparent;border:1px solid #3d3a30;color:var(--arena);border-radius:999px;padding:7px 14px;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
-  .order-close:hover{border-color:var(--ambar-claro)}
-  body{padding-bottom:84px}
-  body.en-portada.vacio .order{display:none}
-  body:not(.vacio) .barra-cat{bottom:84px}
 }
-@media (max-width:620px){
-  .wrap{padding:0 18px}
-  section{padding:64px 0}
-  .kits,.steps{grid-template-columns:1fr}
-  .gouti{margin:0 auto}
-  .ficha{width:100%}
-  .facts{flex-wrap:wrap;gap:16px}
-  .facts div{border-right:0;margin-right:0;padding-right:0;flex:1 1 40%}
-  .shelf figcaption{font-size:.85rem}
-  .bag span{display:none}
+@media (max-width:700px){
+  .wrap{padding:0 20px}
+  section{padding:72px 0}
+  nav.main{visibility:hidden;width:0}
+  header.top .wrap{min-height:64px}
+  .logo{font-size:1.3rem}
+  .acciones{gap:6px}
+  .bag{font-size:.6rem;letter-spacing:.16em}
+  .hero{padding-top:40px}
+  .hero .lead{font-size:.95rem}
+  .ctas{flex-direction:column}
+  .ctas .btn{width:100%}
+  .vitrina{padding:0;margin-top:46px}
+  .repisa{gap:6px;min-height:120px}
+  .repisa .s{display:none}
+  .repisa .m img{height:96px}.repisa .l img{height:130px}
+  .sellos{grid-template-columns:1fr 1fr}
+  .sellos div:nth-child(2){border-right:0}
+  .sellos div:nth-child(-n+2){border-bottom:1px solid var(--linea)}
+  .sellos b{font-size:1.25rem}
+  .head{margin-bottom:40px}
+  .lineas,.filters{gap:8px 16px}
+  .filters button{letter-spacing:.14em}
+  .collage figcaption{left:12px;bottom:12px;font-size:.52rem;letter-spacing:.16em}
+  .frascos{grid-template-columns:1fr 1fr;gap:46px 14px}
+  .frasco .ph{height:150px}.frasco .ph img{max-height:124px}
+  .ped2{height:22px}
+  .frasco h3{font-size:1.4rem}
+  .frasco .insp{display:none}
+  .etq{font-size:.52rem;letter-spacing:.16em;padding:4px 7px;top:0}
+  .decants{grid-template-columns:1fr 1fr}
+  .card{padding:10px 10px 14px}
+  .card h3{font-size:1.3rem;margin-top:12px}
+  .size .p{font-size:1.05rem}
+  .card .add{font-size:.6rem;letter-spacing:.14em;padding:12px 4px}
+  .collage{height:300px}
+  .datos{gap:22px}
+  .steps{grid-template-columns:1fr 1fr}
+  .order{right:12px;left:12px;bottom:12px;width:auto}
+  .wa-float{right:16px;bottom:16px;width:52px;height:52px}
+  body:not(.vacio) .wa-float{bottom:84px}
+  body:has(.order.open) .wa-float{display:none}
 }
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
-  .hero .liq,.drip.go,.gouti *,.pattern,.barra-cat svg{animation:none!important}
-  .card .liq,.btn{transition:none}
-  .card,.card.open,.card.open .stage .photo{transform:none;transition:none}
-  .card.open .info-in *,.more::after{animation:none;transition:none}
+  img.pc,.btn{transition:none}
 }
 </style>
 </head>
-<body>
+<body class="vacio">
 <header class="top">
   <div class="wrap">
-    <a class="logo" href="#inicio" aria-label="Gouttes CUU, inicio">
-      <svg width="22" height="27" viewBox="0 0 100 124" aria-hidden="true"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="none" stroke="#D9984F" stroke-width="6"/><path d="M50 50 C50 50 34 72 34 84 a16 16 0 0 0 32 0 C66 72 50 50 50 50 Z" fill="#D9984F"/></svg>
-      <span class="name">GOUTTES</span><span class="city">CUU</span>
-    </a>
     <nav class="main" aria-label="Secciones">
-      <a href="#decants">Decants</a>
-      <a href="#frascos">Frascos</a>
-      <a href="#como-comprar">Cómo comprar</a>
+      <a href="#perfumes">Perfumes</a>
+      <a href="#probar">Decants</a>
       <a href="#preguntas">Preguntas</a>
     </nav>
-    <button type="button" class="lupa" id="lupaBtn" aria-label="Buscar perfume" aria-expanded="false" aria-controls="buscador"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <a class="bag" href="#pedido"><span>Tu pedido</span><b id="bagCount">0</b></a>
+    <a class="logo" href="#inicio" aria-label="Gouttes CUU, inicio">GOUTTES<small>CHIHUAHUA</small></a>
+    <div class="acciones">
+      <button type="button" class="lupa" id="lupaBtn" aria-label="Buscar perfume" aria-expanded="false" aria-controls="buscador"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <a class="bag" href="#pedido"><span>Pedido ·</span><b id="bagCount">0</b></a>
+    </div>
   </div>
   <div class="buscador" id="buscador" hidden>
     <div class="wrap">
-      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       <input type="search" id="buscar" placeholder="Busca un perfume, marca o nota (ej. vainilla)" autocomplete="off" enterkeyhint="search" aria-label="Buscar perfume">
       <button type="button" class="cerrar-busca" id="cerrarBusca" aria-label="Cerrar búsqueda">✕</button>
     </div>
@@ -429,150 +313,88 @@ footer .logo{margin:0;color:var(--arena)}
 </header>
 
 <main id="inicio">
-  <section class="hero pattern" style="padding:0">
+  <section class="hero" style="padding-bottom:0">
     <div class="wrap">
-      <div style="padding-bottom:8px">
-        <p class="tagline">Goutte à goutte <small>gota a gota</small></p>
-        <h1 id="heroTitulo">Perfumes por mililitro</h1>
-        <p class="lead">Prueba los perfumes de diseñador y árabes del momento en decants de 5 ml, o llévate el frasco completo.</p>
-        <div class="ctas">
-          <a class="btn amber" href="#catalogo">Ver catálogo</a>
-          <a class="btn line" href="#como-comprar">Cómo comprar</a>
-        </div>
-        <div class="facts">
-          <div><strong class="num">$75</strong><span>decant de 5 ml desde</span></div>
-          <div><strong>5 ml</strong><span>por ahora solo decants</span></div>
-          <div><strong>CUU</strong><span>entrega en Chihuahua</span></div>
-        </div>
-      </div>
-      <div class="gota-wrap">
-        <div class="gouti">
-          <svg viewBox="0 0 360 400" role="img" aria-labelledby="goutiTxt">
-            <defs>
-              <clipPath id="arco"><path d="M150 370V158a96 96 0 0 1 192 0V370Z"/></clipPath>
-              <radialGradient id="foco"><stop offset="0" stop-color="#F3D9A4" stop-opacity=".55"/><stop offset=".6" stop-color="#D9984F" stop-opacity=".18"/><stop offset="1" stop-color="#D9984F" stop-opacity="0"/></radialGradient>
-              <radialGradient id="cabeza" cx=".36" cy=".42" r=".75"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".45" stop-color="#F5C766"/><stop offset="1" stop-color="#B97A22"/></radialGradient>
-            </defs>
-            <!-- vitrina con el frasco -->
-            <g class="vitrina">
-              <path d="M150 370V158a96 96 0 0 1 192 0V370Z" fill="#fff"/>
-              <g clip-path="url(#arco)"><image id="goutiFoto" class="frasco" href="img/yara.jpg" x="152" y="150" width="188" height="214" preserveAspectRatio="xMidYMid meet"/>
-                <path id="goutiGota" class="frasco" d="M246 170C246 170 204 226 204 258a42 42 0 0 0 84 0C288 226 246 170 246 170Z" fill="#e0907e" visibility="hidden"/></g>
-              <path d="M150 370V158a96 96 0 0 1 192 0V370Z" fill="none" stroke="#D9984F" stroke-width="3"/>
-            </g>
-            <ellipse cx="246" cy="378" rx="110" ry="7" fill="#000" fill-opacity=".35"/>
-            <ellipse cx="72" cy="384" rx="44" ry="7" fill="#000" fill-opacity=".35"/>
-            <!-- Gouti -->
-            <ellipse cx="78" cy="250" rx="92" ry="150" fill="url(#foco)"/>
-            <g class="cuerpo" stroke-linecap="round" stroke-linejoin="round" fill="none">
-              <path d="M72 292 Q62 336 56 376M72 292 Q84 336 90 376M72 292V182" stroke="#0d0c0a" stroke-width="8"/>
-              <g fill="#0d0c0a"><ellipse cx="52" cy="378" rx="12" ry="7"/><ellipse cx="95" cy="378" rx="12" ry="7"/></g>
-              <g class="reposo">
-                <path d="M72 206 Q52 240 46 274" stroke="#0d0c0a" stroke-width="8"/>
-                <circle cx="46" cy="276" r="8.5" fill="#0d0c0a"/>
-              </g>
-              <g class="brazo">
-                <path d="M72 206 Q112 200 146 176" stroke="#0d0c0a" stroke-width="8"/>
-                <circle cx="148" cy="174" r="8.5" fill="#0d0c0a"/>
-              </g>
-              <!-- cabeza: gota dorada -->
-              <g class="cabeza"><g transform="translate(72 150)">
-                <path d="M0 -66C9 -46 35 -26 35 0A35 35 0 0 1 -35 0C-35 -26 -9 -46 0 -66Z" fill="url(#cabeza)" stroke="#B97A22" stroke-width="1.5"/>
-                <ellipse cx="-17" cy="-19" rx="3.5" ry="8.5" fill="#fff" fill-opacity=".8" transform="rotate(-28 -17 -19)"/>
-                <ellipse cx="-21" cy="10" rx="6" ry="3.4" fill="#ff6e6e" fill-opacity=".55"/><ellipse cx="21" cy="10" rx="6" ry="3.4" fill="#ff6e6e" fill-opacity=".55"/>
-                <g class="cejas" stroke="#3a2410" stroke-width="2.4" fill="none"><path d="M-17 -16Q-11 -20 -5 -16"/><path d="M7 -16Q13 -20 19 -16"/></g>
-                <g fill="#fff"><ellipse cx="-11" cy="-4" rx="7" ry="8.5"/><ellipse cx="13" cy="-4" rx="7" ry="8.5"/></g>
-                <g class="mirada">
-                  <g fill="#1a120c"><ellipse class="ojo" cx="-10" cy="-3" rx="4.4" ry="5.4"/><ellipse class="ojo" cx="14" cy="-3" rx="4.4" ry="5.4"/></g>
-                  <g fill="#fff"><circle cx="-11.6" cy="-5.2" r="1.7"/><circle cx="12.4" cy="-5.2" r="1.7"/></g>
-                </g>
-                <g class="boca"><path d="M-9 9Q1 9 11 9Q10 22 1 22Q-8 22 -9 9Z" fill="#5a1020" stroke="#3a2410" stroke-width="1.4"/><path d="M-4 18Q1 15 6 18Q4 21 1 21Q-3 21 -4 18Z" fill="#ff6b7a"/></g>
-              </g></g>
-            </g>
-          </svg>
-          <p class="globo" id="goutiTxt">¡Hola! Te presento <b>Yara</b></p>
-        </div>
-        <div class="ficha">
-          <div id="fichaBody" aria-live="polite"></div>
-          <div class="heronav">
-            <button type="button" class="flecha" data-heronav="-1" aria-label="Perfume anterior">‹</button>
-            <div class="picker" id="picker" role="group" aria-label="Elige un perfume"></div>
-            <button type="button" class="flecha" data-heronav="1" aria-label="Perfume siguiente">›</button>
-          </div>
-        </div>
+      <div class="ey">Gouttes Parfum · Chihuahua</div>
+      <h1>El lujo, <i>gota a gota</i></h1>
+      <p class="lead">Perfumes árabes y de diseñador originales, en su frasco completo de 100 ml. Entrega en Chihuahua.</p>
+      <div class="ctas">
+        <a class="btn oro" href="#perfumes">Ver perfumes</a>
+        <a class="btn" href="#probar">¿Quieres probarlos primero?</a>
       </div>
     </div>
-    <a class="barra-cat" href="#catalogo">Catálogo <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <div class="vitrina" aria-hidden="true"><div class="repisa" id="repisa"></div><div class="cristal"></div><div class="base"></div></div>
+    <div class="wrap">
+      <div class="sellos">
+        <div><b>100% original</b><span>Nunca rellenos ni imitaciones</span></div>
+        <div><b id="desdeFrasco">Frasco 100 ml</b><span>Precio del frasco completo</span></div>
+        <div><b>Paga al recibir</b><span>Efectivo o transferencia</span></div>
+        <div><b>Chihuahua</b><span>Punto medio o a domicilio</span></div>
+      </div>
+    </div>
   </section>
 
-  <section id="catalogo">
+  <section id="perfumes">
     <div class="wrap">
       <div class="head">
-        <div>
-          <h2>Catálogo</h2>
-          <p>Decants para probar o el frasco completo. Agrégalos a tu pedido; al final lo envías por WhatsApp y te confirmamos.</p>
-        </div>
+        <div class="ey">Frasco completo · 100 ml</div>
+        <h2>Nuestros perfumes</h2>
         <div class="filtros">
-        <div class="lineas" id="lineas" role="group" aria-label="Árabes o de diseñador" hidden>
-          <button type="button" data-linea="Todos" aria-pressed="true">Todos</button>
-          <button type="button" data-linea="Árabe" aria-pressed="false">Árabes</button>
-          <button type="button" data-linea="Diseñador" aria-pressed="false">Diseñador</button>
-        </div>
-        <div class="filters" role="group" aria-label="Filtrar perfumes">
-          <button class="chip" type="button" data-filter="Todos" aria-pressed="true">Todos</button>
-          <button class="chip" type="button" data-filter="Mujer" aria-pressed="false">Mujer</button>
-          <button class="chip" type="button" data-filter="Hombre" aria-pressed="false">Hombre</button>
-          <button class="chip" type="button" data-filter="Dulces" aria-pressed="false">Dulces</button>
-          <button class="chip" type="button" data-filter="Frescos" aria-pressed="false">Frescos</button>
-        </div>
-        </div>
-      </div>
-      <div class="shop">
-        <div class="cat">
-          <div class="sub" id="decants"><h3>Decants</h3><p>5 ml o 10 ml, para probar antes del frasco.</p></div>
-          <div class="grid" id="grid"></div>
-          <div class="sub" id="frascos"><h3>Frascos completos</h3><span class="tagsold" id="frascosTag" hidden>Agotado</span><p>El perfume tal cual, en su presentación original de 100 ml.</p></div>
-          <div class="grid" id="bottles"></div>
-          <p class="bottles-note" id="bottlesNote">Frascos sujetos a existencia. Te confirmamos disponibilidad por WhatsApp antes de pagar.</p>
-        </div>
-        <aside class="order" id="pedido" aria-label="Tu pedido">
-          <button type="button" class="order-head" id="orderHead" aria-expanded="false" aria-controls="orderBody">
-            <span class="t">Tu pedido</span><span class="c" id="orderCount">0 piezas</span><span class="mt" id="totalMini">$0</span>
-          </button>
-          <div class="order-body" id="orderBody">
-            <button type="button" class="order-close" id="orderClose" aria-label="Cerrar tu pedido">Cerrar <span aria-hidden="true">✕</span></button>
-            <p class="aviso-pedido" id="avisoPedido" role="status" hidden></p>
-            <ul id="orderList"></ul>
-            <p class="empty" id="emptyMsg">Aún no agregas nada. Elige un perfume del catálogo.</p>
-            <div class="total"><span>Total</span><span id="total">$0</span></div>
-            <a class="btn amber" id="waBtn" href="#" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
-            <p class="note" id="waNote">Te abrimos WhatsApp con tu pedido escrito. Pagas al confirmar.</p>
+          <div class="lineas" id="lineas" role="group" aria-label="Árabes o de diseñador" hidden>
+            <button type="button" data-linea="Todos" aria-pressed="true">Todos</button>
+            <button type="button" data-linea="Árabe" aria-pressed="false">Árabes</button>
+            <button type="button" data-linea="Diseñador" aria-pressed="false">Diseñador</button>
           </div>
-        </aside>
+          <div class="filters" role="group" aria-label="Filtrar perfumes">
+            <button class="chip" type="button" data-filter="Todos" aria-pressed="true">Todos</button>
+            <button class="chip" type="button" data-filter="Mujer" aria-pressed="false">Para ella</button>
+            <button class="chip" type="button" data-filter="Hombre" aria-pressed="false">Para él</button>
+            <button class="chip" type="button" data-filter="Dulces" aria-pressed="false">Dulces</button>
+            <button class="chip" type="button" data-filter="Frescos" aria-pressed="false">Frescos</button>
+          </div>
+        </div>
       </div>
+      <div class="frascos" id="bottles"></div>
+      <p class="nota-frascos" id="bottlesNote">Los perfumes marcados <b style="color:var(--oro);font-weight:500">Sobre pedido</b> los conseguimos para ti. Te confirmamos el tiempo de entrega por WhatsApp antes de pagar.</p>
     </div>
   </section>
 
-  <section id="kits" class="dark pattern" hidden>
+  <section id="probar" class="probar">
     <div class="wrap">
-      <div class="head">
+      <div class="intro">
         <div>
-          <h2>Kits de regalo</h2>
-          <p>Cada kit va en una caja lista para regalar, con una tarjeta de notas olfativas de cada perfume.</p>
+          <div class="ey">Decants · 5 y 10 ml</div>
+          <h2>¿Quieres <i>probarlos</i> primero?</h2>
+          <p>Te llenamos un decant del mismo frasco original para que lo uses unos días en tu piel. Si te enamora, ya sabes cuál frasco llevarte.</p>
+          <div class="datos">
+            <div><b id="desdeDecant">5 ml</b>desde, decant de 5 ml</div>
+            <div><b>~50</b>atomizaciones</div>
+            <div><b>3–4</b>semanas de uso</div>
+          </div>
+          <a class="btn oro" href="#decants">Ver decants</a>
         </div>
+        <div class="collage" id="collage" hidden></div>
       </div>
+      <div id="decants"></div>
+      <div class="decants" id="grid"></div>
+    </div>
+  </section>
+
+  <section id="kits" hidden>
+    <div class="wrap">
+      <div class="head"><div class="ey">Para regalar</div><h2>Kits de regalo</h2></div>
       <div class="kits" id="kits-list"></div>
     </div>
   </section>
 
-  <section id="como-comprar">
+  <section id="como-comprar" class="pasos">
     <div class="wrap">
-      <div class="head"><div><h2>Cómo comprar</h2></div></div>
+      <div class="head"><div class="ey">Así de fácil</div><h2>Cómo comprar</h2></div>
       <div class="steps">
-        <div class="step"><div class="n">1</div><h3>Arma tu pedido</h3><p>Elige tus perfumes en esta página.</p></div>
-        <div class="step"><div class="n">2</div><h3>Envíalo por WhatsApp</h3><p>El botón escribe el mensaje por ti. Te confirmamos disponibilidad y total.</p></div>
-        <div class="step"><div class="n">3</div><h3>Paga</h3><p>Transferencia, depósito o efectivo al entregar.</p></div>
-        <div class="step"><div class="n">4</div><h3>Recíbelo</h3><p>Te lo entregamos en un punto medio en Chihuahua, o en tu domicilio con un costo extra según tu zona.</p></div>
+        <div class="step"><div class="n">I</div><h3>Arma tu pedido</h3><p>Elige tus perfumes o decants en esta página.</p></div>
+        <div class="step"><div class="n">II</div><h3>Envíalo por WhatsApp</h3><p>El botón escribe el mensaje por ti. Te confirmamos disponibilidad y total.</p></div>
+        <div class="step"><div class="n">III</div><h3>Paga</h3><p>Transferencia, depósito o efectivo al entregar.</p></div>
+        <div class="step"><div class="n">IV</div><h3>Recíbelo</h3><p>En un punto medio en Chihuahua, o en tu domicilio con un costo extra según tu zona.</p></div>
       </div>
     </div>
   </section>
@@ -580,14 +402,15 @@ footer .logo{margin:0;color:var(--arena)}
   <section id="preguntas" class="faq">
     <div class="wrap">
       <aside>
+        <div class="ey">Dudas</div>
         <h2>Preguntas frecuentes</h2>
         <p>¿Tienes otra duda? Escríbenos por WhatsApp y te contestamos.</p>
       </aside>
       <div>
+        <details><summary>¿Los perfumes son originales?</summary><p>Sí. Vendemos el frasco original de la marca y los decants se llenan de ese mismo frasco. Nunca rellenos ni imitaciones.</p></details>
+        <details><summary>¿Qué significa «sobre pedido»?</summary><p>Que ahorita no lo tenemos en existencia, pero lo conseguimos para ti. Al recibir tu pedido te confirmamos por WhatsApp el tiempo de entrega antes de que pagues.</p></details>
         <details><summary>¿Qué es un decant?</summary><p>Es una porción de un perfume, pasada de su frasco a un atomizador de vidrio más pequeño. Es el mismo perfume, en menos cantidad.</p></details>
         <details><summary>¿Cuánto me dura un decant de 5 ml?</summary><p>Un decant de 5 ml da alrededor de 50 atomizaciones. Con 2 o 3 al día te dura de 3 a 4 semanas.</p></details>
-        <details><summary>¿Tienen decants de 10 ml?</summary><p>Por ahora están agotados. Mientras, puedes pedir el de 5 ml de cualquier perfume del catálogo.</p></details>
-        <details><summary>¿También venden el frasco completo?</summary><p>Sí, pero por ahora están agotados. Escríbenos por WhatsApp y te avisamos cuando vuelvan.</p></details>
         <details><summary>¿Huele igual que el frasco completo?</summary><p>Sí. Sale del mismo frasco. Guárdalo lejos del sol y del calor para que se conserve igual.</p></details>
         <details><summary>¿Puedo pedir un perfume que no está en el catálogo?</summary><p>Sí. Escríbenos cuál buscas y te decimos si lo podemos conseguir.</p></details>
       </div>
@@ -595,14 +418,26 @@ footer .logo{margin:0;color:var(--arena)}
   </section>
 </main>
 
-<footer class="pattern">
-  <div class="wrap" style="flex-direction:column;align-items:flex-start">
-    <p class="wordmark" aria-hidden="true"><svg viewBox="0 0 100 124"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="none" stroke="#D9984F" stroke-width="5"/><path d="M50 50 C50 50 34 72 34 84 a16 16 0 0 0 32 0 C66 72 50 50 50 50 Z" fill="#D9984F"/></svg>GOUTTES</p>
+<aside class="order" id="pedido" aria-label="Tu pedido">
+  <button type="button" class="order-head" id="orderHead" aria-expanded="false" aria-controls="orderBody">
+    <span class="t">Tu pedido</span><span class="c" id="orderCount">0 piezas</span><span class="mt num" id="totalMini">$0</span>
+  </button>
+  <div class="order-body" id="orderBody">
+    <button type="button" class="order-close" id="orderClose" aria-label="Cerrar tu pedido">Cerrar <span aria-hidden="true">✕</span></button>
+    <p class="aviso-pedido" id="avisoPedido" role="status" hidden></p>
+    <ul id="orderList"></ul>
+    <p class="empty" id="emptyMsg">Aún no agregas nada. Elige un perfume o un decant.</p>
+    <div class="total"><span>Total</span><span id="total">$0</span></div>
+    <a class="btn oro" id="waBtn" href="#" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
+    <p class="note" id="waNote">Te abrimos WhatsApp con tu pedido escrito. Pagas al confirmar.</p>
   </div>
+</aside>
+
+<footer>
   <div class="wrap">
-    <span class="logo" style="display:none"><svg width="20" height="25" viewBox="0 0 100 124" aria-hidden="true"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z" fill="none" stroke="#D9984F" stroke-width="6"/><path d="M50 50 C50 50 34 72 34 84 a16 16 0 0 0 32 0 C66 72 50 50 50 50 Z" fill="#D9984F"/></svg><span class="name">GOUTTES</span><span class="city">CUU</span></span>
-    <span>Goutte à goutte, desde Chihuahua, Chih.</span>
-    <span>Somos revendedores independientes. Las marcas mencionadas pertenecen a sus dueños.</span>
+    <span class="logo">GOUTTES</span>
+    <p>Goutte à goutte, desde Chihuahua, Chih.</p>
+    <p>Somos revendedores independientes. Las marcas mencionadas pertenecen a sus dueños.</p>
   </div>
 </footer>
 <a class="wa-float" id="waFloat" href="#" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
@@ -699,6 +534,18 @@ function revisarPedido(){
     const [id, kind] = k.split("-");
     if(!STOCK[id]) continue;
     const max = stockOf(id, kind === "frasco" ? "frasco" : Number(kind));
+    /* Frasco sin existencia: no se quita, se queda como «sobre pedido». Si ya hay, se vende normal. */
+    if(kind === "frasco"){
+      const p = PRODUCTS.find(x => x.id === id), nombre = `Perfume ${p ? p.name : id} 100 ml`;
+      if(max <= 0){
+        if(!v.sobrePedido) cambios.push(`${v.label} se agotó; lo dejamos como sobre pedido`);
+        v.sobrePedido = true; v.max = Infinity; v.label = nombre + " (sobre pedido)";
+      } else {
+        v.sobrePedido = false; v.max = max; v.label = nombre;
+        if(v.qty > max){ v.qty = max; cambios.push(`De ${nombre} solo hay ${max} en existencia, ajustamos tu pedido`); }
+      }
+      continue;
+    }
     v.max = max;
     if(max <= 0){ order.delete(k); cambios.push(`${v.label} se agotó y lo quitamos de tu pedido`); }
     else if(v.qty > max){ v.qty = max; cambios.push(`De ${v.label} solo quedan ${max}, ajustamos tu pedido`); }
@@ -724,7 +571,7 @@ function loadInventory(primera){
       applyInventory(data);
       if(primera) for(const id of Object.keys(chosen)) delete chosen[id];
       const cambios = revisarPedido();
-      heroIdx = Math.max(0, Math.min(heroIdx, DECANTS().length - 1)); renderPicker(); showHero(heroIdx); renderGrid(); renderBottles(); renderKits(); renderOrder();
+      renderVitrina(); renderProbar(); renderGrid(); renderBottles(); renderKits(); renderOrder();
       if(cambios.length) avisarPedido(cambios);
       return cambios;
     })
@@ -780,49 +627,96 @@ function pyrHTML(p){
   const L = ["Salida","Corazón","Fondo"], S = [9,12,15];
   return `<ul class="pyr">${p.pyr.map((n,i) => `<li>${DROPI(p.liq,S[i])}<b>${L[i]}</b><span>${n}</span></li>`).join("")}</ul>`;
 }
-let heroIdx = 0, heroTimer = null;
-/* Gouti presenta el perfume: cambia el frasco, el globo de texto y da un brinquito */
-function presentaGouti(p){
-  const foto = document.getElementById("goutiFoto"), globo = document.getElementById("goutiTxt"), gouti = document.querySelector(".gouti");
-  const nombre = p.name.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  const gota = document.getElementById("goutiGota");
-  /* Si un perfume nuevo aún no tiene foto, Gouti presenta una gota de su color */
-  if(p.img) foto.setAttribute("href", p.img);
-  foto.setAttribute("visibility", p.img ? "visible" : "hidden");
-  gota.setAttribute("visibility", p.img ? "hidden" : "visible"); gota.setAttribute("fill", p.liq);
-  globo.innerHTML = `¡Hola! Te presento <b>${nombre}</b>`;
-  [foto, globo, gouti].forEach(el => { el.classList.remove("pop", "presenta"); void el.getBoundingClientRect(); });
-  foto.classList.add("pop"); globo.classList.add("pop"); gouti.classList.add("presenta");
+/* Fotos de producto sin fondo: las fotos vienen con fondo blanco; aquí se recorta ese blanco
+   (solo el que toca la orilla, para no comerse etiquetas blancas) y el frasco queda flotando en lo oscuro.
+   Si la foto no tiene fondo blanco (por ejemplo una foto real), se muestra tal cual. */
+const RECORTE = {}, RECORTANDO = {};
+function recortar(src){
+  if(RECORTANDO[src]) return RECORTANDO[src];
+  return RECORTANDO[src] = new Promise(res => {
+    const im = new Image();
+    im.crossOrigin = "anonymous";
+    im.onload = () => {
+      try{
+        const k = Math.min(1, 700 / Math.max(im.naturalWidth, im.naturalHeight));
+        const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+        const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        const cx = cv.getContext("2d"); cx.drawImage(im, 0, 0, w, h);
+        const d = cx.getImageData(0, 0, w, h), px = d.data, n = w * h;
+        const blanco = i => { const r = px[i*4], g = px[i*4+1], b = px[i*4+2]; return Math.min(r, g, b) > 232 && Math.max(r, g, b) - Math.min(r, g, b) < 18; };
+        const fondo = new Uint8Array(n), pila = [];
+        const mete = i => { if(!fondo[i] && blanco(i)){ fondo[i] = 1; pila.push(i); } };
+        for(let x = 0; x < w; x++){ mete(x); mete((h-1)*w + x); }
+        for(let y = 0; y < h; y++){ mete(y*w); mete(y*w + w-1); }
+        while(pila.length){
+          const i = pila.pop(), x = i % w;
+          if(x > 0) mete(i-1); if(x < w-1) mete(i+1); if(i >= w) mete(i-w); if(i < n-w) mete(i+w);
+        }
+        let cuantos = 0; for(let i = 0; i < n; i++) cuantos += fondo[i];
+        if(cuantos < n * .04){ res(null); return; }
+        let x0 = w, y0 = h, x1 = 0, y1 = 0;
+        for(let i = 0; i < n; i++){
+          const x = i % w, y = (i - x) / w;
+          if(fondo[i]){ px[i*4+3] = 0; continue; }
+          /* orilla suave: el borde que toca el fondo se vuelve medio transparente si es claro */
+          const borde = (x > 0 && fondo[i-1]) || (x < w-1 && fondo[i+1]) || (i >= w && fondo[i-w]) || (i < n-w && fondo[i+w]);
+          if(borde){ const m = Math.min(px[i*4], px[i*4+1], px[i*4+2]); px[i*4+3] = Math.min(255, (255 - m) * 5 + 60); }
+          if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y;
+        }
+        if(x1 <= x0 || y1 <= y0){ res(null); return; }
+        cx.putImageData(d, 0, 0);
+        const out = document.createElement("canvas"); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+        out.getContext("2d").drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+        out.toBlob(b => res(b ? (RECORTE[src] = URL.createObjectURL(b)) : null), "image/png");
+      }catch(e){ res(null); }
+    };
+    im.onerror = () => res(null);
+    im.src = src;
+  });
 }
-function renderPicker(){
-  document.getElementById("picker").innerHTML = DECANTS().map((p,i) => `<button type="button" data-hero="${i}" aria-pressed="${i===heroIdx}" aria-label="${p.name}"></button>`).join("");
+/* <img class="pc" data-src="..."> : se muestra cuando ya está recortada */
+function fotoProducto(p, alt){
+  const s = p.img.replace(/"/g, "");
+  return RECORTE[s] ? `<img class="pc ok" src="${RECORTE[s]}" data-src="${s}" alt="${alt}">` : `<img class="pc" data-src="${s}" alt="${alt}">`;
 }
-function showHero(i){
-  heroIdx = i; const p = DECANTS()[i]; if(!p) return;
-  presentaGouti(p);
-  document.querySelectorAll("#picker button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.hero) === i));
-  const fb = document.getElementById("fichaBody");
-  fb.innerHTML = `<h3>${p.name}<small>${p.house}</small></h3>
-    <p style="margin:6px 0 12px;font-size:.86rem;color:#9E988A">${esDis(p) ? `Original de <span style="color:var(--arena)">${p.house}</span>` : p.insp ? `Inspirado en <span style="color:var(--arena)">${p.insp}</span>` : (p.fam || "")}</p>
-    <ul class="notas">${p.pyr.map((n,k) => n ? `<li><b>${["Salida","Corazón","Fondo"][k]}</b><span>${n}</span></li>` : "").join("")}</ul>
-    <div class="row" style="margin-top:16px"><span class="from num"><small>5 ml</small>${money(p.p[5])}</span>
-    ${stockOf(p.id, 5) > 0 ? `<button type="button" class="btn amber" data-add="${p.id}" data-fixed="5">Agregar 5 ml</button>` : `<button type="button" class="btn amber" disabled>Agotado</button>`}</div>`;
-  fb.classList.remove("entra"); void fb.offsetWidth; fb.classList.add("entra");
-}
-function startHero(){
-  clearInterval(heroTimer);
-  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  heroTimer = setInterval(() => showHero((heroIdx + 1) % DECANTS().length), 6000);
+function revelaFotos(){
+  document.querySelectorAll("img.pc:not(.ok)").forEach(img => {
+    if(img.dataset.pidiendo) return;
+    img.dataset.pidiendo = "1";
+    const s = img.dataset.src;
+    recortar(s).then(u => {
+      if(u) img.src = u; else { img.src = s; img.classList.add("raw"); }
+      const listo = () => img.classList.add("ok");
+      if(img.complete && img.naturalWidth) listo(); else { img.onload = listo; img.onerror = listo; }
+    });
+  });
 }
 
-function renderShelf(){
-  const pref = ["hawas","odyssey","khamrah","nebras","yara"], heights = [150,190,230,190,150];
-  const vis = DECANTS(), order5 = pref.filter(id => vis.some(p => p.id === id));
-  for(const p of vis) if(order5.length < 5 && !order5.includes(p.id)) order5.push(p.id);
-  document.getElementById("shelf").innerHTML = order5.map((id,i) => {
-    const p = PRODUCTS.find(x => x.id === id);
-    return `<figure>${vialSVG(p.liq, LEVEL[10], heights[i], true, .15*i)}<figcaption>${p.name.replace(" Homme White","")}</figcaption></figure>`;
-  }).join("");
+/* Portada: vitrina con hasta 5 frascos. Primero los que tienes en existencia. */
+function renderVitrina(){
+  const con = VISIBLES().filter(p => p.img && FRASCO[p.id]);
+  con.sort((a, b) => (stockOf(b.id, "frasco") > 0) - (stockOf(a.id, "frasco") > 0));
+  const cinco = con.slice(0, 5);
+  /* el central es el más grande */
+  const orden = [3, 1, 0, 2, 4].map(i => cinco[i]).filter(Boolean);
+  const tam = orden.length >= 5 ? ["s","m","l","m","s"] : orden.length === 4 ? ["m","l","l","m"] : orden.length === 3 ? ["m","l","m"] : orden.map(() => "l");
+  document.getElementById("repisa").innerHTML = orden.map((p, i) => `<a class="${tam[i]}" href="#frasco-${p.id}" tabindex="-1">${fotoProducto(p, "")}</a>`).join("");
+  const precios = Object.entries(FRASCO).filter(([id]) => { const p = PRODUCTS.find(x => x.id === id); return p && !p.oculto; }).map(([, v]) => v).filter(v => v > 0);
+  document.getElementById("desdeFrasco").textContent = precios.length ? "Desde " + money(Math.min(...precios)) : "Frasco 100 ml";
+  const d5 = DECANTS().map(p => p.p[5]).filter(v => v > 0);
+  document.getElementById("desdeDecant").textContent = d5.length ? money(Math.min(...d5)) : "5 ml";
+  revelaFotos();
+}
+/* ¿Quieres probarlos? Collage con las fotos reales de los decants */
+function renderProbar(){
+  const reales = DECANTS().filter(p => p.img2).slice(0, 3);
+  const box = document.getElementById("collage");
+  box.hidden = !reales.length;
+  if(!reales.length) return;
+  const fig = (p, cap) => `<figure><img src="${p.img2}" alt="Decant de ${p.name} junto a su frasco" loading="lazy">${cap ? `<figcaption>Foto real · ${p.name} 5 ml</figcaption>` : ""}</figure>`;
+  box.innerHTML = reales.length === 1 ? fig(reales[0], true)
+    : fig(reales[0], true) + `<div class="col">${reales.slice(1).map(p => fig(p, false)).join("")}</div>`;
+  box.style.gridTemplateColumns = reales.length === 1 ? "1fr" : "";
 }
 
 const esDis = p => p.linea === "Diseñador";
@@ -858,56 +752,52 @@ function renderGrid(){
   g.innerHTML = DECANTS().filter(match).map(p => {
     if(!chosen[p.id]) chosen[p.id] = (stockOf(p.id, 5) > 0 || stockOf(p.id, 10) <= 0) ? 5 : 10;
     const ml = chosen[p.id];
+    const foto = p.img2
+      ? `<img class="photo" src="${p.img2}" alt="Decant de ${p.name} junto a su frasco" loading="lazy">`
+      : p.img ? fotoProducto(p, `Caja y frasco de ${p.name} de ${p.house}`) : vialSVG(p.liq, LEVEL[ml], 170, true);
     return `<article class="card" id="card-${p.id}">
-      <div class="top-part">
-        ${p.img
-          ? `<div class="stage has-img${p.img2 ? " has-alt" : ""}">${esDis(p) ? `<span class="dis">Diseñador</span>` : ""}<img class="photo" src="${p.img}" alt="Caja y frasco de ${p.name} de ${p.house}">${p.img2 ? `<img class="photo photo-alt" src="${p.img2}" alt="Decant de ${p.name} junto a su frasco">` : ""}</div>`
-          : `<div class="stage" style="background:linear-gradient(180deg,${tint(p.liq,.10)},${tint(p.liq,.30)})">${esDis(p) ? `<span class="dis">Diseñador</span>` : ""}${vialSVG(p.liq, LEVEL[ml], 190, false)}</div>`}
-        <div class="body-top">
-          <h3>${p.name}</h3>
-          <p class="occ"><b>Ideal para</b> ${listJoin(p.occ)}.</p>
-          ${stockNote(p.id)}
-          <button type="button" class="more" data-more="${p.id}" aria-expanded="false">Ver notas</button>
-        </div>
-        <div class="info" id="info-${p.id}"><div class="info-in">
-          <span class="i-house">${p.house} · Para ${p.tag.toLowerCase()} · <i>${p.fam}</i></span>
-          ${esDis(p) ? `<p class="i-insp"><b>Original</b>Perfume original de ${p.house}, decantado de su frasco.</p>` : p.insp ? `<p class="i-insp"><b>Inspirado en</b>${p.insp}</p>` : ""}
-          ${pyrHTML(p)}
-        </div></div>
+      <div class="stage">${esDis(p) ? `<span class="dis">Diseñador</span>` : ""}${foto}</div>
+      <h3>${p.name}</h3>
+      <p class="occ">${p.house}${p.fam ? ` · ${p.fam}` : ""}</p>
+      ${stockNote(p.id)}
+      <button type="button" class="more" data-more="${p.id}" aria-expanded="false">Ver notas</button>
+      <div class="info" id="info-${p.id}">
+        <span class="i-house">Ideal para ${listJoin(p.occ)}</span>
+        ${esDis(p) ? `<p class="i-insp"><b>Original</b>Perfume original de ${p.house}, decantado de su frasco.</p>` : p.insp ? `<p class="i-insp"><b>Inspirado en</b>${p.insp}</p>` : ""}
+        ${pyrHTML(p)}
       </div>
       <div class="buy">
         <div class="sizes" role="group" aria-label="Tamaño de ${p.name}">
-          ${[5,10].map(m => { const off = stockOf(p.id, m) <= 0; return `<button type="button" class="size" data-id="${p.id}" data-ml="${m}" aria-pressed="${ml===m}"${off?" disabled":""}><span class="p">${money(p.p[m])}</span><span class="m">${m} ml${off ? " · agotado" : (m===10 ? " · sobre pedido" : "")}</span></button>`; }).join("")}
+          ${[5,10].map(m => { const off = stockOf(p.id, m) <= 0; return `<button type="button" class="size" data-id="${p.id}" data-ml="${m}" aria-pressed="${ml===m}"${off?" disabled":""}><span class="p">${money(p.p[m])}</span><span class="m">${m} ml${off ? " · agotado" : ""}</span></button>`; }).join("")}
         </div>
-        <button type="button" class="btn ink add" data-add="${p.id}"${stockOf(p.id, ml) > 0 ? "" : " disabled"}>${stockOf(p.id, ml) > 0 ? `Agregar ${ml} ml` : "Agotado"}</button>
+        <button type="button" class="btn oro add" data-add="${p.id}"${stockOf(p.id, ml) > 0 ? "" : " disabled"}>${stockOf(p.id, ml) > 0 ? `Agregar ${ml} ml` : "Agotado"}</button>
       </div>
     </article>`;
-  }).join("") || (busqueda ? `<p class="sin-resultados">No encontramos perfumes con “${document.getElementById("buscar").value.replace(/[&<>"]/g, "")}”. Prueba con otra palabra o escríbenos por WhatsApp.</p>` : "");
+  }).join("") || (busqueda ? `<p class="sin-resultados">No encontramos decants con “${document.getElementById("buscar").value.replace(/[&<>"]/g, "")}”.</p>` : "");
+  revelaFotos();
 }
 
+/* Frascos completos. Si no hay existencia se ofrece «Sobre pedido»; si hay, se vende normal. */
 function renderBottles(){
-  document.getElementById("frascosTag").hidden = !AGOTADO.frascos;
-  document.getElementById("bottlesNote").textContent = AGOTADO.frascos
-    ? "Por ahora los frascos completos están agotados. Escríbenos por WhatsApp y te avisamos cuando vuelvan."
-    : "Frascos sujetos a existencia. Te confirmamos disponibilidad por WhatsApp antes de pagar.";
-  document.getElementById("bottles").innerHTML = VISIBLES().filter(p => FRASCO[p.id] && match(p)).map(p => `<article class="card bottle${stockOf(p.id, "frasco") > 0 ? "" : " sold"}">
-      <div class="top-part">
-        ${p.img
-          ? `<div class="stage has-img">${esDis(p) ? `<span class="dis">Diseñador</span>` : ""}<span class="who">${p.tag}</span><img class="photo" src="${p.img}" alt="Frasco completo de ${p.name} de ${p.house}"></div>`
-          : `<div class="stage" style="background:linear-gradient(180deg,${tint(p.liq,.10)},${tint(p.liq,.30)})">${vialSVG(p.liq, LEVEL[10], 190, false)}</div>`}
-        <div class="body-top">
-          <h3>${p.name}</h3>
-          <p class="occ">${p.house} · <i>${p.fam}</i></p>
-          ${esDis(p) ? `<p class="occ"><b>Original</b> de ${p.house}</p>` : p.insp ? `<p class="occ"><b>Inspirado en</b> ${p.insp}</p>` : ""}
-        </div>
-      </div>
-      <div class="buy">
-        <div class="bprice"><span class="p num">${money(FRASCO[p.id])}</span><span class="m">Frasco completo · 100 ml</span></div>
-        ${stockOf(p.id, "frasco") <= 0
-          ? `<button type="button" class="btn ink add" disabled>Agotado</button>`
-          : `<button type="button" class="btn ink add" data-bottle="${p.id}">Agregar frasco</button>`}
-      </div>
-    </article>`).join("");
+  document.getElementById("bottles").innerHTML = VISIBLES().filter(p => FRASCO[p.id] && match(p)).map(p => {
+    const hay = stockOf(p.id, "frasco") > 0;
+    const prueba = p.decants !== false && (stockOf(p.id, 5) > 0 || stockOf(p.id, 10) > 0);
+    return `<article class="frasco" id="frasco-${p.id}">
+      <div class="ph">${hay ? "" : `<span class="etq sp">Sobre pedido</span>`}${esDis(p) ? `<span class="etq" style="top:${hay ? 6 : 34}px">Diseñador</span>` : ""}
+        ${p.img ? fotoProducto(p, `Frasco completo de ${p.name} de ${p.house}`) : vialSVG(p.liq, LEVEL[10], 170, true)}</div>
+      <div class="ped"></div><div class="ped2"></div>
+      <span class="casa">${p.house}</span>
+      <h3>${p.name}</h3>
+      ${p.fam ? `<div class="fam">${p.fam}</div>` : ""}
+      ${esDis(p) ? `<div class="insp">Original de ${p.house}</div>` : p.insp ? `<div class="insp">Inspirado en ${p.insp}</div>` : ""}
+      <div class="precio num"><b>${money(FRASCO[p.id])}</b>100 ML</div>
+      <button type="button" class="linkbtn" data-bottle="${p.id}">${hay ? "Agregar frasco" : "Pedir sobre pedido"}</button>
+      ${prueba ? `<span class="prueba">o <a href="#card-${p.id}">pruébalo desde ${money(p.p[5] || p.p[10])}</a></span>` : ""}
+    </article>`;
+  }).join("") || (busqueda ? `<p class="sin-resultados">No encontramos perfumes con “${document.getElementById("buscar").value.replace(/[&<>"]/g, "")}”. Prueba con otra palabra o escríbenos por WhatsApp.</p>` : "");
+  const algunoSP = VISIBLES().some(p => FRASCO[p.id] && stockOf(p.id, "frasco") <= 0);
+  document.getElementById("bottlesNote").hidden = !algunoSP;
+  revelaFotos();
 }
 
 function setSize(id, ml){
@@ -1000,7 +890,8 @@ function renderOrder(){
     : "Falta configurar el número de WhatsApp de la tienda.";
 }
 
-const mobile = () => window.matchMedia("(max-width:1000px)").matches;
+/* El pedido es una barra abajo que se abre como panel, en celular y en compu */
+const mobile = () => true;
 /* Antes de abrir WhatsApp revisa otra vez las existencias. Si algo se agotó, no envía y avisa. */
 document.getElementById("waBtn").addEventListener("click", async e => {
   const btn = e.currentTarget;
@@ -1030,7 +921,7 @@ document.getElementById("orderClose").addEventListener("click", () => {
 /* Lupa de búsqueda: filtra el catálogo mientras escribes */
 (() => {
   const btn = document.getElementById("lupaBtn"), panel = document.getElementById("buscador"), input = document.getElementById("buscar");
-  const irAlCatalogo = () => { const c = document.getElementById("decants"); window.scrollTo({top: c.getBoundingClientRect().top + scrollY - document.querySelector("header.top").offsetHeight - 8, behavior: "smooth"}); };
+  const irAlCatalogo = () => { const c = document.getElementById("perfumes"); window.scrollTo({top: c.getBoundingClientRect().top + scrollY - document.querySelector("header.top").offsetHeight - 8, behavior: "smooth"}); };
   const abrir = abre => { panel.hidden = !abre; btn.setAttribute("aria-expanded", abre); if(abre) input.focus(); else if(input.value){ input.value = ""; busqueda = ""; renderGrid(); renderBottles(); } };
   btn.addEventListener("click", () => abrir(panel.hidden));
   document.getElementById("cerrarBusca").addEventListener("click", () => abrir(false));
@@ -1056,12 +947,6 @@ document.addEventListener("click", e => {
     const c = document.getElementById("card-" + t.dataset.more), open = c.classList.toggle("open");
     t.setAttribute("aria-expanded", open); t.textContent = open ? "Cerrar" : "Ver notas"; return;
   }
-  if(t.dataset.hero){
-    showHero(Number(t.dataset.hero)); startHero(); return;
-  }
-  if(t.dataset.heronav){
-    const n = DECANTS().length; showHero((heroIdx + Number(t.dataset.heronav) + n) % n); startHero(); return;
-  }
   if(t.dataset.linea){
     linea = t.dataset.linea;
     document.querySelectorAll("#lineas button").forEach(b => b.setAttribute("aria-pressed", b === t));
@@ -1086,8 +971,9 @@ document.addEventListener("click", e => {
       setTimeout(() => { l.classList.remove("ripple"); void l.getBoundingClientRect(); l.classList.add("ripple"); }, 650);
     }
   } else if(t.dataset.bottle){
-    const p = PRODUCTS.find(x => x.id === t.dataset.bottle);
-    addLine(`${p.id}-frasco`, `Perfume ${p.name} 100 ml`, FRASCO[p.id], t, "frasco", stockOf(p.id, "frasco"));
+    const p = PRODUCTS.find(x => x.id === t.dataset.bottle), hay = stockOf(p.id, "frasco") > 0;
+    addLine(`${p.id}-frasco`, `Perfume ${p.name} 100 ml${hay ? "" : " (sobre pedido)"}`, FRASCO[p.id], t, "frasco", hay ? stockOf(p.id, "frasco") : Infinity);
+    const linea = order.get(`${p.id}-frasco`); if(linea) linea.sobrePedido = !hay;
   } else if(t.dataset.kit){
     const k = KITS.find(x => x.id === t.dataset.kit);
     if(k.options){
@@ -1106,12 +992,6 @@ document.addEventListener("click", e => {
     renderOrder();
   }
 });
-/* En celular: tocar la foto alterna entre caja y decant */
-document.addEventListener("click", e => {
-  if(!window.matchMedia("(hover:none)").matches) return;
-  const s = e.target.closest(".stage.has-alt");
-  if(s) s.classList.toggle("alt");
-});
 document.addEventListener("change", e => {
   if(e.target.dataset.sel){
     const k = KITS.find(x => x.id === e.target.dataset.sel);
@@ -1119,10 +999,8 @@ document.addEventListener("change", e => {
   }
 });
 
-renderPicker();
-showHero(0);
-startHero();
-new IntersectionObserver(([e]) => document.body.classList.toggle("en-portada", e.isIntersecting)).observe(document.querySelector(".barra-cat"));
+renderVitrina();
+renderProbar();
 renderGrid();
 renderBottles();
 renderKits();
