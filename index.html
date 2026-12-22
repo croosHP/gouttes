@@ -219,6 +219,7 @@ nav.main a[aria-current="page"]{color:var(--oro-claro)}
 .dh{position:relative;padding:0;overflow:hidden;isolation:isolate;touch-action:pan-y;--dh:clamp(540px,calc(100svh - 75px),860px);height:var(--dh);background:var(--negro)}
 .dh-lam{position:absolute;inset:0;color:#fff;opacity:0;visibility:hidden;transition:opacity .75s ease,visibility 0s .75s;--v5:calc(var(--dh)*.37);--v10:calc(var(--dh)*.455)}
 .dh-lam.claro{color:#2a1018}
+.dh.espera .dh-lam>:not(.dh-fondo){visibility:hidden}
 .dh-lam.ve{opacity:1;visibility:visible;transition:opacity .75s ease;z-index:1}
 .dh-fondo{position:absolute;inset:0;background:radial-gradient(ellipse 52% 72% at 70% 46%,var(--b),transparent 72%),linear-gradient(100deg,var(--a) 20%,color-mix(in srgb,var(--a) 72%,var(--b)))}
 .dh-lam.claro .dh-fondo{background:radial-gradient(ellipse 50% 70% at 70% 40%,#ffe9ee,transparent 70%),linear-gradient(105deg,var(--a),var(--b) 62%,#ef9db8)}
@@ -1393,6 +1394,8 @@ const DECANTS_UI = (() => {
   addEventListener("resize", () => { traza(); mira(); });
   /* al entrar directo a Decants, el frasco, los decants y los ingredientes llegan volando a su lugar */
   function llega(){
+    if(!caja.classList.contains("espera")) return;
+    caja.classList.remove("espera");
     const el = lams.querySelector(".ve"); if(!el || quieto) return;
     el.style.transition = "none"; el.classList.remove("ve"); void el.offsetWidth;
     el.querySelectorAll(".dh-o,.dh-txt>*,.dh-ing span").forEach(x => { x.style.transition = "none"; void x.offsetWidth; x.style.transition = ""; });
@@ -1751,7 +1754,8 @@ const CARGA = (() => {
   addEventListener("hashchange", ruta);
   if(cuerpo.classList.contains("v-decants")){
     pon(true); lleva(location.hash);
-    inventarioListo.then(DECANTS_UI.llega);
+    document.getElementById("decants").classList.add("espera"); // hasta que llegue el inventario, o 1.5 segundos
+    inventarioListo.then(DECANTS_UI.llega); setTimeout(DECANTS_UI.llega, 1500);
     /* el catálogo cambia de alto cuando llega el inventario vivo */
     if(location.hash !== "#decants") inventarioListo.then(() => lleva(location.hash));
   }
