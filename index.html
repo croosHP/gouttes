@@ -65,7 +65,7 @@ header.top .buscador .wrap{display:flex;align-items:center;gap:12px;min-height:5
 .sin-resultados{grid-column:1/-1;color:var(--gris);text-align:center;padding:24px 0}
 
 /* ---------- Portada: escena animada ----------
-   Entrada (cada vez que carga): cae una gota dorada, toma la forma de un frasco al azar, un listón dorado lo enciende,
+   Entrada (cada vez que carga): al abrirse la gota de carga queda la gota del logo, toma la forma de un frasco al azar, un listón dorado lo enciende,
    baja el reflector, aparece GOUTTES PARFUM y los demás frascos se acomodan a los lados.
    Después queda como carrusel. Los tiempos están en ENTRADA, más abajo en el script. */
 .hero{position:relative;overflow:hidden;padding:0;--alto:clamp(400px,60svh,600px);--p:1;--sil:1;--foco:1;--luz:.6;--duna:1;--letras:1;--oroL:1}
@@ -102,7 +102,7 @@ header.top .buscador .wrap{display:flex;align-items:center;gap:12px;min-height:5
 .flecha.ant{left:28px}.flecha.sig{right:28px}
 .esc-info{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:30px;align-items:start;padding-top:30px;padding-bottom:54px;transition:opacity .8s,transform .8s}
 .lema h1{font-size:clamp(2.2rem,3.3vw,3.1rem)}
-.hero h1 i,.probar h2 i{color:var(--oro)}
+.hero h1 i{color:var(--oro)}
 .lema p,.prueba-col p{color:#ddd3c1;font-size:.88rem;margin:12px 0 0;max-width:34ch}
 .actual{text-align:center;min-height:238px;transition:opacity .25s}
 .actual.cambia{opacity:0}
@@ -163,20 +163,7 @@ img.pc.raw{border-radius:6px;filter:none}
 .prueba a{color:var(--oro);border-bottom:1px solid rgba(200,163,106,.35)}
 .nota-frascos{text-align:center;color:var(--gris);font-size:.82rem;margin:56px auto 0;max-width:60ch}
 
-/* ---------- ¿Quieres probarlos? (decants) ---------- */
-.probar{background:linear-gradient(180deg,#14110c,var(--negro) 60%);border-top:1px solid var(--linea)}
-.intro{display:grid;grid-template-columns:1fr 1.1fr;gap:6vw;align-items:center}
-.intro h2{font-size:clamp(2.6rem,5vw,4.2rem);margin-top:16px}
-.intro p{color:var(--gris);font-size:1.05rem;line-height:1.8;margin:22px 0 30px;max-width:46ch}
-.datos{display:flex;gap:34px;margin-bottom:34px}
-.datos div{font-size:.8rem;color:var(--gris);line-height:1.4}
-.datos b{display:block;font-family:var(--display);font-size:2rem;font-weight:400;color:var(--oro-claro);font-variant-numeric:lining-nums}
-.collage{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;height:460px}
-.collage[hidden]{display:none}
-.collage figure{margin:0;position:relative;border:1px solid var(--linea);padding:6px;min-height:0}
-.collage img{width:100%;height:100%;object-fit:cover;display:block}
-.collage .col{display:grid;gap:12px;grid-template-rows:1fr 1fr;min-height:0}
-.collage figcaption{position:absolute;left:18px;bottom:18px;background:rgba(11,10,9,.85);border:1px solid var(--linea);padding:7px 12px;font-size:.6rem;letter-spacing:.24em;text-transform:uppercase;color:var(--oro)}
+/* ---------- Catálogo de decants ---------- */
 .decants{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--linea);border-left:1px solid var(--linea)}
 .card{background:var(--negro);border-right:1px solid var(--linea);border-bottom:1px solid var(--linea);display:flex;flex-direction:column;padding:16px 16px 20px;position:relative}
 .card .stage{aspect-ratio:4/5;background:var(--negro-2);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
@@ -212,7 +199,7 @@ nav.main a[aria-current="page"]{color:var(--oro-claro)}
 
 /* ---------- Carga: la gota del logo se va llenando y luego se abre para dejar ver la página ---------- */
 .carga{position:fixed;inset:0;z-index:80;display:none;color:var(--oro-claro);touch-action:none}
-.carga.va,.arranca-decants .carga{display:block}
+.carga.va,.arranca .carga{display:block}
 .carga svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .carga .gota{transform:translate(50vw,44vh) scale(1.35)}
 .carga .fondo-g{fill:var(--negro)}
@@ -398,8 +385,6 @@ body:has(.order.open) .wa-float{display:none}
 /* ---------- Responsivo ---------- */
 @media (max-width:1000px){
   .frascos,.decants{grid-template-columns:repeat(3,1fr)}
-  .intro{grid-template-columns:1fr;gap:40px}
-  .collage{order:-1;height:360px}
   .steps{grid-template-columns:1fr 1fr;row-gap:40px}
   .faq .wrap{grid-template-columns:1fr;gap:20px}
 }
@@ -428,7 +413,6 @@ body:has(.order.open) .wa-float{display:none}
   .head{margin-bottom:40px}
   .lineas,.filters{gap:8px 16px}
   .filters button{letter-spacing:.14em}
-  .collage figcaption{left:12px;bottom:12px;font-size:.52rem;letter-spacing:.16em}
   .frascos{grid-template-columns:1fr 1fr;gap:46px 14px}
   .frasco .ph{height:150px}.frasco .ph img{max-height:124px}
   .ped2{height:22px}
@@ -440,8 +424,6 @@ body:has(.order.open) .wa-float{display:none}
   .card h3{font-size:1.3rem;margin-top:12px}
   .size .p{font-size:1.05rem}
   .card .add{font-size:.6rem;letter-spacing:.14em;padding:12px 4px}
-  .collage{height:300px}
-  .datos{gap:22px}
   .steps{grid-template-columns:1fr 1fr}
   .order{right:12px;left:12px;bottom:12px;width:auto}
   .wa-float{right:16px;bottom:16px;width:52px;height:52px}
@@ -501,8 +483,9 @@ body:has(.order.open) .wa-float{display:none}
 </style>
 </head>
 <body class="vacio">
-<script>/* si entran directo a la pestaña Decants, la gota de carga sale desde el primer momento */
-if(/^#(decants|preparamos|catalogo-decants|card-.+)$/.test(location.hash)){ document.documentElement.classList.add("arranca-decants"); document.body.classList.add("v-decants"); }</script>
+<script>/* la gota de carga sale desde el primer momento; si algo fallara, a los 9 segundos se quita sola */
+document.documentElement.classList.add("arranca"); setTimeout(() => document.documentElement.classList.remove("arranca"), 9000);
+if(/^#(decants|probar|preparamos|catalogo-decants|card-.+)$/.test(location.hash)) document.body.classList.add("v-decants");</script>
 <div class="carga" id="carga" aria-hidden="true">
   <svg><defs><clipPath id="cargaGota"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z"/></clipPath></defs>
     <g class="gota"><g transform="translate(-50 -68)">
@@ -558,7 +541,7 @@ if(/^#(decants|preparamos|catalogo-decants|card-.+)$/.test(location.hash)){ docu
       <div class="actual" id="actual"></div>
       <div class="prueba-col">
         <a class="linkbtn" href="#perfumes">Ver todos los perfumes</a>
-        <p>¿Quieres probarlos primero? También hay <a href="#probar" style="color:var(--oro-claro);border-bottom:1px solid var(--linea)">decants de 5 y 10 ml</a>.</p>
+        <p>¿Quieres probarlos primero? También hay <a href="#decants" style="color:var(--oro-claro);border-bottom:1px solid var(--linea)">decants de 5 y 10 ml</a>.</p>
       </div>
     </div>
     <div class="wrap">
@@ -593,25 +576,6 @@ if(/^#(decants|preparamos|catalogo-decants|card-.+)$/.test(location.hash)){ docu
       </div>
       <div class="frascos" id="bottles"></div>
       <p class="nota-frascos" id="bottlesNote">Los perfumes marcados <b style="color:var(--oro);font-weight:500">Sobre pedido</b> los conseguimos para ti. Te confirmamos el tiempo de entrega por WhatsApp antes de pagar.</p>
-    </div>
-  </section>
-
-  <section id="probar" class="probar solo-inicio">
-    <div class="wrap">
-      <div class="intro">
-        <div>
-          <div class="ey">Decants · 5 y 10 ml</div>
-          <h2>¿Quieres <i>probarlos</i> primero?</h2>
-          <p>Te llenamos un decant del mismo frasco original para que lo uses unos días en tu piel. Si te enamora, ya sabes cuál frasco llevarte.</p>
-          <div class="datos">
-            <div><b id="desdeDecant">5 ml</b>desde, decant de 5 ml</div>
-            <div><b>~50</b>atomizaciones</div>
-            <div><b>3–4</b>semanas de uso</div>
-          </div>
-          <a class="btn oro" href="#decants">Ver decants</a>
-        </div>
-        <div class="collage" id="collage" hidden></div>
-      </div>
     </div>
   </section>
 
@@ -855,7 +819,7 @@ function loadInventory(primera){
       applyInventory(data);
       if(primera) for(const id of Object.keys(chosen)) delete chosen[id];
       const cambios = revisarPedido();
-      renderVitrina(); renderProbar(); DECANTS_UI.pinta(); renderGrid(); renderBottles(); renderKits(); renderOrder();
+      renderVitrina(); DECANTS_UI.pinta(); renderGrid(); renderBottles(); renderKits(); renderOrder();
       if(cambios.length) avisarPedido(cambios);
       return cambios;
     })
@@ -991,8 +955,6 @@ function renderVitrina(){
   if(!document.body.classList.contains("v-decants")) ESCENA.pon(con); // oculta no se puede medir
   const precios = Object.entries(FRASCO).filter(([id]) => { const p = PRODUCTS.find(x => x.id === id); return p && !p.oculto; }).map(([, v]) => v).filter(v => v > 0);
   document.getElementById("desdeFrasco").textContent = precios.length ? "Desde " + money(Math.min(...precios)) : "Frasco 100 ml";
-  const d5 = DECANTS().map(p => p.p[5]).filter(v => v > 0);
-  document.getElementById("desdeDecant").textContent = d5.length ? money(Math.min(...d5)) : "5 ml";
   revelaFotos();
 }
 
@@ -1229,7 +1191,7 @@ const ESCENA = (() => {
   }
 
   /* Cada vez que carga sale un perfume al azar, distinto al de la vez pasada. Se elige cuando ya llegó el inventario vivo. */
-  let elegido = false, alElegir = null;
+  let elegido = false, alElegir = null, suelta = false; // suelta: ya se abrió la gota de carga
   function elige(){
     if(elegido || !lista.length) return; elegido = true;
     let antes = null; try { antes = localStorage.getItem("gouttes-portada"); } catch(e) {}
@@ -1244,7 +1206,7 @@ const ESCENA = (() => {
     setTimeout(elige, 1500); // por si el inventario tarda
     if(quieto || location.hash || scrollY > 40 || !lista.length) return;
     hero.classList.add("entrando"); acomoda(true); cuadro(0, 0);
-    let img = null, luz = null, listo = false, fin = false, t = 0, real = 0, ant = null;
+    let img = null, luz = null, listo = false, fin = false, t = ENTRADA.espera, real = ENTRADA.espera, ant = null;
     alElegir = () => {
       if(fin) return;
       const z = piezas.get(actual); img = z.el.querySelector("img");
@@ -1272,15 +1234,15 @@ const ESCENA = (() => {
     for(const ev of ["pointerdown", "wheel", "keydown", "scroll"]) addEventListener(ev, salta, {passive: true});
     const paso = ya => {
       const dt = ant === null ? 0 : Math.min(.1, (ya - ant) / 1000); ant = ya; real += dt; t += dt;
-      /* la gota se queda flotando hasta que el frasco esté listo */
-      if(!listo && !fin) t = Math.min(t, ENTRADA.espera);
+      /* la gota se queda flotando hasta que el frasco esté listo y se abra la gota de carga */
+      if((!listo || !suelta) && !fin) t = Math.min(t, ENTRADA.espera);
       cuadro(t, real);
       if(t >= ENTRADA.abre) abre();
       if(t < 3.15) requestAnimationFrame(paso); else { hero.removeAttribute("style"); liston(99); }
     };
     requestAnimationFrame(paso);
   }
-  return {pon: l => { const nuevo = !W; if(nuevo) mide(); pon(l); if(nuevo) entrada(); else elige(); }};
+  return {fotos: () => [...repisa.querySelectorAll("img")], arranca(){ suelta = true; usa(4200); }, pon: l => { const nuevo = !W; if(nuevo) mide(); pon(l); if(nuevo) entrada(); else elige(); }};
 })();
 /* ==== Pestaña Decants ==== */
 /* Colores y cosas que flotan de cada perfume. a: fondo, b: luz de atrás, acc: botón, vial: color del líquido (ambar, rosa, azul o claro).
@@ -1425,20 +1387,8 @@ const DECANTS_UI = (() => {
   }
   addEventListener("scroll", mira, {passive:true});
   addEventListener("resize", () => { traza(); mira(); });
-  return {pinta, pausa, entra(){ traza(); mira(); }, listas: () => [...lams.querySelectorAll("img"), ...pasosL.querySelectorAll("img")]};
+  return {pinta, pausa, entra(){ traza(); mira(); }, fotos: () => [...lams.querySelectorAll("img"), ...pasosL.querySelectorAll("img")]};
 })();
-
-/* ¿Quieres probarlos? Collage con las fotos reales de los decants */
-function renderProbar(){
-  const reales = DECANTS().filter(p => p.img2).slice(0, 3);
-  const box = document.getElementById("collage");
-  box.hidden = !reales.length;
-  if(!reales.length) return;
-  const fig = (p, cap) => `<figure><img src="${p.img2}" alt="Decant de ${p.name} junto a su frasco" loading="lazy">${cap ? `<figcaption>Foto real · ${p.name} 5 ml</figcaption>` : ""}</figure>`;
-  box.innerHTML = reales.length === 1 ? fig(reales[0], true)
-    : fig(reales[0], true) + `<div class="col">${reales.slice(1).map(p => fig(p, false)).join("")}</div>`;
-  box.style.gridTemplateColumns = reales.length === 1 ? "1fr" : "";
-}
 
 const esDis = p => p.linea === "Diseñador";
 let linea = "Todos";
@@ -1721,7 +1671,6 @@ document.addEventListener("change", e => {
 });
 
 renderVitrina();
-renderProbar();
 DECANTS_UI.pinta();
 renderGrid();
 renderBottles();
@@ -1768,7 +1717,7 @@ const CARGA = (() => {
   return {corre};
 })();
 (() => {
-  const DE_DECANTS = h => /^#(decants|preparamos|catalogo-decants|card-.+)$/.test(h), DE_INICIO = h => /^#?$|^#(inicio|perfumes|probar|frasco-.+|kits)$/.test(h);
+  const DE_DECANTS = h => /^#(decants|probar|preparamos|catalogo-decants|card-.+)$/.test(h), DE_INICIO = h => /^#?$|^#(inicio|perfumes|frasco-.+|kits)$/.test(h);
   const cuerpo = document.body, titulo = document.title;
   let visto = false;
   const lleva = h => { const t = h && h !== "#inicio" && h !== "#decants" && document.getElementById(decodeURIComponent(h.slice(1))); if(t) t.scrollIntoView({behavior:"instant"}); else scrollTo({top:0, behavior:"instant"}); };
@@ -1779,18 +1728,23 @@ const CARGA = (() => {
     if(decants) DECANTS_UI.entra(); else renderVitrina();
     dispatchEvent(new Event("resize"));
   }
+  /* sale cada vez que se abre una pestaña, también al recargar */
   const carga = () => {
-    const minimo = visto ? 700 : 1500; visto = true;
-    return CARGA.corre([inventarioListo, document.fonts ? document.fonts.ready : 0, ...DECANTS_UI.listas().map(i => i.decode ? i.decode() : 0)], minimo);
+    const minimo = visto ? 700 : 1100; visto = true;
+    const fotos = () => (cuerpo.classList.contains("v-decants") ? DECANTS_UI : ESCENA).fotos().map(i => i.decode ? i.decode().catch(() => {}) : 0);
+    return CARGA.corre([inventarioListo.then(() => Promise.all(fotos())), document.fonts ? document.fonts.ready : 0, ...fotos()], minimo);
   };
   function ruta(){
     const h = location.hash, es = cuerpo.classList.contains("v-decants");
-    if(DE_DECANTS(h) && !es){ carga(); pon(true); lleva(h); }
-    else if(DE_INICIO(h) && es){ pon(false); lleva(h); }
+    if(DE_DECANTS(h) && !es){ pon(true); carga(); lleva(h); }
+    else if(DE_INICIO(h) && es){ pon(false); carga(); lleva(h); }
   }
   addEventListener("hashchange", ruta);
+  /* en Perfumes, al abrirse la gota sigue la entrada de la portada: la gota se convierte en el frasco */
+  carga().then(() => setTimeout(ESCENA.arranca, 350));
+  document.documentElement.classList.remove("arranca");
   if(cuerpo.classList.contains("v-decants")){
-    carga(); document.documentElement.classList.remove("arranca-decants"); pon(true); lleva(location.hash);
+    pon(true); lleva(location.hash);
     /* el catálogo cambia de alto cuando llega el inventario vivo */
     if(location.hash !== "#decants") inventarioListo.then(() => lleva(location.hash));
   }
