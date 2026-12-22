@@ -71,6 +71,7 @@ header.top .buscador .wrap{display:flex;align-items:center;gap:12px;min-height:5
 .hero{position:relative;overflow:hidden;padding:0;--alto:clamp(400px,60svh,600px);--p:1;--sil:1;--foco:1;--luz:.6;--duna:1;--letras:1;--oroL:1}
 .esc{position:relative;height:var(--alto);touch-action:pan-y}
 .esc>*{position:absolute}
+.esc .luz,.esc .foco{will-change:opacity}
 .esc .luz{inset:-10% 0 -30%;background:radial-gradient(ellipse 46% 60% at 50% 58%,rgba(236,150,40,.85),rgba(190,105,25,.38) 45%,transparent 75%);opacity:var(--luz)}
 .esc .foco{left:50%;top:0;width:min(560px,96vw);height:100%;transform:translateX(-50%);filter:blur(20px);opacity:calc(var(--foco)*.8)}
 .esc .foco::before{content:"";position:absolute;inset:-40px 0 0;background:linear-gradient(180deg,rgba(255,178,66,.72),rgba(240,150,40,.2) 65%,transparent 96%);clip-path:polygon(38% 0,62% 0,94% 100%,6% 100%)}
@@ -879,23 +880,30 @@ const ESCENA = (() => {
   addEventListener("resize", () => { if(esc.clientWidth !== W || esc.clientHeight !== H) mide(); });
 
   /* ----- Entrada ----- (segundos: [empieza, termina]) */
-  const ENTRADA = {nace:[0,.35], cae:[.35,.85], espera:1.1, forma:[1.15,1.65], llena:[1.35,1.9], silueta:[1.95,2.3], liston:[1.65,3.35], prende:[1.85,2.65], seVa:[1.95,2.65], foco:[2.95,3.45], letras:[3.25,3.65], oro:[3.6,4.05], abre:3.95};
+  const ENTRADA = {nace:[0,.22], cae:[.22,.56], espera:.7, forma:[.72,1.12], llena:[.88,1.3], liston:[1.05,2.5], prende:[1.25,1.85], silueta:[1.32,1.6], seVa:[1.32,1.85], foco:[1.85,2.25], letras:[2.05,2.4], oro:[2.3,2.7], abre:2.6};
   const tramo = ([i, f], t) => { const k = Math.min(1, Math.max(0, (t - i) / (f - i))); return k * k * (3 - 2 * k); };
-  /* Camino del listón: entra por abajo a la derecha, rodea el frasco y sale por arriba. z>0 va por delante. */
-  function punto(u, k){
-    const ang = Math.PI * (.12 + 2.75 * u), abre = u < .3 ? (1 - u / .3) ** 2 * W * .55 : u > .82 ? ((u - .82) / .18) ** 2 * alto * .35 : 0;
+  /* Camino del listón: entra por abajo a la derecha, rodea el frasco y sale volando por la izquierda, cada vez más rápido,
+     hasta dejar la pantalla. z>0 va por delante. */
+  const SALE = .9;
+  function vuelta(u, k){
+    const ang = Math.PI * (.12 + 2.75 * u), abre = u < .3 ? (1 - u / .3) ** 2 * W * .55 : 0;
     const g = k * alto / 210, r = alto * .42 + abre + g * 1.1 + Math.sin(u * 9 + k) * 2;
     return [W / 2 + r * Math.cos(ang), base - alto * (.06 + .97 * u ** 1.3) + Math.min(r, alto * .55) * .2 * Math.sin(ang) + g * 1.5, Math.sin(ang)];
+  }
+  function punto(u, k){
+    if(u <= SALE) return vuelta(u, k);
+    const p = vuelta(SALE, k), a = vuelta(SALE - .01, k), s = u - SALE, lejos = Math.max(1, W / alto / 1.6);
+    return [p[0] + (p[0] - a[0]) * 100 * (s + 1.6 * lejos * s * s), p[1] + (p[1] - a[1]) * 100 * s / (1 + 3 * s), p[2]];
   }
   function liston(t){
     const cs = [$("listonAtras"), $("listonFrente")].map(c => c.getContext("2d"));
     for(const c of cs){ c.clearRect(0, 0, W, H); c.globalCompositeOperation = "lighter"; }
     const q = (t - ENTRADA.liston[0]) / (ENTRADA.liston[1] - ENTRADA.liston[0]);
-    if(q <= 0 || q >= 1.35) return;
-    const cab = q * 1.6, cola = cab - .6, N = 64;
+    if(q <= 0 || q >= 1) return;
+    const cab = q * 2.2, cola = cab - .6, N = 56;
     for(let k = -5; k <= 5; k++) for(let i = 0; i < N; i++){
       const u1 = cola + .6 * i / N, u2 = cola + .6 * (i + 1) / N;
-      if(u1 < 0 || u2 > 1) continue;
+      if(u1 < 0) continue;
       const p1 = punto(u1, k), p2 = punto(u2, k), f = i / N, c = cs[p1[2] > 0 ? 1 : 0];
       const al = Math.sin(Math.PI * Math.min(1, f * .5 + .02)) * (1 - Math.abs(k) / 7) * (p1[2] > 0 ? .8 : .42);
       if(k % 5 === 0){ c.strokeStyle = `rgba(255,150,30,${al * .16})`; c.lineWidth = 15; c.beginPath(); c.moveTo(p1[0], p1[1]); c.lineTo(p2[0], p2[1]); c.stroke(); }
@@ -942,7 +950,7 @@ const ESCENA = (() => {
     const E = ENTRADA, al = 1 - tramo(E.seVa, t); if(al <= 0) return;
     const c = $("listonFrente").getContext("2d"), k = Math.min(1, Math.max(0, (t - E.cae[0]) / (E.cae[1] - E.cae[0]))), nace = tramo(E.nace, t);
     const r0 = alto * .15 * (.15 + .85 * nace), cx = W / 2, ini = alto * .4, fin = base - (altoFrasco || alto) / 2, cy = ini + (fin - ini) * k * k;
-    const golpe = k >= 1 ? Math.exp(-(real - E.cae[1]) * 5) * Math.sin((real - E.cae[1]) * 17) * .2 : -.16 * k;
+    const golpe = k >= 1 ? Math.exp(-(real - E.cae[1]) * 7) * Math.sin((real - E.cae[1]) * 22) * .2 : -.16 * k;
     const traza = (radios, r, baja, f) => {
       const pts = [], ondas = f * (1 - f) * 4;
       for(let i = 0; i < RAYOS; i++){
@@ -962,7 +970,7 @@ const ESCENA = (() => {
     c.restore();
   }
   function cuadro(t, real){
-    const E = ENTRADA, foco = tramo(E.foco, t), golpe = tramo([3.15, 3.55], t) * (1 - tramo([3.75, 4.5], t));
+    const E = ENTRADA, foco = tramo(E.foco, t), golpe = tramo([2, 2.35], t) * (1 - tramo([2.45, 3.05], t));
     const v = {sil: tramo(E.silueta, t), p: tramo(E.prende, t), foco, luz: .6 * foco + .4 * golpe,
       duna: foco, letras: tramo(E.letras, t), oroL: tramo(E.oro, t)};
     for(const k in v) hero.style.setProperty("--" + k, v[k].toFixed(3));
@@ -1017,7 +1025,7 @@ const ESCENA = (() => {
       if(!listo && !fin) t = Math.min(t, ENTRADA.espera);
       cuadro(t, real);
       if(t >= ENTRADA.abre) abre();
-      if(t < 4.7) requestAnimationFrame(paso); else { hero.removeAttribute("style"); liston(99); }
+      if(t < 3.15) requestAnimationFrame(paso); else { hero.removeAttribute("style"); liston(99); }
     };
     requestAnimationFrame(paso);
   }
