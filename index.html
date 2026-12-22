@@ -879,7 +879,7 @@ const ESCENA = (() => {
   addEventListener("resize", () => { if(esc.clientWidth !== W || esc.clientHeight !== H) mide(); });
 
   /* ----- Entrada ----- (segundos: [empieza, termina]) */
-  const ENTRADA = {nace:[0,.35], cae:[.35,.85], espera:1.1, forma:[1.15,1.8], silueta:[1.7,1.8], liston:[1.65,3.35], prende:[1.85,2.65], seVa:[1.95,2.65], foco:[2.95,3.45], letras:[3.25,3.65], oro:[3.6,4.05], abre:3.95};
+  const ENTRADA = {nace:[0,.35], cae:[.35,.85], espera:1.1, forma:[1.15,1.65], llena:[1.35,1.9], silueta:[1.95,2.3], liston:[1.65,3.35], prende:[1.85,2.65], seVa:[1.95,2.65], foco:[2.95,3.45], letras:[3.25,3.65], oro:[3.6,4.05], abre:3.95};
   const tramo = ([i, f], t) => { const k = Math.min(1, Math.max(0, (t - i) / (f - i))); return k * k * (3 - 2 * k); };
   /* Camino del listón: entra por abajo a la derecha, rodea el frasco y sale por arriba. z>0 va por delante. */
   function punto(u, k){
@@ -910,13 +910,18 @@ const ESCENA = (() => {
       c.beginPath(); c.arc(p[0] + h1 * 46 * vida, p[1] + h2 * 30 * vida + 26 * vida * vida, .7 + Math.abs(h2) * 1.3, 0, 7); c.fill();
     }
   }
-  /* La gota: su contorno se guarda como radios alrededor del centro, igual que el del frasco, y se pasa de uno a otro */
-  const RAYOS = 240;
-  const contornoGota = Array.from({length: RAYOS}, (_, i) => {
-    /* círculo de radio 1 con punta a 2.1 hacia arriba: los lados salen tangentes y un poco curvos */
-    const g = i / RAYOS * 2 * Math.PI, f = Math.acos(Math.max(-1, Math.min(1, -Math.sin(g)))), f0 = Math.acos(1 / 2.1);
-    return f < f0 ? 1 / Math.cos(f0 - f) - .13 * Math.sin(Math.PI * f / f0) ** 2 : 1;
-  });
+  /* La gota es la del logo: una gota de línea con otra pequeña rellena adentro, en color liso y sin luz.
+     Los contornos se guardan como radios alrededor del centro, igual que el del frasco, y se pasa de uno a otro. */
+  const RAYOS = 240, COBRE = "#D9984F";
+  /* mitad de arriba: curva del logo desde la punta (0,-punta) hasta el lado (-1,0); abajo, medio círculo */
+  const contornoLogo = (punta, tira) => {
+    const curva = Array.from({length: 401}, (_, i) => { const s = i / 400, b = 3 * (1 - s) * s * s, y = -punta * ((1 - s) ** 3 + 3 * (1 - s) ** 2 * s) - tira * b, x = b + s ** 3; return [Math.atan2(x, -y), Math.hypot(x, y)]; });
+    return Array.from({length: RAYOS}, (_, i) => {
+      const f = Math.acos(Math.max(-1, Math.min(1, -Math.sin(i / RAYOS * 2 * Math.PI)))); // ángulo desde la punta
+      return f >= Math.PI / 2 ? 1 : curva.reduce((m, c) => Math.abs(c[0] - f) < Math.abs(m[0] - f) ? c : m)[1];
+    });
+  };
+  const LOGO_FUERA = contornoLogo(76 / 38, 28 / 38), LOGO_DENTRO = contornoLogo(34 / 16, 12 / 16);
   function contornoFrasco(img, w, h){
     const N = 320, c = document.createElement("canvas"), k = N / h; c.width = Math.ceil(w * k); c.height = N;
     const x = c.getContext("2d", {willReadFrequently: true}); x.drawImage(img, 0, 0, c.width, N);
@@ -935,34 +940,30 @@ const ESCENA = (() => {
   let contorno = null, altoFrasco = 0;
   function gota(t, real){
     const E = ENTRADA, al = 1 - tramo(E.seVa, t); if(al <= 0) return;
-    const c = $("listonFrente").getContext("2d"), f = tramo(E.forma, t), k = Math.min(1, Math.max(0, (t - E.cae[0]) / (E.cae[1] - E.cae[0]))), nace = tramo(E.nace, t);
-    const r0 = alto * .13 * (.15 + .85 * nace), cx = W / 2, ini = alto * .36, fin = base - (altoFrasco || alto) / 2, cy = ini + (fin - ini) * k * k;
+    const c = $("listonFrente").getContext("2d"), k = Math.min(1, Math.max(0, (t - E.cae[0]) / (E.cae[1] - E.cae[0]))), nace = tramo(E.nace, t);
+    const r0 = alto * .15 * (.15 + .85 * nace), cx = W / 2, ini = alto * .4, fin = base - (altoFrasco || alto) / 2, cy = ini + (fin - ini) * k * k;
     const golpe = k >= 1 ? Math.exp(-(real - E.cae[1]) * 5) * Math.sin((real - E.cae[1]) * 17) * .2 : -.16 * k;
-    const ondas = f * (1 - f) * 4, pts = [];
-    for(let i = 0; i < RAYOS; i++){
-      const g = i / RAYOS * 2 * Math.PI, a = contornoGota[i] * r0, b = contorno ? contorno[i] : a;
-      const rr = a + (b - a) * f + ondas * r0 * .12 * Math.sin(g * 3 + real * 9);
-      pts.push([cx + rr * Math.cos(g) * (1 + golpe * (1 - f)), cy + rr * Math.sin(g) * (1 - golpe * (1 - f))]);
-    }
-    c.save(); c.globalCompositeOperation = "source-over"; c.globalAlpha = al * nace;
-    const R = r0 + (alto * .5 - r0) * f, halo = c.createRadialGradient(cx, cy, R * .3, cx, cy, R * 2.6);
-    halo.addColorStop(0, `rgba(255,170,50,${.42 * (1 - f) ** 3})`); halo.addColorStop(1, "rgba(255,150,30,0)");
-    c.fillStyle = halo; c.fillRect(cx - R * 2.6, cy - R * 2.6, R * 5.2, R * 5.2);
-    c.beginPath();
-    for(let i = 0; i <= RAYOS; i++){ const p = pts[i % RAYOS], q = pts[(i + 1) % RAYOS]; c[i ? "quadraticCurveTo" : "moveTo"](...(i ? [p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2] : [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2])); }
-    c.closePath();
-    const oro = c.createRadialGradient(cx - R * .3, cy - R * .25, R * .05, cx, cy + R * .1, R * 1.35);
-    oro.addColorStop(0, "#fff0bd"); oro.addColorStop(.28, "#f6c453"); oro.addColorStop(.68, "#cf8420"); oro.addColorStop(1, "#7c430c");
-    c.fillStyle = oro; c.fill();
-    c.clip();
-    /* reflejos: uno claro arriba a la izquierda y una orilla de luz abajo */
-    c.globalAlpha = al * (1 - f) * .9; c.fillStyle = "#fffbe8"; c.beginPath(); c.ellipse(cx - r0 * .42, cy - r0 * .22, r0 * .12, r0 * .3, .45, 0, 7); c.fill();
-    c.globalAlpha = al * (1 - f) * .5; c.strokeStyle = "#ffe3a0"; c.lineWidth = r0 * .09; c.beginPath(); c.arc(cx, cy, r0 * .8, .35, 1.5); c.stroke();
+    const traza = (radios, r, baja, f) => {
+      const pts = [], ondas = f * (1 - f) * 4;
+      for(let i = 0; i < RAYOS; i++){
+        const g = i / RAYOS * 2 * Math.PI, a = radios[i] * r, b = contorno ? contorno[i] : a;
+        const rr = a + (b - a) * f + ondas * r0 * .1 * Math.sin(g * 3 + real * 9);
+        pts.push([cx + rr * Math.cos(g) * (1 + golpe * (1 - f)), cy + (rr * Math.sin(g) + baja * (1 - f)) * (1 - golpe * (1 - f))]);
+      }
+      c.beginPath();
+      for(let i = 0; i <= RAYOS; i++){ const p = pts[i % RAYOS], q = pts[(i + 1) % RAYOS], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2; if(i) c.quadraticCurveTo(p[0], p[1], x, y); else c.moveTo(x, y); }
+      c.closePath();
+    };
+    c.save(); c.globalCompositeOperation = "source-over"; c.globalAlpha = al * nace; c.fillStyle = c.strokeStyle = COBRE; c.lineJoin = "round";
+    /* la línea toma la forma del frasco y la gota de adentro crece hasta llenarlo */
+    const f = tramo(E.forma, t), lleno = tramo(E.llena, t);
+    if(lleno < 1){ traza(LOGO_FUERA, r0, 0, f); c.lineWidth = r0 * 8 / 38 * (1 - .7 * f) * (1 - lleno) + .01; c.stroke(); }
+    traza(LOGO_DENTRO, r0 * 16 / 38, r0 * 4 / 38, lleno); c.fill();
     c.restore();
   }
   function cuadro(t, real){
     const E = ENTRADA, foco = tramo(E.foco, t), golpe = tramo([3.15, 3.55], t) * (1 - tramo([3.75, 4.5], t));
-    const v = {sil: tramo(E.silueta, t), p: tramo(E.prende, t), foco, luz: (.14 * tramo(E.nace, t) + .42 * tramo(E.forma, t)) * (1 - tramo(E.seVa, t)) + .6 * foco + .4 * golpe,
+    const v = {sil: tramo(E.silueta, t), p: tramo(E.prende, t), foco, luz: .6 * foco + .4 * golpe,
       duna: foco, letras: tramo(E.letras, t), oroL: tramo(E.oro, t)};
     for(const k in v) hero.style.setProperty("--" + k, v[k].toFixed(3));
     liston(t); gota(t, real);
