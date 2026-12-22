@@ -219,6 +219,7 @@ nav.main a[aria-current="page"]{color:var(--oro-claro)}
 .dh{position:relative;padding:0;overflow:hidden;isolation:isolate;touch-action:pan-y;--dh:clamp(540px,calc(100svh - 75px),860px);height:var(--dh);background:var(--negro)}
 .dh-lam{position:absolute;inset:0;color:#fff;opacity:0;visibility:hidden;transition:opacity .75s ease,visibility 0s .75s;--v5:calc(var(--dh)*.37);--v10:calc(var(--dh)*.455)}
 .dh-lam.claro{color:#2a1018}
+.dh.espera .dh-lam>:not(.dh-fondo){visibility:hidden}
 .dh-lam.ve{opacity:1;visibility:visible;transition:opacity .75s ease;z-index:1}
 .dh-fondo{position:absolute;inset:0;background:radial-gradient(ellipse 52% 72% at 70% 46%,var(--b),transparent 72%),linear-gradient(100deg,var(--a) 20%,color-mix(in srgb,var(--a) 72%,var(--b)))}
 .dh-lam.claro .dh-fondo{background:radial-gradient(ellipse 50% 70% at 70% 40%,#ffe9ee,transparent 70%),linear-gradient(105deg,var(--a),var(--b) 62%,#ef9db8)}
@@ -485,7 +486,11 @@ body:has(.order.open) .wa-float{display:none}
 </head>
 <body class="vacio">
 <script>/* si entran directo a la pestaña Decants, que no se asome la de Perfumes */
-if(/^#(decants|probar|preparamos|catalogo-decants|card-.+)$/.test(location.hash)) document.body.classList.add("v-decants");</script>
+if(/^#(decants|probar|preparamos|catalogo-decants|card-.+)$/.test(location.hash)) document.body.classList.add("v-decants");
+/* al cargar o recargar en Perfumes siempre se empieza arriba, para que salga la animación de entrada:
+   se quita el #perfumes que dejan las pestañas y no se regresa a donde estaba la página */
+else if(/^#(inicio|perfumes)$/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
+if(!location.hash || document.body.classList.contains("v-decants")) history.scrollRestoration = "manual";</script>
 <div class="carga" id="carga" aria-hidden="true">
   <svg><defs><clipPath id="cargaGota"><path d="M50 4 C50 4 12 52 12 80 a38 38 0 0 0 76 0 C88 52 50 4 50 4 Z"/></clipPath></defs>
     <g class="gota"><g transform="translate(-50 -68)">
@@ -500,7 +505,7 @@ if(/^#(decants|probar|preparamos|catalogo-decants|card-.+)$/.test(location.hash)
 <header class="top">
   <div class="wrap">
     <nav class="main" aria-label="Secciones">
-      <a href="#perfumes" data-vista="inicio" aria-current="page">Perfumes</a>
+      <a href="#inicio" data-vista="inicio" aria-current="page">Perfumes</a>
       <a href="#decants" data-vista="decants">Decants</a>
       <a href="#preguntas" class="extra">Preguntas</a>
     </nav>
@@ -1387,7 +1392,16 @@ const DECANTS_UI = (() => {
   }
   addEventListener("scroll", mira, {passive:true});
   addEventListener("resize", () => { traza(); mira(); });
-  return {pinta, pausa, entra(){ traza(); mira(); }, fotos: () => [...lams.querySelectorAll("img"), ...pasosL.querySelectorAll("img")]};
+  /* al entrar directo a Decants, el frasco, los decants y los ingredientes llegan volando a su lugar */
+  function llega(){
+    if(!caja.classList.contains("espera")) return;
+    caja.classList.remove("espera");
+    const el = lams.querySelector(".ve"); if(!el || quieto) return;
+    el.style.transition = "none"; el.classList.remove("ve"); void el.offsetWidth;
+    el.querySelectorAll(".dh-o,.dh-txt>*,.dh-ing span").forEach(x => { x.style.transition = "none"; void x.offsetWidth; x.style.transition = ""; });
+    el.classList.add("ve"); requestAnimationFrame(() => { el.style.transition = ""; });
+  }
+  return {pinta, pausa, llega, entra(){ traza(); mira(); }, fotos: () => [...lams.querySelectorAll("img"), ...pasosL.querySelectorAll("img")]};
 })();
 
 const esDis = p => p.linea === "Diseñador";
@@ -1740,6 +1754,8 @@ const CARGA = (() => {
   addEventListener("hashchange", ruta);
   if(cuerpo.classList.contains("v-decants")){
     pon(true); lleva(location.hash);
+    document.getElementById("decants").classList.add("espera"); // hasta que llegue el inventario, o 1.5 segundos
+    inventarioListo.then(DECANTS_UI.llega); setTimeout(DECANTS_UI.llega, 1500);
     /* el catálogo cambia de alto cuando llega el inventario vivo */
     if(location.hash !== "#decants") inventarioListo.then(() => lleva(location.hash));
   }
