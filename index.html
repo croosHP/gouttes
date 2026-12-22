@@ -778,6 +778,7 @@ const ESCENA = (() => {
   const piezas = new Map(); // id → {el, d}
   let lista = [], actual = null, W = 0, H = 0, base = 0, alto = 0, a = 1, b = 1;
 
+  const nitidez = () => Math.min(devicePixelRatio || 1, 2);
   /* ----- Acomodo sobre la duna ----- */
   function mide(){
     W = esc.clientWidth; H = esc.clientHeight;
@@ -789,7 +790,7 @@ const ESCENA = (() => {
     anillo.style.top = base - alto * .45 + "px";
     for(const [id, z] of piezas) tamano(id, z);
     acomoda(true);
-    for(const c of [$("listonAtras"), $("listonFrente")]){ const r = Math.min(devicePixelRatio || 1, 1.5); c.width = W * r; c.height = H * r; c.getContext("2d").setTransform(r, 0, 0, r, 0, 0); }
+    for(const c of [$("listonAtras"), $("listonFrente")]){ const r = nitidez(); c.width = W * r; c.height = H * r; c.getContext("2d").setTransform(r, 0, 0, r, 0, 0); }
   }
   /* los frascos anchos van un poco más bajos para que todos se vean del mismo tamaño */
   function tamano(id, z){
@@ -919,54 +920,79 @@ const ESCENA = (() => {
     }
   }
   /* La gota es la del logo: una gota de línea con otra pequeña rellena adentro, en color liso y sin luz.
-     Los contornos se guardan como radios alrededor del centro, igual que el del frasco, y se pasa de uno a otro. */
-  const RAYOS = 240, COBRE = "#D9984F";
-  /* mitad de arriba: curva del logo desde la punta (0,-punta) hasta el lado (-1,0); abajo, medio círculo */
-  const contornoLogo = (punta, tira) => {
-    const curva = Array.from({length: 401}, (_, i) => { const s = i / 400, b = 3 * (1 - s) * s * s, y = -punta * ((1 - s) ** 3 + 3 * (1 - s) ** 2 * s) - tira * b, x = b + s ** 3; return [Math.atan2(x, -y), Math.hypot(x, y)]; });
-    return Array.from({length: RAYOS}, (_, i) => {
-      const f = Math.acos(Math.max(-1, Math.min(1, -Math.sin(i / RAYOS * 2 * Math.PI)))); // ángulo desde la punta
-      return f >= Math.PI / 2 ? 1 : curva.reduce((m, c) => Math.abs(c[0] - f) < Math.abs(m[0] - f) ? c : m)[1];
-    });
-  };
-  const LOGO_FUERA = contornoLogo(76 / 38, 28 / 38), LOGO_DENTRO = contornoLogo(34 / 16, 12 / 16);
-  function contornoFrasco(img, w, h){
-    const N = 320, c = document.createElement("canvas"), k = N / h; c.width = Math.ceil(w * k); c.height = N;
-    const x = c.getContext("2d", {willReadFrequently: true}); x.drawImage(img, 0, 0, c.width, N);
-    const d = x.getImageData(0, 0, c.width, N).data, res = [];
-    for(let i = 0; i < RAYOS; i++){
-      const g = i / RAYOS * 2 * Math.PI; let R = 0;
-      for(let q = 2; q < N; q++){
-        const X = Math.round(c.width / 2 + q * Math.cos(g)), Y = Math.round(N / 2 + q * Math.sin(g));
-        if(X < 0 || Y < 0 || X >= c.width || Y >= N) break;
-        if(d[(Y * c.width + X) * 4 + 3] > 110) R = q;
-      }
-      res.push(R / k);
+     Cada contorno son PUNTOS puntos en sentido del reloj: el primero arriba y el de la mitad abajo. Así se pasa de la gota al frasco. */
+  const PUNTOS = 480, COBRE = "#D9984F";
+  /* reparte n puntos a distancias iguales sobre un camino */
+  function reparte(cam, n){
+    const largo = [0]; for(let i = 1; i < cam.length; i++) largo.push(largo[i - 1] + Math.hypot(cam[i][0] - cam[i - 1][0], cam[i][1] - cam[i - 1][1]));
+    const res = []; let j = 1;
+    for(let i = 0; i < n; i++){
+      const m = largo.at(-1) * i / n; while(j < cam.length - 1 && largo[j] < m) j++;
+      const s = (m - largo[j - 1]) / ((largo[j] - largo[j - 1]) || 1);
+      res.push([cam[j - 1][0] + (cam[j][0] - cam[j - 1][0]) * s, cam[j - 1][1] + (cam[j][1] - cam[j - 1][1]) * s]);
     }
     return res;
   }
-  let contorno = null, altoFrasco = 0;
+  /* medidas del logo: radio 1, punta hacia arriba */
+  function contornoLogo(punta, tira){
+    const der = [];
+    for(let i = 0; i <= 200; i++){ const s = i / 200, b = 3 * (1 - s) * s * s; der.push([b + s ** 3, -punta * ((1 - s) ** 3 + 3 * (1 - s) ** 2 * s) - tira * b]); }
+    for(let i = 1; i <= 100; i++){ const g = i / 100 * Math.PI / 2; der.push([Math.cos(g), Math.sin(g)]); }
+    const izq = der.map(p => [-p[0], p[1]]).reverse();
+    return [...reparte(der, PUNTOS / 2), ...reparte(izq, PUNTOS / 2)];
+  }
+  const LOGO_FUERA = contornoLogo(76 / 38, 28 / 38), LOGO_DENTRO = contornoLogo(34 / 16, 12 / 16);
+  /* Sigue la orilla de la foto pixel por pixel y la alisa. Devuelve puntos alrededor del centro del frasco. */
+  function contornoFrasco(img, w, h){
+    const N = 600, k = N / h, A = Math.ceil(w * k), c = document.createElement("canvas"); c.width = A; c.height = N;
+    const x = c.getContext("2d", {willReadFrequently: true}); x.drawImage(img, 0, 0, A, N);
+    const d = x.getImageData(0, 0, A, N).data, hay = (X, Y) => X >= 0 && Y >= 0 && X < A && Y < N && d[(Y * A + X) * 4 + 3] > 127;
+    const X0 = A >> 1; let Y0 = 0; while(Y0 < N && !hay(X0, Y0)) Y0++;
+    if(Y0 === N) return null;
+    /* camina por la orilla con el frasco siempre a la derecha */
+    const va = [[1, 0], [0, 1], [-1, 0], [0, -1]], der = [[0, 0], [-1, 0], [-1, -1], [0, -1]], izq = [[0, -1], [0, 0], [-1, 0], [-1, -1]];
+    let X = X0, Y = Y0, m = 0, cam = [];
+    do {
+      cam.push([X, Y]); X += va[m][0]; Y += va[m][1];
+      if(hay(X + izq[m][0], Y + izq[m][1])) m = (m + 3) % 4; else if(!hay(X + der[m][0], Y + der[m][1])) m = (m + 1) % 4;
+    } while((X !== X0 || Y !== Y0) && cam.length < 20000);
+    const L = cam.length, V = 4;
+    for(let v = 0; v < 3; v++) cam = cam.map((_, i) => { let a = 0, b = 0; for(let q = -V; q <= V; q++){ const p = cam[(i + q + L) % L]; a += p[0]; b += p[1]; } return [a / (2 * V + 1), b / (2 * V + 1)]; });
+    let abajo = 0; cam.forEach((p, i) => { if(Math.abs(p[0] - X0) < 1.5 && p[1] > cam[abajo][1]) abajo = i; });
+    if(!abajo) return null;
+    return [...reparte(cam.slice(0, abajo + 1), PUNTOS / 2), ...reparte([...cam.slice(abajo), cam[0]], PUNTOS / 2)].map(p => [p[0] / k - w / 2, p[1] / k - h / 2]);
+  }
+  /* La foto misma pintada de color liso: al terminar de llenarse, el dibujo tiene exactamente la orilla del frasco */
+  function siluetaFrasco(img, w, h){
+    const e = nitidez(), c = document.createElement("canvas"); c.width = Math.round(w * e); c.height = Math.round(h * e);
+    const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(img, 0, 0, c.width, c.height);
+    x.globalCompositeOperation = "source-in"; x.fillStyle = COBRE; x.fillRect(0, 0, c.width, c.height);
+    return {c, w, h};
+  }
+  let contorno = null, silueta = null, altoFrasco = 0;
   function gota(t, real){
     const E = ENTRADA, al = 1 - tramo(E.seVa, t); if(al <= 0) return;
     const c = $("listonFrente").getContext("2d"), k = Math.min(1, Math.max(0, (t - E.cae[0]) / (E.cae[1] - E.cae[0]))), nace = tramo(E.nace, t);
     const r0 = alto * .15 * (.15 + .85 * nace), cx = W / 2, ini = alto * .4, fin = base - (altoFrasco || alto) / 2, cy = ini + (fin - ini) * k * k;
     const golpe = k >= 1 ? Math.exp(-(real - E.cae[1]) * 7) * Math.sin((real - E.cae[1]) * 22) * .2 : -.16 * k;
-    const traza = (radios, r, baja, f) => {
-      const pts = [], ondas = f * (1 - f) * 4;
-      for(let i = 0; i < RAYOS; i++){
-        const g = i / RAYOS * 2 * Math.PI, a = radios[i] * r, b = contorno ? contorno[i] : a;
-        const rr = a + (b - a) * f + ondas * r0 * .1 * Math.sin(g * 3 + real * 9);
-        pts.push([cx + rr * Math.cos(g) * (1 + golpe * (1 - f)), cy + (rr * Math.sin(g) + baja * (1 - f)) * (1 - golpe * (1 - f))]);
+    const traza = (logo, r, baja, f) => {
+      const pts = [], onda = f * (1 - f) * 4 * r0 * .08;
+      for(let i = 0; i < PUNTOS; i++){
+        const ax = logo[i][0] * r, ay = logo[i][1] * r + baja, b = contorno ? contorno[i] : [ax, ay];
+        const px = ax + (b[0] - ax) * f, py = ay + (b[1] - ay) * f, s = onda * Math.sin(i / PUNTOS * 6 * Math.PI + real * 9) / (Math.hypot(px, py) || 1);
+        pts.push([cx + px * (1 + s) * (1 + golpe * (1 - f)), cy + py * (1 + s) * (1 - golpe * (1 - f))]);
       }
       c.beginPath();
-      for(let i = 0; i <= RAYOS; i++){ const p = pts[i % RAYOS], q = pts[(i + 1) % RAYOS], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2; if(i) c.quadraticCurveTo(p[0], p[1], x, y); else c.moveTo(x, y); }
+      for(let i = 0; i <= PUNTOS; i++){ const p = pts[i % PUNTOS], q = pts[(i + 1) % PUNTOS], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2; if(i) c.quadraticCurveTo(p[0], p[1], x, y); else c.moveTo(x, y); }
       c.closePath();
     };
-    c.save(); c.globalCompositeOperation = "source-over"; c.globalAlpha = al * nace; c.fillStyle = c.strokeStyle = COBRE; c.lineJoin = "round";
+    c.save(); c.globalCompositeOperation = "source-over"; c.fillStyle = c.strokeStyle = COBRE; c.lineJoin = "round";
     /* la línea toma la forma del frasco y la gota de adentro crece hasta llenarlo */
-    const f = tramo(E.forma, t), lleno = tramo(E.llena, t);
+    const f = tramo(E.forma, t), lleno = tramo(E.llena, t), exacta = silueta ? tramo([.9, 1], lleno) : 0;
+    c.globalAlpha = al * nace * (1 - exacta);
     if(lleno < 1){ traza(LOGO_FUERA, r0, 0, f); c.lineWidth = r0 * 8 / 38 * (1 - .7 * f) * (1 - lleno) + .01; c.stroke(); }
-    traza(LOGO_DENTRO, r0 * 16 / 38, r0 * 4 / 38, lleno); c.fill();
+    if(exacta < 1){ traza(LOGO_DENTRO, r0 * 16 / 38, r0 * 4 / 38, lleno); c.fill(); }
+    if(exacta > 0){ c.globalAlpha = al * exacta; c.drawImage(silueta.c, cx - silueta.w / 2, base - silueta.h, silueta.w, silueta.h); }
     c.restore();
   }
   function cuadro(t, real){
@@ -1000,7 +1026,7 @@ const ESCENA = (() => {
       const sigue = () => {
         if(listo || fin) return;
         tamano(actual, z); altoFrasco = z.el.offsetHeight;
-        try { contorno = contornoFrasco(img, z.el.offsetWidth, altoFrasco); } catch(e) {}
+        try { const w = parseFloat(z.el.style.width), h = parseFloat(z.el.style.height); contorno = contornoFrasco(img, w, h); silueta = siluetaFrasco(img, w, h); } catch(e) {}
         luz = img.cloneNode(); luz.className = "prende"; luz.alt = ""; z.el.append(luz);
         listo = true;
       };
