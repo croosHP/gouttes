@@ -740,6 +740,7 @@ function applyCatalog(id, v){
   if(c.insp !== undefined) p.insp = clean(c.insp);
   if(Array.isArray(c.pyr) && c.pyr.length === 3) p.pyr = c.pyr.map(clean);
   if(c.img) p.img = clean(c.img);
+  if(c.solo !== undefined) p.solo = clean(c.solo) || null;
   if(c.img2 !== undefined) p.img2 = clean(c.img2) || null;
   p.decants = c.decants !== false;
   p.oculto = !!c.oculto;
@@ -930,10 +931,16 @@ function recortar(src){
 /* <img class="pc" data-src="..."> : se muestra cuando ya está recortada */
 /* Fotos de Marco ya sin fondo (caja y frasco). Para agregar otra: súbela a img/frascos/ con el id del perfume. */
 const FOTO_FRASCO = Object.fromEntries(["yara","khamrah","odyssey","nebras","hawas","9-pm","asad","9pm-nigth-out","club-de-nuit-untold","odyssey-mandarin-sky","club-de-nuit-intense-man"].map(id => [id, `img/frascos/${id}.webp`]));
+/* Las fotos que se suben en /admin ya sin fondo llegan en .png: se muestran tal cual, sin volver a recortarlas. */
+const yaSinFondo = u => /^data:image\/png|\.png$/i.test(u || "");
 const tieneFoto = p => !!(FOTO_FRASCO[p.id] || p.img);
 function fotoProducto(p, alt){
-  if(FOTO_FRASCO[p.id]) return `<img class="pc ok" src="${FOTO_FRASCO[p.id]}" alt="${alt}">`;
-  const s = p.img.replace(/"/g, "");
+  if(FOTO_FRASCO[p.id] && !yaSinFondo(p.img)) return `<img class="pc ok" src="${FOTO_FRASCO[p.id]}" alt="${alt}">`;
+  return fotoDe(p.img, alt);
+}
+function fotoDe(src, alt){
+  const s = src.replace(/"/g, "");
+  if(yaSinFondo(s)) return `<img class="pc ok" crossorigin="anonymous" src="${s}" alt="${alt}">`;
   return RECORTE[s] ? `<img class="pc ok" src="${RECORTE[s]}" data-src="${s}" alt="${alt}">` : `<img class="pc" data-src="${s}" alt="${alt}">`;
 }
 function revelaFotos(){
@@ -949,13 +956,21 @@ function revelaFotos(){
   });
 }
 
-/* Frascos solos (sin caja) para la portada. Si un perfume no tiene, se usa su foto normal.
-   Para agregar otro: súbelo a img/solos/ con el id del perfume y ponlo en esta lista. */
+/* Frascos solos (sin caja) para la portada y Decants. Si un perfume no tiene, se usa su foto normal.
+   Los nuevos se suben en /admin («Foto del frasco sin caja») y llegan en p.solo; esta lista es de los que ya estaban en img/solos/. */
 const FOTO_SOLO = new Set(["yara","khamrah","odyssey","nebras","hawas","9-pm","asad","9pm-nigth-out","club-de-nuit-untold","odyssey-mandarin-sky","club-de-nuit-intense-man"]);
+/* Dirección del frasco solo listo para usarse, o "" si no hay */
+const urlSolo = p => p.solo ? (yaSinFondo(p.solo) ? p.solo.replace(/"/g, "") : "") : FOTO_SOLO.has(p.id) ? `img/solos/${p.id}.webp` : "";
+const tieneFrasco = p => !!(p.solo || FOTO_SOLO.has(p.id) || tieneFoto(p));
+function fotoSola(p, clase, alt){
+  const u = urlSolo(p);
+  if(u) return `<img class="foto ${clase}" crossorigin="anonymous" src="${u}" alt="${alt}" draggable="false">`;
+  return p.solo || tieneFoto(p) ? (p.solo ? fotoDe(p.solo, alt) : fotoProducto(p, alt)).replace('class="', `class="foto ${clase} `) : "";
+}
 
 /* Portada: primero los perfumes que tienes en existencia. */
 function renderVitrina(){
-  const con = VISIBLES().filter(p => (FOTO_SOLO.has(p.id) || tieneFoto(p)) && FRASCO[p.id]);
+  const con = VISIBLES().filter(p => tieneFrasco(p) && FRASCO[p.id]);
   con.sort((a, b) => (stockOf(b.id, "frasco") > 0) - (stockOf(a.id, "frasco") > 0));
   if(!document.body.classList.contains("v-decants")) ESCENA.pon(con); // oculta no se puede medir
   const precios = Object.entries(FRASCO).filter(([id]) => { const p = PRODUCTS.find(x => x.id === id); return p && !p.oculto; }).map(([, v]) => v).filter(v => v > 0);
@@ -1043,10 +1058,17 @@ const ESCENA = (() => {
     for(const [id, z] of piezas) if(!ids.has(id)){ z.el.remove(); piezas.delete(id); }
     lista = nueva;
     if(!ids.has(actual)) actual = (nueva[0] || {}).id;
-    for(const p of nueva) if(!piezas.has(p.id)){
-      const el = document.createElement("div"); el.className = "pieza"; el.dataset.ir = p.id;
-      el.innerHTML = FOTO_SOLO.has(p.id) ? `<img src="img/solos/${p.id}.webp" alt="${p.name} de ${p.house}" draggable="false">` : fotoProducto(p, `${p.name} de ${p.house}`);
-      const z = {el}; piezas.set(p.id, z); repisa.append(el);
+    for(const p of nueva){
+      /* si en el inventario vivo llegó otra foto, se cambia */
+      const foto = p.solo || (FOTO_SOLO.has(p.id) ? "" : p.img);
+      let z = piezas.get(p.id);
+      if(z && z.foto === foto) continue;
+      if(!z){
+        z = {el: document.createElement("div")}; z.el.className = "pieza"; z.el.dataset.ir = p.id;
+        piezas.set(p.id, z); repisa.append(z.el);
+      }
+      const el = z.el; z.foto = foto;
+      el.innerHTML = fotoSola(p, "", `${p.name} de ${p.house}`);
       el.querySelector("img").addEventListener("load", () => tamano(p.id, z));
       tamano(p.id, z);
     }
@@ -1200,7 +1222,7 @@ const ESCENA = (() => {
   function elige(){
     if(elegido || !lista.length) return; elegido = true;
     let antes = null; try { antes = localStorage.getItem("gouttes-portada"); } catch(e) {}
-    const solos = lista.filter(p => FOTO_SOLO.has(p.id)), op = solos.length ? solos : lista, otros = op.filter(p => p.id !== antes);
+    const solos = lista.filter(urlSolo), op = solos.length ? solos : lista, otros = op.filter(p => p.id !== antes);
     const de = otros.length ? otros : op;
     actual = de[Math.floor(Math.random() * de.length)].id;
     try { localStorage.setItem("gouttes-portada", actual); } catch(e) {}
@@ -1283,7 +1305,6 @@ function vialHTML(p, ml, v){
   const larga = Math.max(...p.name.split(" ").map(x => x.length)), l = Math.min(1, 6.6 / larga, p.name.length > 15 ? .72 : 1);
   return `<span class="vial m${ml}"${v ? ` style="--v:${v}"` : ""}><img src="img/decants/vial-${ml}-${temaDe(p).vial}.webp" alt="" draggable="false"><span class="et" aria-hidden="true"><span class="m">${GOTA_LOGO}GOUTTES</span><span><span class="c">${p.house}</span><span class="n" style="--l:${l.toFixed(2)}">${p.name}</span></span><span class="x">${ml} ML</span></span></span>`;
 }
-const fotoSola = (p, clase, alt) => FOTO_SOLO.has(p.id) ? `<img class="foto ${clase}" src="img/solos/${p.id}.webp" alt="${alt}" draggable="false">` : tieneFoto(p) ? fotoProducto(p, alt).replace('class="', `class="foto ${clase} `) : "";
 
 /* ----- Escaparate: un perfume a la vez, con su frasco y sus dos decants ----- */
 const DECANTS_UI = (() => {
@@ -1302,7 +1323,7 @@ const DECANTS_UI = (() => {
     const larga = Math.max(...p.name.split(" ").map(x => x.length)), varias = p.name.length > 13;
     el.style.cssText = `--a:${t.a};--b:${t.b};--acc:${t.acc};--tinta:${t.tinta};--fs:${Math.min(varias ? 4.6 : 7, 44 / larga).toFixed(2)}vw;--fm:${Math.min(varias ? 9.5 : 16, 118 / larga).toFixed(2)}vw`;
     const luz = t.claro ? ["rgba(255,255,255,.5)", "rgba(255,214,150,.42)"] : [`color-mix(in srgb,${t.acc} 30%,transparent)`, `color-mix(in srgb,${t.b} 55%,transparent)`];
-    const sinFondo = FOTO_SOLO.has(p.id), foto = fotoSola(p, "", `Frasco de ${p.name} de ${p.house}`);
+    const sinFondo = !!urlSolo(p), foto = fotoSola(p, "", `Frasco de ${p.name} de ${p.house}`);
     el.innerHTML = `<div class="dh-fondo">${LUCES.map(([x, y, s], i) => `<span class="dh-luz" style="--c:${luz[i % 2]};left:${x}%;top:${y}%;width:calc(var(--dh)*${s / 100});height:calc(var(--dh)*${s / 100});animation-delay:-${i * 1.7}s"></span>`).join("")}</div>
       ${t.humo ? `<svg class="dh-humo" viewBox="0 0 200 300" preserveAspectRatio="none" aria-hidden="true"><path pathLength="260" d="M110 300 C60 240 160 200 100 150 S60 70 130 0"/><path pathLength="260" d="M90 300 C140 230 50 190 110 130 S150 60 80 0"/></svg>` : ""}
       ${LUGARES.map((l, i) => `<div class="dh-ing" style="--x:${l.x}%;--y:${l.y}%;--mx:${l.mx}%;--my:${l.my}%;--s:${l.s};--n:${l.n}px;--g:${l.g}deg;--t:${3.4 + i * .7}s"><span style="transition-delay:${i * .05}s"><img src="img/decants/${t.ing[i % t.ing.length]}.webp" alt="" draggable="false"></span></div>`).join("")}
@@ -1329,7 +1350,7 @@ const DECANTS_UI = (() => {
   const paso = k => { const i = lista.findIndex(p => p.id === actual); if(lista.length > 1) ir(lista[(i + k + lista.length) % lista.length].id); };
   function pinta(){
     const con = DECANTS().filter(p => stockOf(p.id, 5) > 0 || stockOf(p.id, 10) > 0), nueva = con.length ? con : DECANTS();
-    const f = JSON.stringify(nueva.map(p => [p.id, p.name, p.house, p.p, p.liq, p.pyr, p.img, stockOf(p.id, 5) > 0, stockOf(p.id, 10) > 0]));
+    const f = JSON.stringify(nueva.map(p => [p.id, p.name, p.house, p.p, p.liq, p.pyr, p.img, p.solo, stockOf(p.id, 5) > 0, stockOf(p.id, 10) > 0]));
     if(f === firma) return; firma = f; lista = nueva;
     lams.replaceChildren(...lista.map(lamina));
     rayas.innerHTML = lista.map(p => `<button type="button" data-lam="${p.id}" aria-label="Ver ${p.name}"><i></i></button>`).join("");

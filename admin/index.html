@@ -234,6 +234,9 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .lines .tj-line input{width:18px; height:18px; margin:0}
 .lines .nav select{flex:1 1 140px; min-height:34px; border-radius:8px; border:1px solid var(--linea); background:var(--blanco)}
 .thumbs{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px}
+/* fotos sin fondo: completas y sobre blanco, para que un frasco negro se vea también en modo oscuro */
+.pf-foto{width:64px; height:64px; object-fit:cover; border-radius:8px; display:block; margin-bottom:6px}
+.pf-foto:is([src$=".png"],[src^="data:image/png"]), .prod .ph img:is([src$=".png"],[src^="data:image/png"]), .pk-card img:is([src$=".png"],[src^="data:image/png"]), .pk-sel img:is([src$=".png"],[src^="data:image/png"]), .vp-card > img:is([src$=".png"],[src^="data:image/png"]){object-fit:contain; background:#fff; padding:3px}
 .thumbs img{width:64px; height:64px; object-fit:cover; border-radius:8px; background:var(--suave); cursor:zoom-in}
 .citem{background:var(--blanco); border:1px solid var(--linea); border-radius:10px; padding:10px; display:grid; gap:8px; grid-template-columns:2fr 1fr 1fr auto; align-items:end}
 .citem + .citem{margin-top:6px}
@@ -625,7 +628,7 @@ async function escribirDoc(id, data, ver){
 }
 async function subirFoto(bucket, path, dataURL){
   const blob = await (await fetch(dataURL)).blob();
-  await sb(`/storage/v1/object/${bucket}/${path}`, {method:"POST", body:blob, headers:{"Content-Type":"image/jpeg", "x-upsert":"true"}});
+  await sb(`/storage/v1/object/${bucket}/${path}`, {method:"POST", body:blob, headers:{"Content-Type":blob.type || "image/jpeg", "x-upsert":"true"}});
   return bucket === "fotos" ? `${SUPA_URL}/storage/v1/object/public/fotos/${path}` : path;
 }
 function resizeImage(file, max = 1000){
@@ -640,6 +643,29 @@ function resizeImage(file, max = 1000){
       im.src = fr.result; };
     fr.readAsDataURL(file);
   });
+}
+/* Fotos de perfume. Si viene sin fondo se queda sin fondo, tal cual (PNG); solo se quita el margen vacío de alrededor.
+   El sitio reconoce las .png como "ya sin fondo" y no las vuelve a recortar. Si trae fondo, se guarda como siempre (JPG). */
+async function fotoPerfume(file, max = 1000){
+  const url = URL.createObjectURL(file);
+  try{
+    const im = new Image(); im.src = url;
+    await im.decode().catch(() => { throw new Error("Ese archivo no es una foto válida"); });
+    const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+    const w = c.width = Math.max(1, Math.round(im.naturalWidth * k)), h = c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const g = c.getContext("2d", {willReadFrequently:true}); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, w, h);
+    const px = g.getImageData(0, 0, w, h).data;
+    let vacios = 0, x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for(let i = 0; i < w * h; i++){
+      const a = px[i * 4 + 3]; if(a < 128) vacios++;
+      if(a > 8){ const x = i % w, y = (i - x) / w; if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
+    }
+    if(vacios < w * h * .01 || x1 < 0) return {data: await resizeImage(file, max), sinFondo:false};
+    const cw = x1 - x0 + 1, ch = y1 - y0 + 1, r = Math.min(1, max / Math.max(cw, ch)), o = document.createElement("canvas");
+    o.width = Math.max(1, Math.round(cw * r)); o.height = Math.max(1, Math.round(ch * r));
+    const og = o.getContext("2d"); og.imageSmoothingQuality = "high"; og.drawImage(c, x0, y0, cw, ch, 0, 0, o.width, o.height);
+    return {data: o.toDataURL("image/png"), sinFondo:true};
+  } finally { URL.revokeObjectURL(url); }
 }
 async function loadAll(){
   if(demo){
@@ -2553,7 +2579,7 @@ function openPerfume(id){
   invDraft = null;
   const p = id ? inv.productos[id] : null, c = id ? catOf(id) : {};
   pdraft = {id, linea:(id ? c.linea === "disenador" : invLinea === "disenador") ? "disenador" : "arabe", nombre:p?.nombre || "", casa:p?.casa || "", tag:c.tag || "Hombre y Mujer", style:c.style || "Dulces", liq:c.liq || "#c9a06a", fam:c.fam || "", occ:(c.occ || []).join(", "), insp:c.insp || "", pyr:c.pyr || ["","",""],
-    img:c.img || "", img2:c.img2 || "", decants:c.decants !== false, frasco:c.frasco !== false, oculto:!!c.oculto,
+    img:c.img || "", solo:c.solo || "", img2:c.img2 || "", decants:c.decants !== false, frasco:c.frasco !== false, oculto:!!c.oculto,
     precio:{5:+p?.precio?.[5] || "", 10:+p?.precio?.[10] || "", frasco:+p?.precio?.frasco || ""}, stock:{5:0, 10:0, frasco:0}, tarjetas:0};
   renderPerfumeSheet();
   $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden","false"); document.body.style.overflow = "hidden";
@@ -2588,8 +2614,9 @@ function renderPerfumeSheet(){
     <div><label class="f" for="pfP1">Notas de corazón</label><input class="in" id="pfP1" value="${esc(d.pyr[1])}"></div>
     <div><label class="f" for="pfP2">Notas de fondo</label><input class="in" id="pfP2" value="${esc(d.pyr[2])}"></div>
   </div></div>
-  <div class="sec"><h3>Fotos</h3><div class="row">
-    <div><label class="f" for="pfImg">Foto del frasco o caja${d.img ? " (déjala vacía para no cambiarla)" : ""}</label>${d.img ? `<img src="${esc(imgSrc(d.img))}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;display:block;margin-bottom:6px">` : ""}<input class="in" id="pfImg" type="file" accept="image/*"></div>
+  <div class="sec"><h3>Fotos</h3><p class="hint" style="margin:0 0 10px">Si mandas la foto sin fondo (PNG), sale en el sitio tal cual la envías.</p><div class="row">
+    <div><label class="f" for="pfImg">Foto con caja${d.img ? " (déjala vacía para no cambiarla)" : ""}</label>${d.img ? `<img class="pf-foto" src="${esc(imgSrc(d.img))}" alt="">` : ""}<input class="in" id="pfImg" type="file" accept="image/*" data-pffoto><p class="hint" id="pfImgHint" aria-live="polite">Sale en la tienda, en Perfumes.</p></div>
+    <div><label class="f" for="pfSolo">Foto del frasco sin caja${d.solo ? " (déjala vacía para no cambiarla)" : ""}</label>${d.solo ? `<img class="pf-foto" src="${esc(imgSrc(d.solo))}" alt="">` : ""}<input class="in" id="pfSolo" type="file" accept="image/*" data-pffoto><p class="hint" id="pfSoloHint" aria-live="polite">Sale en la portada y en Decants.</p></div>
     <div><label class="f" for="pfImg2">Foto del decant (opcional)</label>${d.img2 ? `<img src="${esc(imgSrc(d.img2))}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;display:block;margin-bottom:6px">` : ""}<input class="in" id="pfImg2" type="file" accept="image/*"></div>
   </div></div>
   <div class="sec"><h3>Cómo lo vendes</h3>
@@ -2620,8 +2647,8 @@ async function savePerfume(){
     if(Object.values(inv.productos).some(p => p.nombre.toLowerCase() === nombre.toLowerCase())){ toast("Ya tienes un perfume con ese nombre.", true); return; }
     id = slug(nombre); let i = 2; while(inv.productos[id]) id = slug(nombre) + "-" + i++;
   }
-  const f1 = $("#pfImg").files[0], f2 = $("#pfImg2").files[0];
-  if(nuevo && !f1){ toast("Agrega la foto del frasco o la caja.", true); return; }
+  const f1 = $("#pfImg").files[0], fs = $("#pfSolo").files[0], f2 = $("#pfImg2").files[0];
+  if(nuevo && !f1 && !fs){ toast("Agrega la foto con caja o la del frasco sin caja.", true); return; }
   const btn = $("#pfSave"); btn.disabled = true; btn.textContent = "Subiendo…";
   const backupInv = clone(inv), backupDatos = clone(datos);
   try{
@@ -2630,11 +2657,17 @@ async function savePerfume(){
       if(demo) return data;
       return subirFoto("fotos", `${id}${sufijo}-${Date.now().toString(36)}.jpg`, data);
     };
-    const img = f1 ? await up(f1, "") : d.img;
+    const upPerfume = async (file, sufijo) => {
+      const {data, sinFondo} = await fotoPerfume(file);
+      if(demo) return data;
+      return subirFoto("fotos", `${id}${sufijo}-${Date.now().toString(36)}.${sinFondo ? "png" : "jpg"}`, data);
+    };
+    const solo = fs ? await upPerfume(fs, "-solo") : d.solo;
+    const img = f1 ? await upPerfume(f1, "") : d.img || solo;
     const img2 = f2 ? await up(f2, "-decant") : d.img2;
     const linea = ($("#fPerfume input[name=pfLinea]:checked") || {}).value === "disenador" ? "disenador" : "arabe";
     const cat = {linea, nombre, casa:v("pfC"), tag:v("pfT"), style:v("pfS"), liq:$("#pfL").value, fam:v("pfF"), insp: linea === "disenador" ? "" : v("pfI"),
-      occ:v("pfO").split(",").map(x => x.trim()).filter(Boolean), pyr:[v("pfP0"), v("pfP1"), v("pfP2")], img, img2:img2 || "", decants, frasco, oculto: nuevo ? true : !!d.oculto};
+      occ:v("pfO").split(",").map(x => x.trim()).filter(Boolean), pyr:[v("pfP0"), v("pfP1"), v("pfP2")], img, solo:solo || "", img2:img2 || "", decants, frasco, oculto: nuevo ? true : !!d.oculto};
     if(nuevo){
       inv.productos[id] = {nombre, casa:cat.casa, stock:{5:num("pfS5"), 10:num("pfS10"), frasco:num("pfSF")}, precio:{5:num("pfP5"), 10:num("pfP10"), frasco:num("pfPF")}, catalogo:cat};
       ensurePiezas();
@@ -3234,6 +3267,18 @@ document.addEventListener("change", async e => {
     renderSheet(); return; }
   if(a.f && draft){ syncDraftFields(); if(a.f === "envio") renderSheet(); return; }
   if(t.id === "metaMes"){ metaMes = t.value; render(); return; }
+  if(t.dataset.pffoto !== undefined && t.files[0]){
+    const pista = $("#" + t.id + "Hint"), archivo = t.files[0];
+    try{
+      const {data, sinFondo} = await fotoPerfume(archivo);
+      if(t.files[0] !== archivo) return;
+      let ver = t.parentElement.querySelector(".pf-foto");
+      if(!ver){ ver = new Image(); ver.className = "pf-foto"; ver.alt = ""; t.before(ver); }
+      ver.src = data;
+      pista.textContent = sinFondo ? "✓ Viene sin fondo: sale tal cual." : "Esta foto trae fondo. Para que salga bien, mándala sin fondo en PNG.";
+    }catch(err){ t.value = ""; pista.textContent = err.message; }
+    return;
+  }
   if(t.name === "pfLinea" && pdraft){ const dis = t.value === "disenador"; pdraft.linea = t.value;
     $("#pfIBox").hidden = dis; $("#pfN").placeholder = dis ? "Ej. Sauvage" : "Ej. Asad"; $("#pfC").placeholder = dis ? "Ej. Dior" : "Ej. Lattafa";
     $("#pfLineaHint").innerHTML = dis ? "Perfume original de casa de diseñador (Dior, Chanel, Versace…). En el sitio sale con la etiqueta <b>Diseñador</b>." : "Perfume árabe (Lattafa, Armaf, Rasasi…). En el sitio puedes decir a qué perfume de diseñador se parece.";
