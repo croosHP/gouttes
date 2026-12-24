@@ -8,7 +8,9 @@
 <meta name="theme-color" content="#0B0A09">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@300;400;500;600;800&display=swap" rel="stylesheet">
+<!-- Las letras se cargan aparte (media=print): si Google Fonts tarda, la página se ve de todos modos y no se queda en blanco -->
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@300;400;500;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@300;400;500;600;800&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{
   /* Galería de noche: fondo casi negro, dorado fino y los frascos recortados flotando con luz cálida. */
