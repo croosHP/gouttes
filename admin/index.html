@@ -1590,11 +1590,12 @@ async function deleteProveedor(id){
 }
 
 /* ---------- Catálogos de proveedores y cotizaciones ----------
-   El catálogo de cada proveedor vive en admin/catalogos/<proveedor>.json (marca, nombre, precio menudeo y mayoreo).
+   El catálogo de cada proveedor vive en Supabase, tabla docs, fila "catalogo-<proveedor>" (marca, nombre, precio
+   menudeo y mayoreo). Solo lo leen los administradores: nunca lo subas al repositorio, que es público.
    Las cotizaciones se guardan en datos.cotizaciones y se mandan al proveedor por WhatsApp.
    "Pasar a compra" abre el formulario de compra ya lleno; nada entra al inventario hasta que lo guardes. */
 /* Cada proveedor puede tener varios catálogos (secciones), p. ej. Framora: Árabes y Diseñador. */
-const CATALOGOS = {framora:["/admin/catalogos/framora.json", "/admin/catalogos/framora-disenador.json"]};
+const CATALOGOS = {framora:["catalogo-framora", "catalogo-framora-disenador"]};
 const catCache = {};
 const catKey = n => (n || "").trim().toLowerCase();
 const tieneCatalogo = n => !!CATALOGOS[catKey(n)];
@@ -1602,7 +1603,7 @@ async function cargarCatalogo(n){
   const k = catKey(n); if(!CATALOGOS[k]) return null;
   if(!catCache[k]){
     try{
-      const cs = await Promise.all(CATALOGOS[k].map(async u => { const r = await fetch(u, {cache:"no-cache"}); if(!r.ok) throw new Error(r.status); return r.json(); }));
+      const cs = await Promise.all(CATALOGOS[k].map(async u => { const c = await leerDoc(u); if(!c) throw new Error("sin catálogo"); return c.data; }));
       const secciones = cs.map(c => c.seccion || "Catálogo");
       catCache[k] = {...cs[0], fuente:cs.map(c => c.fuente).join(" y "), secciones, items:cs.flatMap(c => c.items.map(x => ({...x, seccion:c.seccion || "Catálogo"})))};
     }
