@@ -1491,7 +1491,7 @@ function renderBottles(){
     const hay = stockOf(p.id, "frasco") > 0;
     const prueba = p.decants !== false && (stockOf(p.id, 5) > 0 || stockOf(p.id, 10) > 0);
     return `<article class="frasco" id="frasco-${p.id}">
-      <div class="ph">${hay ? "" : `<span class="etq sp">Sobre pedido</span>`}${esDis(p) ? `<span class="etq" style="top:${hay ? 6 : 34}px">Diseñador</span>` : ""}
+      <div class="ph">${hay ? "" : `<span class="etq sp">${esDis(p) ? "Diseñador · sobre pedido" : "Sobre pedido"}</span>`}${esDis(p) && hay ? `<span class="etq">Diseñador</span>` : ""}
         ${tieneFoto(p) ? fotoProducto(p, `Frasco completo de ${p.name} de ${p.house}`) : vialSVG(p.liq, LEVEL[10], 170, true)}</div>
       <div class="ped"></div><div class="ped2"></div>
       <span class="casa">${p.house}</span>
